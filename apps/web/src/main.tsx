@@ -1,0 +1,100 @@
+import React, { useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  Activity, ArrowDownLeft, ArrowUpRight, Award, Bell, BookOpen, ChevronDown,
+  ChevronRight, CircleHelp, Coins, Compass, Cpu, CreditCard, Crown, Gem,
+  Gift, Globe2, Home, LayoutDashboard, Menu, MoreHorizontal, Pickaxe,
+  Play, Plus, Search, Settings, ShieldCheck, Sparkles, Swords, Wallet,
+  X, Zap
+} from 'lucide-react'
+import './styles.css'
+
+type Tab = 'Overview' | 'Rewards' | 'Wallet' | 'Mining' | 'Game Hub' | 'Marketplace'
+
+const nav: { label: Tab; icon: React.ElementType }[] = [
+  { label: 'Overview', icon: LayoutDashboard },
+  { label: 'Rewards', icon: Gift },
+  { label: 'Wallet', icon: Wallet },
+  { label: 'Mining', icon: Pickaxe },
+  { label: 'Game Hub', icon: Swords },
+  { label: 'Marketplace', icon: Gem },
+]
+
+const assets = [
+  { ticker: 'BTC', name: 'Bitcoin', amount: '0.012450', value: '$842.16', color: 'orange', mark: '₿' },
+  { ticker: 'ETH', name: 'Ethereum', amount: '0.248300', value: '$681.20', color: 'blue', mark: '◆' },
+  { ticker: 'USDT', name: 'Tether USD', amount: '120.0000', value: '$120.00', color: 'green', mark: '₮' },
+  { ticker: 'APKYA', name: 'ApkayA Coin', amount: '2,450.00', value: 'Demo points', color: 'gold', mark: 'A' },
+]
+
+const characters = [
+  { name: 'Aurelia', role: 'Celestial Vanguard', stars: 5, type: 'gold', art: '✦', level: 'Lv. 80' },
+  { name: 'Frost Warden', role: 'Glacier Guardian', stars: 4, type: 'ice', art: '❄', level: 'Lv. 72' },
+  { name: 'Kael', role: 'Shadowblade', stars: 4, type: 'violet', art: '⚔', level: 'Lv. 65' },
+  { name: 'Seraphine', role: 'Astral Oracle', stars: 5, type: 'pink', art: '✧', level: 'Lv. 80' },
+]
+
+function App() {
+  const [tab, setTab] = useState<Tab>('Overview')
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [notice, setNotice] = useState('')
+  const choose = (next: Tab) => { setTab(next); setMobileOpen(false) }
+  const demoAction = (label: string) => setNotice(`${label} is a preview action. Connect approved services before enabling real transactions.`)
+
+  return <div className="app-shell">
+    <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
+      <div className="brand-lockup">
+        <div className="brand-mark"><span>A</span><i /></div>
+        <div><div className="brand-name">APKAYA</div><div className="brand-tag">PLAY • EARN • ENHANCE • WIN</div></div>
+        <button className="icon-button close-menu" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18}/></button>
+      </div>
+      <div className="workspace-label">WORKSPACE</div>
+      <nav className="side-nav">{nav.map(item => { const Icon = item.icon; return <button key={item.label} className={`nav-item ${tab === item.label ? 'active' : ''}`} onClick={() => choose(item.label)}><Icon size={18}/><span>{item.label}</span>{item.label === 'Rewards' && <b className="nav-dot"/>}</button> })}</nav>
+      <div className="sidebar-divider"/>
+      <div className="workspace-label">YOUR WORLD</div>
+      <button className="nav-item" onClick={() => demoAction('Quests')}><Compass size={18}/><span>Quests & Events</span></button>
+      <button className="nav-item" onClick={() => demoAction('Guild')}><Crown size={18}/><span>Guild</span></button>
+      <button className="nav-item" onClick={() => demoAction('Arena')}><Swords size={18}/><span>PvP Arena</span><span className="side-pill">NEW</span></button>
+      <div className="sidebar-spacer"/>
+      <div className="sidebar-promo"><div className="promo-orb"><Sparkles size={20}/></div><strong>Your next adventure awaits</strong><p>Complete missions and grow your collection.</p><button onClick={() => choose('Game Hub')}>Explore Game Hub <ChevronRight size={14}/></button></div>
+      <button className="nav-item muted" onClick={() => demoAction('Settings')}><Settings size={18}/><span>Settings</span></button>
+      <div className="profile-mini"><div className="avatar">AM</div><div className="profile-copy"><strong>ApkayA Master</strong><span>Explorer · Level 24</span></div><MoreHorizontal size={18}/></div>
+    </aside>
+
+    <main className="main-area">
+      <header className="topbar">
+        <div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu size={20}/></button><div className="breadcrumb">Workspace <ChevronRight size={14}/> <strong>{tab}</strong></div></div>
+        <div className="topbar-actions"><div className="search-box"><Search size={16}/><span>Search anything...</span><kbd>⌘ K</kbd></div><button className="icon-button" aria-label="Help" onClick={() => demoAction('Help center')}><CircleHelp size={19}/></button><button className="icon-button notification" aria-label="Notifications" onClick={() => demoAction('Notifications')}><Bell size={19}/><i/></button><div className="top-avatar">AM</div></div>
+      </header>
+      <div className="content-wrap">
+        <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot"/> YOUR UNIVERSE, CONNECTED</div><h1>{tab === 'Overview' ? 'Welcome back, Explorer' : tab}</h1><p>{tab === 'Overview' ? 'Your rewards, assets and adventures — all in one place.' : `Explore your ${tab.toLowerCase()} experience.`}</p></div><button className="date-chip" onClick={() => demoAction('Activity calendar')}><Activity size={15}/> Activity overview <ChevronDown size={14}/></button></div>
+        {notice && <div className="notice"><ShieldCheck size={17}/><span>{notice}</span><button onClick={() => setNotice('')} aria-label="Dismiss"><X size={16}/></button></div>}
+        {tab === 'Overview' ? <>
+          <section className="hero-banner">
+            <div className="hero-glow glow-one"/><div className="hero-glow glow-two"/>
+            <div className="hero-copy"><div className="hero-kicker"><Sparkles size={13}/> THE APKAYA ECOSYSTEM</div><h2>One world.<br/><em>Endless possibilities.</em></h2><p>Discover rewards, build your collection and embark on a new kind of digital adventure.</p><div className="hero-actions"><button className="primary-button" onClick={() => choose('Game Hub')}>Enter Game Hub <ChevronRight size={16}/></button><button className="text-button" onClick={() => choose('Rewards')}>Explore rewards <ArrowUpRight size={15}/></button></div></div>
+            <div className="hero-art" aria-label="Abstract celestial fantasy illustration"><div className="planet planet-back"/><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="hero-crystal"><span>✦</span></div><div className="spark spark-a">✧</div><div className="spark spark-b">✦</div><div className="spark spark-c">✧</div><div className="hero-art-caption"><span>SEASON 01</span><strong>Rise of the Astrals</strong></div></div>
+            <div className="hero-index">01 <span/> 03</div>
+          </section>
+
+          <section className="stats-grid">
+            <div className="stat-card"><div className="stat-top"><span>REWARD POINTS</span><div className="stat-icon gold-bg"><Coins size={17}/></div></div><div className="stat-value">2,450.00 <small>APKYA*</small></div><div className="stat-foot"><span className="trend"><ArrowUpRight size={13}/> 8.4%</span><span>vs. last month</span></div><div className="stat-line gold-line"/></div>
+            <div className="stat-card"><div className="stat-top"><span>MISSIONS COMPLETED</span><div className="stat-icon green-bg"><Award size={17}/></div></div><div className="stat-value">38 <small>/ 50</small></div><div className="stat-foot"><span className="trend"><ArrowUpRight size={13}/> 12.2%</span><span>this season</span></div><div className="stat-line green-line"/></div>
+            <div className="stat-card"><div className="stat-top"><span>COLLECTION POWER</span><div className="stat-icon violet-bg"><Zap size={17}/></div></div><div className="stat-value">12,850 <small>CP</small></div><div className="stat-foot"><span className="trend"><ArrowUpRight size={13}/> 4.6%</span><span>team rating</span></div><div className="stat-line violet-line"/></div>
+            <div className="stat-card"><div className="stat-top"><span>STREAK</span><div className="stat-icon blue-bg"><Sparkles size={17}/></div></div><div className="stat-value">12 <small>days</small></div><div className="stat-foot"><span className="streak">✦ Keep it going</span><span>daily activity</span></div><div className="stat-line blue-line"/></div>
+          </section>
+
+          <section className="dashboard-grid">
+            <div className="panel wallet-panel"><div className="panel-heading"><div><div className="panel-kicker">YOUR ASSETS</div><h3>Multi-currency wallet</h3></div><button className="subtle-button" onClick={() => choose('Wallet')}>View wallet <ChevronRight size={14}/></button></div><div className="wallet-total"><span>Portfolio preview</span><strong>$1,643.36</strong><small>Illustrative sample value · not a live balance</small></div><div className="asset-list">{assets.map(a => <div className="asset-row" key={a.ticker}><div className={`coin-icon ${a.color}`}>{a.mark}</div><div className="asset-name"><strong>{a.ticker}</strong><span>{a.name}</span></div><div className="asset-amount"><strong>{a.amount}</strong><span>{a.value}</span></div></div>)}</div><div className="wallet-actions"><button onClick={() => demoAction('Deposit')}><ArrowDownLeft size={15}/> Deposit</button><button onClick={() => demoAction('Withdraw')}><ArrowUpRight size={15}/> Withdraw</button><button onClick={() => demoAction('Add asset')}><Plus size={15}/> Add asset</button></div></div>
+            <div className="panel mining-panel"><div className="panel-heading"><div><div className="panel-kicker">MINING STUDIO</div><h3>Mining overview</h3></div><span className="status-tag"><i/> Preview</span></div><div className="mining-visual"><div className="mine-ring ring-one"/><div className="mine-ring ring-two"/><div className="mine-core"><Cpu size={34}/><span>HASH</span></div><div className="mine-particle p-one"/><div className="mine-particle p-two"/><div className="mine-particle p-three"/></div><div className="mining-metrics"><div><span>ACTIVE CONTRACTS</span><strong>02</strong></div><div><span>HASHRATE</span><strong>850 <small>TH/s*</small></strong></div></div><div className="mining-disclaimer">*Illustrative UI data only. No live mining contract or payout is connected.</div><button className="outline-button full" onClick={() => choose('Mining')}>Open mining studio <ChevronRight size={15}/></button></div>
+          </section>
+
+          <section className="lower-grid"><div className="panel game-panel"><div className="panel-heading"><div><div className="panel-kicker">YOUR COLLECTION</div><h3>Featured characters</h3></div><button className="subtle-button" onClick={() => choose('Game Hub')}>View collection <ChevronRight size={14}/></button></div><div className="character-grid">{characters.map(c => <div className={`character-card ${c.type}`} key={c.name}><div className="character-art"><span>{c.art}</span><small>{c.level}</small></div><div className="character-info"><strong>{c.name}</strong><span>{c.role}</span><div className="stars">{'★'.repeat(c.stars)}<i>{'★'.repeat(5-c.stars)}</i></div></div></div>)}</div></div><div className="panel mission-panel"><div className="panel-heading"><div><div className="panel-kicker">DAILY OBJECTIVES</div><h3>Today's missions</h3></div><button className="icon-button" onClick={() => choose('Rewards')}><MoreHorizontal size={18}/></button></div><div className="mission-item"><div className="mission-icon"><BookOpen size={17}/></div><div className="mission-copy"><strong>Explore the archive</strong><span>Visit 3 pages · 2/3</span><div className="progress"><i style={{width:'66%'}}/></div></div><b>+25</b></div><div className="mission-item"><div className="mission-icon"><Gift size={17}/></div><div className="mission-copy"><strong>Claim daily welcome</strong><span>Daily check-in · Complete</span><div className="progress"><i style={{width:'100%'}}/></div></div><b>+10</b></div><div className="mission-item"><div className="mission-icon"><Swords size={17}/></div><div className="mission-copy"><strong>Win an arena match</strong><span>Battle once · 0/1</span><div className="progress"><i style={{width:'0%'}}/></div></div><b>+50</b></div><button className="outline-button full" onClick={() => choose('Rewards')}>Go to rewards hub <ChevronRight size={15}/></button></div></section>
+        </> : <section className="tab-placeholder panel"><div className="placeholder-icon">{tab === 'Wallet' ? <Wallet/> : tab === 'Mining' ? <Pickaxe/> : tab === 'Game Hub' ? <Swords/> : tab === 'Rewards' ? <Gift/> : <Gem/>}</div><div className="panel-kicker">APKAYA {tab.toUpperCase()}</div><h2>{tab} experience</h2><p>This area is part of the product prototype. Connect approved services and complete the required security, legal and operational reviews before enabling live features.</p><div className="placeholder-cards"><div><ShieldCheck/><strong>Secure by design</strong><span>Server-authoritative actions and audited changes.</span></div><div><Settings/><strong>Admin configurable</strong><span>Country, provider and feature availability.</span></div><div><Globe2/><strong>Built to expand</strong><span>Multi-region and multi-currency ready architecture.</span></div></div><button className="primary-button" onClick={() => choose('Overview')}>Back to overview <ChevronRight size={16}/></button></section>}
+        <footer className="footer"><span>© 2026 APKAYA. All rights reserved.</span><span>Preview environment · No real assets, mining or payouts connected.</span><span><ShieldCheck size={13}/> Built with security in mind</span></footer>
+      </div>
+    </main>
+  </div>
+}
+
+createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>)

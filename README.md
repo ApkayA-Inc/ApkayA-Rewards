@@ -30,6 +30,8 @@ npm install
 npm run dev
 ```
 
+To build the web app, run `npm run build` from the repository root. The app source lives in `apps/web/`.
+
 The prototype uses sample display data only. Never interpret the sample balances, mining output, token prices, rewards or player stats as real account data.
 
 ## Non-negotiable launch gates

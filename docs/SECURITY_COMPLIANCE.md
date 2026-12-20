@@ -1,0 +1,47 @@
+# Security, Risk and Compliance Baseline
+
+## Security posture
+Security is a continuous engineering and operational program, not a claim that a system is exploit-proof. Apply defense in depth and independent verification before any real-money or token functionality.
+
+## Application controls
+- MFA/passkeys for users and mandatory phishing-resistant MFA for privileged staff.
+- RBAC/ABAC with least privilege, scoped admin roles, separation of duties and time-limited privileged access.
+- Argon2id password hashing, secure session rotation, device/session revocation and breached-password checks.
+- TLS in transit, envelope encryption at rest, KMS-managed keys and documented rotation.
+- Secrets manager for API keys; never send secrets to browsers, mobile bundles, logs, analytics or public config.
+- CSRF protection where cookie sessions are used; strict CORS, CSP, HSTS, secure cookies and output encoding.
+- Server-side validation, parameterized queries, SSRF protections, upload scanning, dependency pinning and software composition analysis.
+- Rate limits, bot detection, anomaly monitoring, account recovery protections and anti-enumeration responses.
+
+## Financial and provider controls
+- Double-entry immutable ledger with atomic-unit amounts, per-asset balancing and unique idempotency keys.
+- Separate pending, available, held, settled and reversed states; no balance mutation from client-side events.
+- Verify webhook signatures, timestamps and replay windows; persist and deduplicate event IDs.
+- Dual control for fee changes, payout approvals, provider credential changes, treasury movements and token operations.
+- Daily provider/chain reconciliation; alert and pause affected rails on unexplained discrepancies.
+- Withdrawal allowlists, velocity limits, cooling-off rules, risk scoring and manual review thresholds.
+- Never collect or store card PAN/CVV; use provider-hosted/tokenized payment flows.
+
+## Game and reward integrity
+- Server-authoritative inventory, summon odds, pity counters, battle results, rank upgrades and reward grants.
+- Validate every client action against current ownership, version, cooldown, energy, material and campaign rules.
+- Detect ad callback replay, emulator farms, click injection, device farms, referral rings and multi-account abuse.
+- Keep virtual-only game currency distinct from cash-equivalent balances and token balances.
+- Publish summon odds and enhancement rules; record versioned rules with each transaction.
+
+## Blockchain and mining gates
+- No private keys or seed phrases in source control, app storage or database. Use audited custody/signing infrastructure or a clearly non-custodial model.
+- Chain allowlists, address validation, confirmation thresholds, withdrawal simulation, transaction screening and emergency pause.
+- Independent smart-contract audit, fuzzing, invariant testing, multisig governance and timelocked upgrades before mainnet.
+- Real mining requires evidence of equipment/control, pool statements, energy/hosting costs, maintenance, downtime, contract rights, fees and payout calculation. Do not market simulated output as mining.
+
+## Compliance workstreams
+Obtain qualified counsel and relevant regulator/provider guidance for each country before launch. Assess AML/CFT, KYC, sanctions screening, money transmission/payment services, virtual-asset service rules, consumer protection, tax, data privacy, cybersecurity, advertising disclosures, gambling/loot-box rules, minors/age gating, app-store policies and NFT/marketplace obligations.
+
+For a Philippines launch, obtain specific advice on applicable BSP, AMLC, SEC, NPC, DTI/consumer and tax obligations as relevant to the actual product activities. A payment-provider account or submitted verification is not itself approval for every payment, e-wallet, crypto, custody, exchange or mining activity.
+
+## Operational readiness
+Maintain threat models, secure SDLC, code review, SAST/DAST, dependency and container scans, penetration tests, bug bounty/VDP, backups and restore drills, incident response, breach notification playbooks, key compromise procedures, vendor due diligence and disaster recovery exercises.
+
+## Release gates
+Do not enable any real-value capability until legal approval, provider written approval, production reconciliation, operational monitoring, external security assessment, user disclosures, customer support and rollback/kill-switch procedures are signed off.

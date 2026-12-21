@@ -47,11 +47,11 @@ The prototype uses sample display data only. Never interpret the sample balances
 
 **No security design can promise immunity from exploits.** The project must use defense in depth, external testing, monitoring, incident response and controlled release gates.
 
-## Shatterglass Horizon — Original Anime and RPG Universe
+## The Horizon That Drowned — Original Anime, Novel and RPG Universe
 
-The repository also contains the creative bible for **Shatterglass Horizon**, an original long-form animated adventure and connected online RPG universe. This documentation is maintained separately from the existing ApkayA product implementation.
+The repository also contains the creative bible for **The Horizon That Drowned**, an original long-form animated adventure and connected online RPG universe. This documentation is maintained separately from the existing ApkayA product implementation.
 
-- [Open the Shatterglass Horizon Universe Bible](docs/shatterglass-horizon/SUMMARY.md)
+- [Open The Horizon That Drowned Universe Bible](docs/shatterglass-horizon/SUMMARY.md)
 - [World, History and Power System](docs/shatterglass-horizon/volume-1-world.md)
 - [Character Encyclopedia and Origin Flashbacks](docs/shatterglass-horizon/volume-2-characters.md)
 - [Story Architecture and 1,800+ Episode Roadmap](docs/shatterglass-horizon/volume-3-story-architecture.md)

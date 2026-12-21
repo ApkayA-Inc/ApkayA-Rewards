@@ -3,15 +3,16 @@ site:
   title: ApkayA Docs
   structure:
     - type: space
-      key: apkaya-rewards
-      title: ApkayA Rewards
-      path: apkaya-rewards
+      key: space-1
+      title: Documentation
+      path: documentation
       default: true
       content:
-        directory: docs/apkaya-rewards
+        directory: null
     - type: space
-      key: b-unbound-beyond-the-known-world
-      title: B:UNBOUND — Beyond the Known World
-      path: b-unbound-beyond-the-known-world
+      key: space-2
+      title: Imported content
+      path: imported-content
+      draft: true
       content:
-        directory: docs/b-unbound-beyond-the-known-world
+        directory: ./docs/b-unbound-beyond-the-known-world

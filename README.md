@@ -46,3 +46,19 @@ The prototype uses sample display data only. Never interpret the sample balances
 8. Published terms, privacy notice, risk disclosures, support and incident-response procedures.
 
 **No security design can promise immunity from exploits.** The project must use defense in depth, external testing, monitoring, incident response and controlled release gates.
+
+## Shatterglass Horizon — Original Anime and RPG Universe
+
+The repository also contains the creative bible for **Shatterglass Horizon**, an original long-form animated adventure and connected online RPG universe. This documentation is maintained separately from the existing ApkayA product implementation.
+
+- [Open the Shatterglass Horizon Universe Bible](docs/shatterglass-horizon/SUMMARY.md)
+- [World, History and Power System](docs/shatterglass-horizon/volume-1-world.md)
+- [Character Encyclopedia and Origin Flashbacks](docs/shatterglass-horizon/volume-2-characters.md)
+- [Story Architecture and 1,800+ Episode Roadmap](docs/shatterglass-horizon/volume-3-story-architecture.md)
+- [RPG and Cross-Media Franchise Plan](docs/shatterglass-horizon/volume-4-rpg-and-franchise.md)
+- [Episode Script and Storyboard Template](docs/shatterglass-horizon/episode-script-template.md)
+- [Canon and Continuity Reference](docs/shatterglass-horizon/canon-reference.md)
+
+The story bible covers the Inner Basin, Eight-Hundred-Year Flood, Shelf Barrier, Outer Rim, Pneuma, Shard-Cores, Crown-Pressure, the Salt-Line Vanguard, Old Era Legends, High Generals, Continental Warlords and Five Outer Calamities. Its RPG companion plan covers character collection, star-rank progression, equipment enhancement, PvE, PvP, guilds, optional APKYA utility and later NFT interoperability.
+
+The series and game are creative/product plans, not claims of a completed production or launched token/NFT service. Any real-value feature remains subject to the legal, security, provider and release gates documented above.

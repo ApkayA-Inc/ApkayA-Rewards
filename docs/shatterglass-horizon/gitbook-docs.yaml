@@ -1,5 +1,18 @@
-title: The Horizon That Drowned — Master Universe Bible
-description: Canonical worldbuilding, characters, story architecture and RPG franchise reference.
-root: .
-structure:
-  summary: SUMMARY.md
+$schema: https://api.gitbook.com/gitbook-docs.yaml
+site:
+  title: ApkayA Docs
+  structure:
+    - type: space
+      key: space-1
+      title: Documentation
+      path: documentation
+      default: true
+      content:
+        directory: null
+    - type: space
+      key: space-2
+      title: Imported content
+      path: imported-content
+      draft: true
+      content:
+        directory: ./docs/shatterglass-horizon

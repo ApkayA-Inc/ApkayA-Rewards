@@ -1,7 +1,7 @@
 # Volume I — World, History and Power
 
 ## 1. Premise
-The Horizon That Drowned is an original oceanic dark-fantasy science-fiction adventure about a crew crossing a world whose geography, history and political order have been deliberately falsified. Exploration, found-family drama, tactical combat, archaeological mystery, political conflict and frontier survival converge around one question: who built the boundary, what catastrophe was it designed to contain, and why was the truth erased?
+B:UNBOUND — Beyond the Known World is an original oceanic dark-fantasy science-fiction adventure about a crew crossing a world whose geography, history and political order have been deliberately falsified. Exploration, found-family drama, tactical combat, archaeological mystery, political conflict and frontier survival converge around one question: who built the boundary, what catastrophe was it designed to contain, and why was the truth erased?
 
 ## 2. The World
 The planet is spherical. The Inner Basin is a vast, roughly circular maritime region containing thousands of islands and seven major sea sectors. A glacial and volcanic boundary called the Shelf Barrier encloses much of the basin. Beyond it lies the Outer Rim, a continent-scale frontier.

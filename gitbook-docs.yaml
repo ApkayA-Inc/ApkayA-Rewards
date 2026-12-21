@@ -1,0 +1,5 @@
+title: ApkayA — Shatterglass Horizon Universe Bible
+description: Original animated series and connected RPG franchise documentation.
+root: ./docs/shatterglass-horizon
+structure:
+  summary: SUMMARY.md

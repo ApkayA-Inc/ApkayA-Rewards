@@ -52,6 +52,11 @@ The prototype uses sample display data only. Never interpret the sample balances
 The repository also contains the creative bible for **The Horizon That Drowned**, an original long-form animated adventure and connected online RPG universe. This documentation is maintained separately from the existing ApkayA product implementation.
 
 - [Open The Horizon That Drowned Universe Bible](docs/shatterglass-horizon/SUMMARY.md)
+- [Franchise Overview](docs/shatterglass-horizon/franchise-overview.md)
+- [Novel Series and Book Publication Blueprint](docs/shatterglass-horizon/novel-series-blueprint.md)
+- [World Atlas: Seven Sectors and the Outer Rim](docs/shatterglass-horizon/world-atlas.md)
+- [Expanded 1,800+ Episode Roadmap](docs/shatterglass-horizon/episode-roadmap.md)
+- [Mysteries, Revelations and Long-Range Payoffs](docs/shatterglass-horizon/mysteries-and-revelations.md)
 - [World, History and Power System](docs/shatterglass-horizon/volume-1-world.md)
 - [Character Encyclopedia and Origin Flashbacks](docs/shatterglass-horizon/volume-2-characters.md)
 - [Story Architecture and 1,800+ Episode Roadmap](docs/shatterglass-horizon/volume-3-story-architecture.md)

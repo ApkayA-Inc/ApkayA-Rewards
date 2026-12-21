@@ -1,7 +1,7 @@
 # Episode Script and Storyboard Template
 
 ## Production Header
-- Series: The Horizon That Drowned
+- Series: B:UNBOUND — Beyond the Known World
 - Episode number and title:
 - Macro-arc / sub-arc:
 - Canon status: Draft / Reviewed / Locked

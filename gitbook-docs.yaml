@@ -1,6 +1,6 @@
 $schema: https://api.gitbook.com/gitbook-docs.yaml
 site:
-  title: ApkayA Docs Docs
+  title: ApkayA Docs
   structure:
     - type: space
       key: space-1

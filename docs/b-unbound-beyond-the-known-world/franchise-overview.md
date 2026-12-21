@@ -1,4 +1,4 @@
-# The Horizon That Drowned — Franchise Overview
+# B:UNBOUND — Beyond the Known World — Franchise Overview
 
 ## The Promise
 Eight hundred years after a catastrophic flood remade the coastlines, a young captain and an unlikely crew sail the Inner Basin in search of a truth the ruling powers have spent generations burying. Their journey begins with a starving dock and a salvaged map. It leads toward an engineered wall of ice and basalt, a forgotten world beyond it, and a choice that may decide whether humanity survives by remaining imprisoned or risks freedom beyond the known horizon.

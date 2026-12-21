@@ -16,8 +16,8 @@ This repository contains the product foundation for ApkayA Rewards: product spec
 ## Repository structure
 
 - `apps/web/` — responsive React/Vite product website and UI prototype.
-- `docs/apkaya-rewards/` — ApkayA Rewards product documentation.
-- `docs/shatterglass-horizon/` — separate creative universe bible for The Horizon That Drowned.
+- `docs/apkaya-rewards/` — primary ApkayA Rewards product documentation.
+- `docs/b-unbound-beyond-the-known-world/` — separate creative universe bible: **B:UNBOUND — Beyond the Known World**.
 - `gitbook-docs.yaml` — GitBook site configuration and space-to-directory mappings.
 
 ## Documentation
@@ -35,9 +35,11 @@ Start with the [ApkayA Rewards documentation home](docs/apkaya-rewards/README.md
 - [Product decisions](docs/apkaya-rewards/PRODUCT_DECISIONS.md)
 - [Roadmap](docs/apkaya-rewards/ROADMAP.md)
 
-### The Horizon That Drowned — separate creative project
+### B:UNBOUND — Beyond the Known World
 
-The repository also preserves the original anime, novel and RPG universe bible as a separate documentation section. Begin with [The Horizon That Drowned universe bible](docs/shatterglass-horizon/README.md) and its [table of contents](docs/shatterglass-horizon/SUMMARY.md).
+*An untold world. An endless horizon. A truth buried beneath the sea.*
+
+The original anime, novel and RPG universe bible is maintained as a separate creative project. Begin with the [B:UNBOUND universe bible](docs/b-unbound-beyond-the-known-world/README.md) and its [table of contents](docs/b-unbound-beyond-the-known-world/SUMMARY.md).
 
 ## Run the web concept
 

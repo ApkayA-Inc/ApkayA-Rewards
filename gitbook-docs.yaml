@@ -10,8 +10,8 @@ site:
       content:
         directory: docs/apkaya-rewards
     - type: space
-      key: the-horizon-that-drowned
-      title: The Horizon That Drowned
-      path: the-horizon-that-drowned
+      key: b-unbound-beyond-the-known-world
+      title: B:UNBOUND — Beyond the Known World
+      path: b-unbound-beyond-the-known-world
       content:
-        directory: docs/shatterglass-horizon
+        directory: docs/b-unbound-beyond-the-known-world

@@ -1,4 +1,6 @@
-# The Horizon That Drowned — Universe Bible
+# B:UNBOUND — Beyond the Known World
+
+*An untold world. An endless horizon. A truth buried beneath the sea.*
 
 * [Universe Bible Home](README.md)
 * [Franchise Overview](franchise-overview.md)

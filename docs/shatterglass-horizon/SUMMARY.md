@@ -6,6 +6,7 @@
 - [Story Architecture and Long-Form Narrative](volume-3-story-architecture.md)
 - [RPG and Franchise Plan](volume-4-rpg-and-franchise.md)
 - [Episode Script and Storyboard Template](episode-script-template.md)
+- [Canon-Lock Writing Brief](canon-lock-prompt.md)
 - [Canon and Continuity Reference](canon-reference.md)
 
 ## Existing ApkayA product documentation

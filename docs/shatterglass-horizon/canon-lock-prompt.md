@@ -1,10 +1,10 @@
-# Shatterglass Horizon — Canon-Lock Writing Brief
+# The Horizon That Drowned — Canon-Lock Writing Brief
 
 ## Purpose
-Use this document as the standing creative brief when planning, drafting or reviewing Shatterglass Horizon episodes, scripts, storyboards, character materials or game narrative. It is a continuity and originality standard for the production team.
+Use this document as the standing creative brief when planning, drafting or reviewing The Horizon That Drowned episodes, scripts, storyboards, character materials or game narrative. It is a continuity and originality standard for the production team.
 
 ## Franchise Identity
-Shatterglass Horizon is an original oceanic dark-fantasy science-fiction adventure about the Salt-Line Vanguard, a found-family crew investigating the erased history of a flooded world and the engineered Shelf Barrier. Its identity rests on exploration, political consequence, tactical combat, archaeological mystery, emotional character growth and frontier survival.
+The Horizon That Drowned is an original oceanic dark-fantasy science-fiction adventure about the Salt-Line Vanguard, a found-family crew investigating the erased history of a flooded world and the engineered Shelf Barrier. Its identity rests on exploration, political consequence, tactical combat, archaeological mystery, emotional character growth and frontier survival.
 
 ## Canon Sources
 Before creating new material, consult:

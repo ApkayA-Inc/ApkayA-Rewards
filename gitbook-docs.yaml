@@ -1,5 +1,18 @@
-title: ApkayA — The Horizon That Drowned Universe Bible
-description: Official story, novel, animation and connected RPG universe documentation.
-root: ./docs/shatterglass-horizon
-structure:
-  summary: SUMMARY.md
+$schema: https://api.gitbook.com/gitbook-docs.yaml
+site:
+  title: ApkayA Docs Docs
+  structure:
+    - type: space
+      key: space-1
+      title: Documentation
+      path: documentation
+      default: true
+      content:
+        directory: "./root: ./docs/shatterglass-horizon"
+    - type: space
+      key: space-2
+      title: Imported content
+      path: imported-content
+      draft: true
+      content:
+        directory: ./docs/shatterglass-horizon

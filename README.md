@@ -57,6 +57,7 @@ The repository also contains the creative bible for **Shatterglass Horizon**, an
 - [Story Architecture and 1,800+ Episode Roadmap](docs/shatterglass-horizon/volume-3-story-architecture.md)
 - [RPG and Cross-Media Franchise Plan](docs/shatterglass-horizon/volume-4-rpg-and-franchise.md)
 - [Episode Script and Storyboard Template](docs/shatterglass-horizon/episode-script-template.md)
+- [Canon-Lock Writing Brief](docs/shatterglass-horizon/canon-lock-prompt.md)
 - [Canon and Continuity Reference](docs/shatterglass-horizon/canon-reference.md)
 
 The story bible covers the Inner Basin, Eight-Hundred-Year Flood, Shelf Barrier, Outer Rim, Pneuma, Shard-Cores, Crown-Pressure, the Salt-Line Vanguard, Old Era Legends, High Generals, Continental Warlords and Five Outer Calamities. Its RPG companion plan covers character collection, star-rank progression, equipment enhancement, PvE, PvP, guilds, optional APKYA utility and later NFT interoperability.

@@ -2,7 +2,7 @@
 
 *An untold world. An endless horizon. A truth buried beneath the sea.*
 
-* [Universe Bible Home](README.md)
+* [B:UNBOUND — Beyond the Known World](README.md)
 * [Franchise Overview](franchise-overview.md)
 * [World Atlas](world-atlas.md)
 * [Mysteries and Revelations](mysteries-and-revelations.md)

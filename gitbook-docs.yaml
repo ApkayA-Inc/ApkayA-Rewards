@@ -1,0 +1,5 @@
+title: ApkayA — The Horizon That Drowned Universe Bible
+description: Official story, novel, animation and connected RPG universe documentation.
+root: ./docs/shatterglass-horizon
+structure:
+  summary: SUMMARY.md

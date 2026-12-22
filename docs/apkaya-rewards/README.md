@@ -4,7 +4,7 @@ This is the primary product and engineering documentation section for ApkayA Rew
 
 ## Start here
 
-For a new developer or AI coding agent, read [AI Developer Handoff](AI_DEVELOPER_HANDOFF.md) first. Then read the [Repository Audit](REPOSITORY_AUDIT.md), [Delivery Master Plan](DELIVERY_MASTER_PLAN.md), and [MVP Scope and Acceptance Criteria](MVP_SCOPE_AND_ACCEPTANCE.md).
+For a new developer or AI coding agent, read [AI Developer Handoff](AI_DEVELOPER_HANDOFF.md) first. Then read the [Repository Audit](REPOSITORY_AUDIT.md), [Product Decisions](PRODUCT_DECISIONS.md), [Open Decisions Register](OPEN_DECISIONS_REGISTER.md), [International Business and Financial Model](INTERNATIONAL_BUSINESS_AND_FINANCIAL_MODEL.md), [Delivery Master Plan](DELIVERY_MASTER_PLAN.md), and [MVP Scope and Acceptance Criteria](MVP_SCOPE_AND_ACCEPTANCE.md).
 
 ## Documentation map
 
@@ -18,12 +18,13 @@ For a new developer or AI coding agent, read [AI Developer Handoff](AI_DEVELOPER
 
 ### Product and architecture
 - [Product Specification](PRODUCT_SPEC.md)
+- [Product Decisions](PRODUCT_DECISIONS.md)
+- [Open Decisions Register](OPEN_DECISIONS_REGISTER.md)
+- [International Business and Financial Model](INTERNATIONAL_BUSINESS_AND_FINANCIAL_MODEL.md)
 - [Technical Architecture](ARCHITECTURE.md)
 - [Data Model](DATA_MODEL.md)
 - [Admin Configuration](ADMIN_CONFIGURATION.md)
 - [Design System](DESIGN_SYSTEM.md)
-- [Product Decisions](PRODUCT_DECISIONS.md)
-- [Open Decisions Register](OPEN_DECISIONS_REGISTER.md)
 - [Roadmap](ROADMAP.md)
 
 ### Integrations, money and operations

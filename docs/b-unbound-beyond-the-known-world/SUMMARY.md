@@ -11,6 +11,7 @@
 * [Volume I — World, History and Power System](volume-1-world.md)
 * [Volume II — Character Encyclopedia and Origin Flashbacks](volume-2-characters.md)
 * [Cain Vance — Character Dossier](cain-vance-character-dossier.md)
+* [Cain Vance — Character Scene Studies](cain-character-scenes.md)
 * [Volume III — Story Architecture](volume-3-story-architecture.md)
 * [Volume IV — RPG and Franchise Plan](volume-4-rpg-and-franchise.md)
 * [Episode Script and Storyboard Template](episode-script-template.md)

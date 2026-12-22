@@ -5,16 +5,38 @@ Every character needs a distinct silhouette, palette, movement language, voice, 
 
 # A. The Salt-Line Vanguard
 
-## 1. Kaelen “Kael” Vance — Captain and Field Cook
-**Visual:** Lean, sun-bronzed 19-year-old; messy jet-black hair streaked copper; crescent scar over left cheekbone; amber eyes; sleeveless crimson-and-charcoal dockworker vest; wrapped forearms; dark cargo trousers; weathered brass-buckled sun-hat slung behind his neck.
+## 1. Cain Vance — Captain and Field Cook
+**Public name and title:** Cain is his personal name. “LordCain” is the name by which the wider world may eventually know him; the title's origin, first use and public meaning remain to be established in-story.
 
-**Personality:** Blunt, fiercely loyal, theatrically chivalrous, compulsive cook, despises aristocratic cruelty.
+**Visual:** Lean, sun-bronzed 19-year-old; messy jet-black hair streaked copper; crescent scar over left cheekbone; amber eyes; sleeveless crimson-and-charcoal dockworker vest; wrapped forearms; dark cargo trousers; weathered brass-buckled sun-hat slung behind his neck. Preserve the established silhouette while refining details independently during visual development.
 
-**Ability:** Elastic Reverb (Catalyst/Bastion) absorbs kinetic impacts into his limbs and releases concussive rebounds. Solar Overdrive turns his hair white and increases output dramatically, but causes severe stamina collapse and poor fine control.
+**Personality:** Funny, irreverent, curious and theatrically confident; a compulsive cook and enthusiastic student of weapons. He jokes, argues about food, gives equipment ridiculous nicknames and can become distracted by unfamiliar ingredients or weapon mechanisms. Beneath the comedy he is observant, generous and fiercely protective of people facing hunger or exploitation. When companions or innocents are threatened, his humor can disappear and his decisions become precise. Flaws include overconfidence, hiding pain behind jokes, resisting help and taking too much responsibility for others.
 
-**Limits:** Poor navigation; Overdrive exhaustion. His signature is Pneuma-based and must not be casually reclassified as a Shard-Core ability.
+**Core role and dream:** Captain and field cook of the Salt-Line Vanguard. His cooking is a moral practice, not a comic hobby: he wants people to have a place where they can eat in peace. A possible long-term expression of this dream is “The Table at the End of the World,” a place where anyone can sit without fear or permission. Treat that phrase as a working concept until its exact form is approved in the story.
 
-**Origin — The Famine of Pier 9:** Kael grew up in a blockaded port where Coalition tax fleets starved the lower docks. A disgraced rebel chef-smuggler sacrificed his own arm to free Kael from a Damp-Stone prison hull. He left Kael his battered hat and a promise that no one under Kael’s care should be abandoned to hunger. Cooking is a moral practice, not a comic hobby.
+**Combat identity — Fourfold hybrid fighter:** Cain can fight unarmed, with a sword, with firearms, and by transitioning between these disciplines. His advantage is adaptability and tactical creativity, not superiority in every specialty. A dedicated martial artist, master swordsman or expert marksman can outclass him in that discipline. His transitions require timing, stamina, awareness and practice; they are not automatic counters.
+
+- **Unarmed fighting:** A practical close-quarters style using punches, footwork, elbows, knees, defensive counters, clinches and opportunistic grappling. It is direct and sometimes scrappy rather than ceremonially elegant. Losing or setting aside a weapon does not make him helpless.
+- **Swordsmanship:** A precision-oriented close-range discipline built around distance, timing, guard, controlled cuts and reading commitment. It complements his unarmed work but remains a skill he must continually refine.
+- **Firearms:** Cain is a genuine enthusiast who studies mechanisms, handling, maintenance, accuracy and ammunition discipline. Firearms let him influence distance and create tactical pressure; ammunition, reliability, visibility and safe handling remain constraints.
+- **Transitions:** He changes range and discipline to exploit openings, terrain and opponent habits. His approach should be legible in retrospect: unpredictability comes from prepared options and observation, not arbitrary tricks.
+
+**Working terminology:** “Crossfire Blade” names the sword-and-firearm specialty, not the entirety of his combat system. “Fourfold” is a descriptive shorthand for unarmed fighting, swordsmanship, firearms and transitions; neither term is a supernatural power or a locked formal school name.
+
+**Working technique names (not yet locked):** Crosswind Draw (timed sword counter); Iron Waltz (shifting defensive rhythm and ranged pressure); Powder Feint (a tactical deception); Last Ember (a high-risk last-resort commitment); Broken Compass (an adaptive maneuver using terrain and opponent expectations); Barehand Breaker (unarmed disruption); Iron Knuckle Draw (transition from unarmed engagement to sword); Crossfire Waltz (combined sword-and-firearm repositioning); Last Course (an exhausting unarmed finishing effort). Technique names and exact mechanics may change during choreography and power-system review.
+
+**Ability:** Elastic Reverb (Catalyst/Bastion) absorbs kinetic impacts into his limbs and releases concussive rebounds. Solar Overdrive turns his hair white and increases output dramatically, but causes severe stamina collapse and poor fine control. This remains Pneuma-based; Cain is not to be reclassified as a Shard-Core bearer without an explicit canon decision. His physical disciplines and weapon skill remain meaningful without relying on Elastic Reverb.
+
+**Limits:** Poor navigation; Overdrive exhaustion and loss of fine control; finite ammunition; weapon wear and maintenance; physical fatigue from changing disciplines; disadvantage against specialists in their strongest range; cramped, unstable or obstructed environments can restrict his options. Injuries and resource costs persist.
+
+**Origin — The Famine of Pier 9:** Cain grew up in a blockaded port where Coalition tax fleets starved the lower docks. A disgraced rebel chef-smuggler sacrificed his own arm to free Cain from a Damp-Stone prison hull. He left Cain his battered hat and a promise that no one under Cain’s care should be abandoned to hunger. Cain learned to cook with scarce, improvised ingredients and came to treat food as survival, dignity and community. Preserve this established origin; do not replace it with a separate “Last Kitchen” backstory.
+
+**Weapon history:** Cain's interest in weapons grows from practical survival and curiosity about craft. His early sword and firearms history, specific weapon names, makers, acquisition scenes and any legacy weapon remain to be developed against the existing timeline. Do not introduce a legendary weapon or connect one to a major world mystery without a continuity proposal.
+
+**Character arc:** Cain begins as a resourceful wanderer whose humor and self-sufficiency conceal old hurt. As captain and cook, he learns to create belonging through shared meals and to protect people without treating every burden as his alone. Specialist opponents expose the limits of his hybrid approach, forcing discipline and humility. A major failure should challenge his belief that sufficient preparation can save everyone. His mature strength is trusting his crew and allowing them to protect him in return. The “Table at the End of the World” is a possible thematic destination, not a fixed plot event.
+
+**Title progression:** Companions and close acquaintances generally call him Cain. “LordCain” is a proposed public epithet that may emerge through rumor, deeds or the interpretations of different territories. Cain may dislike or find the title embarrassing. Do not assume he is a literal lord, noble or ruler; the title's in-world source and eventual significance must be earned on-page.
+
 
 ## 2. Riven Kurosawa — Quartermaster and Blade Duelist
 **Visual:** Tall, sharp-featured 21-year-old; tousled silver-white hair; slate-gray eyes; high-collar charcoal trench coat with torn crimson lining; fingerless gloves; twin curved blades mounted horizontally across his lower back.
@@ -214,8 +236,8 @@ Relic-thieving syndicate hunting Shard-Core users and controlling black-market e
 - **Ash-Sovereign:** ancient heat-associated intelligence connected to pre-flood ruins.
 
 ## Relationship and Continuity Notes
-- Kael and Sera share a surname but are unrelated.
-- Aurelius is Kael’s father; his disappearance remains unresolved until earned.
+- Cain and Sera share the Vance surname but are unrelated.
+- Aurelius Vance is Cain’s missing father; his disappearance remains unresolved until earned.
 - Lyra is Marshal Thorne Valen’s granddaughter.
 - Vane Corvus is a retired first mate and mentor, not a substitute parent to everyone.
 - Riven’s rivalry with Malakor develops through skill and philosophy.

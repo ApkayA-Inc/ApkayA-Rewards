@@ -16,7 +16,7 @@ const envSchema=z.object({
  BCRYPT_ROUNDS:z.coerce.number().int().min(10).max(15).default(12)
 });
 @Module({imports:[
- ConfigModule.forRoot({isGlobal:true,validate:env=>envSchema.parse(env)}),
+ ConfigModule.forRoot({isGlobal:true,envFilePath:'apps/api/.env',validate:env=>envSchema.parse(env)}),
  ThrottlerModule.forRoot([{ttl:60000,limit:60}]),
  PrismaModule,HealthModule,AuthModule
 ]})

@@ -74,6 +74,51 @@ Before selecting, compare deliverability, region, pricing, suppression handling,
 3. Put the site key in the frontend configuration only; put the secret key in the backend secret store.
 4. Backend must validate the token with Cloudflare's Siteverify endpoint. A client-side widget alone does not protect an endpoint.
 5. Test missing, expired, replayed and invalid tokens.
+6. Current official pricing lists a Free plan with up to 20 widgets and unlimited challenge/verification requests; verify current limits before launch.
+
+Reference: [Turnstile plans](https://developers.cloudflare.com/turnstile/plans/).
+
+### Google AdMob — future mobile ads
+
+1. Create the publisher account and register the actual Android/iOS app in AdMob when the app identity is ready.
+2. Create ad units only for the formats actually implemented.
+3. During development, use Google's official demo ad unit IDs or register test devices. Never click live ads for testing.
+4. Demo rewarded ad unit for Android: `ca-app-pub-3940256099942544/5224354917`. This is Google's public test ID, not a production placement or a key.
+5. Use test mode until release approval and policy review are complete.
+6. Verify reward eligibility. Google-served rewarded ads cannot grant direct monetary items such as cash, cryptocurrency or gift cards; reward types must comply with the non-transferability rules.
+7. Treat AdMob App ID and ad unit IDs as configuration identifiers, not server API secrets. Do not put publisher API credentials in the client.
+
+References: [AdMob test ads](https://developers.google.com/admob/android/test-ads), [rewarded ad policy](https://support.google.com/admob/answer/7313578).
+
+### Binance Spot Testnet — trading sandbox only
+
+1. Open the official Binance Spot Test Network (not the live Binance API Management page).
+2. Sign in and create a Test Network API key/secret.
+3. Use only the documented testnet REST/WebSocket base URLs.
+4. Testnet balances are virtual and cannot be transferred to/from the network.
+5. Use separate test credentials for the test adapter. Do not reuse live credentials.
+6. For any future live user-connected account, create a separate key with the minimum required permissions; keep withdrawals disabled, use IP restrictions where supported, and require user consent and legal/provider approval.
+7. Never paste an exchange key into a prompt or issue. Never let the AI model access credentials directly.
+
+References: [Spot Testnet general information](https://developers.binance.me/en/docs/products/spot/testnet/general-info), [Spot Testnet REST API](https://developers.binance.me/en/docs/products/spot/testnet/rest-api).
+
+### WalletConnect — user-controlled wallet connection candidate
+
+1. Create a project in [WalletConnect Cloud](https://cloud.walletconnect.com/).
+2. Copy the Project ID and configure allowed origins/domains.
+3. A Project ID is an app identifier, not a wallet private key or signing secret; it may be used in client configuration.
+4. Do not request users' seed phrases/private keys. The user's wallet must present and approve transaction details.
+5. Current free quota/pricing was not conclusively verified; check the live dashboard and terms before adopting it.
+
+### Coinbase Developer Platform — wallet infrastructure candidate
+
+1. Create a CDP project in the official developer portal.
+2. Create scoped API credentials for the specific wallet product and environment.
+3. Store API key secret material in the backend secret manager only.
+4. Distinguish user-controlled non-custodial wallets from developer-controlled server wallets; they have different trust and legal implications.
+5. Verify current product pricing, country availability and terms. Do not assume every wallet product is free.
+
+References: [CDP overview](https://docs.cdp.coinbase.com/get-started/overview), [non-custodial wallets](https://docs.cdp.coinbase.com/wallets/non-custodial-wallets/overview).
 
 ### Sentry — prospective error monitoring
 

@@ -87,7 +87,7 @@ Use only when it changes the meaning of a present action.
 - Why the outcome is earned:
 
 ## 11. Production Checklist
-- [ ] Silhouettes, costume and props match the character bible.
+- [ ] Silhouettes, costume and props match the character reference.
 - [ ] Names, ages, relationships and prior events are consistent.
 - [ ] Power rules and counters are respected.
 - [ ] No new ability solves a problem without setup.

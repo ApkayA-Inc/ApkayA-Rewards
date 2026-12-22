@@ -18,7 +18,7 @@ The world's own spine is strong — an engineered sea-wall, a flood everyone hal
 
 ---
 
-## 1. The bible as it stands
+## 1. The existing canon as it stands
 
 All fourteen files the master brief names already exist in their own GitBook space. They were created and renamed three times on 21 December 2026 (*Shatterglass Horizon* → *The Horizon That Drowned* → *B:UNBOUND*); there is one revision of the content.
 
@@ -82,7 +82,7 @@ One of the seven has a named territory (Seraphina, Vipera). None of the seven ha
 
 > "D. Seven Continental Warlords" … "Sir Sabaku — Arid-continent ruler" — `volume-2-characters.md` §D, #22
 
-The Inner Basin is "thousands of islands and seven major sea sectors". No sector has a continent or a desert; the only "continent-scale" thing in the bible is the Outer Rim beyond the Shelf, which nobody in the Basin has seen. **Proposed fix:** drop "Continental"; give Sabaku a domain that exists on the atlas (the dry volcanic ash plateaux of Sector I would fit) or move him (D4).
+The Inner Basin is "thousands of islands and seven major sea sectors". No sector has a continent or a desert; the only "continent-scale" thing in the docs is the Outer Rim beyond the Shelf, which nobody in the Basin has seen. **Proposed fix:** drop "Continental"; give Sabaku a domain that exists on the atlas (the dry volcanic ash plateaux of Sector I would fit) or move him (D4).
 
 ### C5. Echo's price has two different rules
 
@@ -120,7 +120,7 @@ No present year and no era name; "eight centuries before the main story" is the 
 
 > "Aurelius Vance — The Unbound" … "he assembled the Unbound expedition" … "Retired twin-axe enforcer of the Unbound crew" — `volume-2-characters.md` #11, #14
 
-The brief lists "the meaning of the title The Unbound" as one of ten great mysteries; the bible has already spent the name on an epithet, an expedition and a crew. The "B:" in front of UNBOUND appears in every title in the folder and is never explained, or even listed as a question. **Proposed fix:** decide for each whether it is an in-world title, an author-only secret, or a brand device (D8).
+The brief lists "the meaning of the title The Unbound" as one of ten great mysteries; the docs have already spent the name on an epithet, an expedition and a crew. The "B:" in front of UNBOUND appears in every title in the folder and is never explained, or even listed as a question. **Proposed fix:** decide for each whether it is an in-world title, an author-only secret, or a brand device (D8).
 
 ### C11. "Sovereign" means two unrelated things
 
@@ -132,7 +132,7 @@ Is a sector sovereign a member of the Court, an appointee, or its rival? Nothing
 
 > Riven at 21–45, Sera at 46–70, Lyra at 71–100, Jester at 126–150 … "Kael's rescue brings him into contact with Riven … Sera … and Lyra" … "Jester's decoys" — `episode-roadmap.md` Arc I; `novel-series-blueprint.md` Book 1 Parts III–IV
 
-The bible claims one canon. In the animated plan the crew assemble one by one over 250 episodes; in Book 1 five of them are already at Kael's side by Part III. **Proposed fix:** state the canon introduction order and adjust Book 1 or Arc I (D10).
+The docs claim one canon. In the animated plan the crew assemble one by one over 250 episodes; in Book 1 five of them are already at Kael's side by Part III. **Proposed fix:** state the canon introduction order and adjust Book 1 or Arc I (D10).
 
 ### C13. A dangling enemy: "the High General responsible"
 
@@ -146,7 +146,7 @@ There are four High Generals. None is named here, none is linked to the Glass Do
 
 *Absent* = nothing usable exists yet; *thin* = a sentence or two where the brief asks for a structure.
 
-| # | Brief asks for | In the bible today | State |
+| # | Brief asks for | In the docs today | State |
 |---|---|---|---|
 | G1 | §21 canon status labels (six statuses on every important fact) | None used. `canon-reference.md` splits "Fixed facts" from "Open questions" only; no in-world-belief or author-only layer. | absent |
 | G2 | §21 twelve registries | One empty episode-ledger table and a partial mystery ledger. The other ten do not exist. | absent |
@@ -169,7 +169,7 @@ Not a gap: the fourteen files the brief names all exist, the links work, the Git
 
 ## 4. The largest finding: originality (O1–O10)
 
-The master brief names two inspirations and forbids reproducing them. The current bible was clearly built with both open: these are structural correspondences a reader — or a rights lawyer — would name within a minute. They are structural parallels, not a claim about intent.
+The master brief names two inspirations and forbids reproducing them. The current canon was clearly built with both open: these are structural correspondences a reader — or a rights lawyer — would name within a minute. They are structural parallels, not a claim about intent.
 
 | # | In B:UNBOUND | Corresponds to | Closeness |
 |---|---|---|---|
@@ -186,9 +186,9 @@ The master brief names two inspirations and forbids reproducing them. The curren
 
 ### What that means
 
-The world-level ideas are not the problem. The Flood, the engineered Shelf, the Tide Census, the Missing Bell, the mark, Echo's covenant, the Calamities as consequences — none has an ancestor that could be pointed at. They are the reason the bible is worth fixing rather than replacing.
+The world-level ideas are not the problem. The Flood, the engineered Shelf, the Tide Census, the Missing Bell, the mark, Echo's covenant, the Calamities as consequences — none has an ancestor that could be pointed at. They are the reason the canon is worth fixing rather than replacing.
 
-The problem is the layer readers meet first. As written, a reader meets the power system, the titles, the crew and the seven post-holders before the mystery of the flood — and every one of those is a renamed piece of *One Piece* or *Hunter × Hunter*. The bible would be read as a One Piece-inspired setting, which the brief forbids. The longer the dependent files are written on this layer, the more expensive it becomes to change: the arc plan already assumes Crown-Pressure trials, Marauder hunts for Core bearers, a Warlord duel, an ark and a seven-flag summit.
+The problem is the layer readers meet first. As written, a reader meets the power system, the titles, the crew and the seven post-holders before the mystery of the flood — and every one of those is a renamed piece of *One Piece* or *Hunter × Hunter*. It would be read as a One Piece-inspired setting, which the brief forbids. The longer the dependent files are written on this layer, the more expensive it becomes to change: the arc plan already assumes Crown-Pressure trials, Marauder hunts for Core bearers, a Warlord duel, an ark and a seven-flag summit.
 
 ### A direction out — a sketch, not canon
 
@@ -246,13 +246,13 @@ Two tiers. **Tier A** is editorial — no canon changes, only clarity. **Tier B*
 |---|---|---|---|
 | 1 — Audit | This document. | Done. | — |
 | 2 — Canon repair | Tier A; D1–D14; small commits. | C1–C13 closed or openly listed; every fixed fact has a status. | Decisions |
-| 3 — World bible | Seven sector bibles to §3.1's ten points; pre-flood world; the Flood's causal chain (author-only); the Shelf; the Outer Rim; power compendium with a 16-field sheet per ability; ships, tech, creatures. | Every sector has ten fields; every ability a sheet; the rebuilt power layer written. | D5 |
+| 3 — World guide | Seven sector guides to §3.1's ten points; pre-flood world; the Flood's causal chain (author-only); the Shelf; the Outer Rim; power compendium with a 16-field sheet per ability; ships, tech, creatures. | Every sector has ten fields; every ability a sheet; the rebuilt power layer written. | D5 |
 | 4 — Character encyclopedia | Nine-block dossier for 25 individuals + 3 groups, in order: Kael → Aurelius → the ten crew → the four Generals → the seven Warlords → the Court and Marauders → the four old-era legends; a voice sample each. | Every dossier has all nine blocks and a voice line. | D5, Phase 3 |
-| 5 — Master storyline | Five arc bibles; the ten-mystery ladder across the timeline; the clue index. | Every mystery names the books/episodes where clues land. | Phases 3–4 |
+| 5 — Master storyline | Five arc guides; the ten-mystery ladder across the timeline; the clue index. | Every mystery names the books/episodes where clues land. | Phases 3–4 |
 | 6 — Fifteen-book blueprint | All fourteen fields per book; Books 2–15 to Book 1's level. | Fifteen complete book entries. | Phase 5 |
 | 7 — Animated roadmap | Season boundaries; episode sheets for 1–20 via the existing template; then in blocks of 25. | Episodes 1–20 fully sheeted; seasons named. | Phase 5 |
 | 8 — RPG universe | Canon-boundary note; seven sectors as playable regions; factions; Pneuma in play; move monetisation/admin material to its own document. | Volume IV is about the game's world, not its store. | Phase 3 |
 | 9 — Production and franchise | Visual identity; the map to scale with travel times; ship designs; art direction; opening concept. | One shareable style sheet, one consistent map. | Phase 3 |
 | 10 — Canon maintenance | Statuses, registries, change log. | No fact ships without a status. | Starts with Phase 2 |
 
-Recommended order: decisions → repairs → the originality pass → world bible → characters → storyline → books → animation → RPG → production.
+Recommended order: decisions → repairs → the originality pass → world guide → characters → storyline → books → animation → RPG → production.

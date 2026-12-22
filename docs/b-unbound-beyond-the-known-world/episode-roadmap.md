@@ -8,7 +8,7 @@ The long-form target is five macro-arcs across at least 1,800 episodes. The rang
 
 | Episodes | Mini-arc | Main story movement |
 |---|---|---|
-| 1–20 | Pier Nine Aftermath | Kael protects the port, finds the prison-hull chart and chooses the crew's first voyage. |
+| 1–20 | Pier Nine Aftermath | Cain protects the port, finds the prison-hull chart and chooses the crew's first voyage. |
 | 21–45 | Glass Dojo Remnant | Riven's old clan resurfaces; evidence links the rigged trial to a Coalition officer. |
 | 46–70 | Oakhaven Debt War | Sera confronts the cartel; the crew breaks a false tax-debt scheme and gains a storm route. |
 | 71–100 | Alexandria-9 Ashes | Lyra deciphers a fragment; a scholar's testimony conflicts with the Coalition archive. |
@@ -87,7 +87,7 @@ The long-form target is five macro-arcs across at least 1,800 episodes. The rang
 | 1,531–1,575 | Hunger-Tide | A moving ecological collapse forces a choice between settlement survival and regional stability. |
 | 1,576–1,620 | Ash-Sovereign | The oldest Calamity reveals the cost of a failed pre-flood containment experiment. |
 | 1,621–1,665 | The Outer Communities | Alliances and disagreements among frontier societies challenge the crew's assumptions. |
-| 1,666–1,710 | Aurelius's Last Record | Kael learns what his father discovered and why he did not simply return. |
+| 1,666–1,710 | Aurelius's Last Record | Cain learns what his father discovered and why he did not simply return. |
 | 1,711–1,755 | The Sovereign Court | The crew confronts the Court's mechanism of longevity and its role in maintaining the lie. |
 | 1,756–1,800+ | The New Horizon | The world decides whether to repair, dismantle or transform the Shelf system through a new compact. |
 

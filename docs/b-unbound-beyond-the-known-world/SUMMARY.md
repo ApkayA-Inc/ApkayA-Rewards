@@ -13,6 +13,7 @@
 * [Cain Vance — Character Dossier](cain-vance-character-dossier.md)
 * [Cain Vance — Character Scene Studies](cain-character-scenes.md)
 * [Salt-Line Vanguard — Relationship Dynamics](salt-line-vanguard-relationship-dynamics.md)
+* [Salt-Line Vanguard — Crew, Shipboard Life and Ensemble Operations](salt-line-vanguard-crew-and-life-aboard.md)
 * [Volume III — Story Architecture](volume-3-story-architecture.md)
 * [Volume IV — RPG and Franchise Plan](volume-4-rpg-and-franchise.md)
 * [Episode Script and Storyboard Template](episode-script-template.md)

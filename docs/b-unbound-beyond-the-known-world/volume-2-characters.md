@@ -50,7 +50,7 @@ Every character needs a distinct silhouette, palette, movement language, voice, 
 **Origin — The Glass Dojo:** Riven was raised in an underground assassin-smith clan forging weapons from Shelf ice-iron. His childhood rival died in a rigged Coalition trial designed to reward obedience. Riven shattered the clan’s obedience crest and swore to confront the High General responsible. He must eventually decide whether justice means killing the architect or dismantling the system.
 
 ## 3. Sera Vance — Navigator and Syndicate Broker
-**Relationship:** Unrelated to Kael despite sharing the Vance surname.
+**Relationship:** Unrelated to Cain despite sharing the Vance surname.
 
 **Visual:** Sharp-eyed 22-year-old; asymmetrical burnt-orange hair pinned with brass sextant clips; emerald eyes; fitted navy-and-gold cartographer coat; scroll-tube utility belt; thigh-high storm boots.
 
@@ -126,12 +126,12 @@ Every character needs a distinct silhouette, palette, movement language, voice, 
 
 **Limits:** Fragile bones repaired with mineral tonics; seawater weakens his soul-tether. Random weapon selection is a tactical risk.
 
-**Origin — The Fifty-Year Fog:** Vesp was the sole survivor of an expedition fleet trapped in a Null-Current fog bank for fifty years. He guarded the fleet’s last navigation log until Kael’s crew broke through. His arc asks whether honouring the dead requires refusing to live.
+**Origin — The Fifty-Year Fog:** Vesp was the sole survivor of an expedition fleet trapped in a Null-Current fog bank for fifty years. He guarded the fleet’s last navigation log until Cain’s crew broke through. His arc asks whether honouring the dead requires refusing to live.
 
 ## 10. Master Oshiro — Helmsman and Veteran Tactician
 **Visual:** Broad 44-year-old deep-sea mariner; gills along collarbone; slate-blue skin; coarse black topknot; wave-patterned kimono-coat; prayer beads.
 
-**Personality:** Calm, honourable, patient and strategic; anchors the crew when Kael becomes reckless.
+**Personality:** Calm, honourable, patient and strategic; anchors the crew when Cain becomes reckless.
 
 **Ability:** Brine-Pulse (Vector/Bastion) uses Pneuma shockwaves to manipulate ambient water vapour and ocean currents, including internal pressure strikes.
 
@@ -142,7 +142,7 @@ Every character needs a distinct silhouette, palette, movement language, voice, 
 # B. Old Era Legends
 
 ## 11. Aurelius Vance — The Unbound
-Kael’s missing father and legendary explorer who reached the true gate of the Ice Wall. He has no Shard-Core. After surviving a physical Pneuma strike once, he can reproduce its physical principle through extraordinary observation and adaptation. This is not perfect copying: unfamiliar physiology, complex vows and non-physical effects remain difficult or impossible to reproduce.
+Cain’s missing father and legendary explorer who reached the true gate of the Ice Wall. He has no Shard-Core. After surviving a physical Pneuma strike once, he can reproduce its physical principle through extraordinary observation and adaptation. This is not perfect copying: unfamiliar physiology, complex vows and non-physical effects remain difficult or impossible to reproduce.
 
 **Origin:** Aurelius rose from a salvage crew as official records began disappearing. He assembled the Unbound expedition after finding a map fragment contradicting official Shelf geography. He once abandoned a politically valuable discovery to rescue a rival crew trapped in a collapsing trench. His final known record ends at the true gate, stating that the barrier was built to keep two worlds apart, not one world from ending.
 
@@ -186,7 +186,7 @@ Graviton Shard-Core and a ten-second foresight window. Blinded himself to avoid 
 # D. Seven Continental Warlords
 
 ## 19. Empress Seraphina
-Ruler of the matriarchal fortress-island Vipera. Petrification gaze and razor Pneuma threads. Severe, politically intelligent and protective; loyalty to Kael is conditional on earned respect.
+Ruler of the matriarchal fortress-island Vipera. Petrification gaze and razor Pneuma threads. Severe, politically intelligent and protective; loyalty to Cain is conditional on earned respect.
 
 **Origin:** Seraphina inherited a fortress divided by rival houses and foreign debt. She ended internal war by exposing the ledgers that funded it, then built a defensive order. Her flaw is believing safety requires control over every choice.
 
@@ -242,5 +242,5 @@ Relic-thieving syndicate hunting Shard-Core users and controlling black-market e
 - Vane Corvus is a retired first mate and mentor, not a substitute parent to everyone.
 - Riven’s rivalry with Malakor develops through skill and philosophy.
 - Glacius is a defector, not an instant ally.
-- Seraphina’s respect for Kael must be earned through choices affecting Vipera.
+- Seraphina’s respect for Cain must be earned through choices affecting Vipera.
 - Echo’s wish-paradox always has a price and cannot undo every death or defeat.

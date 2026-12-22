@@ -1,44 +1,61 @@
-# Delivery Roadmap
+# ApkayA Rewards — Delivery Roadmap
 
-## Phase 0 — Foundation and validation
-- Confirm target launch country, legal entity, target users and exact first-release business activities.
-- Validate business model, unit economics, ad-network policies, payment-provider scope and real-mining evidence.
-- Approve brand system, responsive UX, accessibility baseline and threat model.
-- Finalize ledger invariants, provider adapter contracts and data retention map.
+This roadmap reflects the product owner's confirmed direction: international market ambition; both non-redeemable points and redeemable rewards; simulated and partner-operated real mining; intended APKYA mainnet launch; paper trading first; web, Android and iOS. All real-value services remain gated by country-specific approval.
 
-## Phase 1 — Public web and non-financial MVP
-- Public website, product pages, FAQs, terms/privacy placeholders and waitlist/onboarding.
-- Auth, profile, consent and admin roles.
-- Rewards catalogue with test/sandbox missions and transparent simulated points.
-- RPG collection, inventory, PvE prototype, enhancement and summoning test economy.
-- Admin configuration preview, feature flags, audit events and content management.
-- Automated CI, tests, monitoring, backups and security baseline.
+## Phase 0 — Decisions and operating model
+- Select initial launch countries and rollout order.
+- Confirm legal entity, contracting operator and responsibility map.
+- Define reward asset, funding source, reserve and liability cap.
+- Define real mining partner qualification and commercial role.
+- Define APKYA utility, rights, distribution intent and tokenomics brief.
+- Confirm custody, identity/age policy, provider use cases and support operations.
 
-## Phase 2 — Wallet and partner sandbox
-- Double-entry ledger, statements, holds, reconciliation and finance operations console.
-- Integrate only provider-approved sandbox flows; confirm merchant account and use-case approvals.
-- Country-specific fiat/e-wallet methods from the admin catalogue.
-- No production withdrawals until reconciliation and fraud controls pass.
+## Phase 1 — Web demonstration and non-financial MVP
+- Public website, auth, profile, consent and admin roles.
+- Rewards catalogue with server-validated sandbox missions and non-redeemable points.
+- Separate redeemable-reward domain model, disabled until approvals/funding.
+- Wallet sandbox and double-entry ledger foundation.
+- Mining simulation clearly labeled as simulated.
+- Paper trading with virtual balances and AI strategy simulation.
+- Game Hub, character collection and progression prototype.
+- Country-aware feature flags, audit events, CI, tests, monitoring and backups.
 
-## Phase 3 — Rewards monetization and mobile
-- Approved ad placements, server-side callback validation, fraud controls and funded reward budgets.
-- Mobile apps with secure authentication, push notifications and platform-specific policy review.
-- Referral, loyalty, events and localization.
+## Phase 2 — International and mobile foundation
+- Country/feature availability matrix, localization, age/eligibility and terms versions.
+- Android and iOS clients using shared backend contracts.
+- Secure storage, push notifications, deep links, accessibility and app-store review.
+- Select hosting/data regions and privacy controls for supported markets.
 
-## Phase 4 — Real mining pilot (conditional)
-- Proceed only with verified provider capacity, contracts, independent measurement and legal clearance.
-- Publish fees, risks, downtime, payout method, allocation and termination terms.
-- Small capped pilot, independent reconciliation and emergency pause.
+## Phase 3 — Approved advertising and reward monetization
+- Approved ad placements, server-side callback validation and fraud controls.
+- Funded reward budgets, sponsored missions, referrals and loyalty tiers.
+- Redeemable reward path only after legal, provider and reserve approval.
 
-## Phase 5 — Token and optional NFT (conditional)
-- Final token legal classification, economics, supply and utility design.
-- Smart-contract development, independent audit, testnet, multisig and monitoring.
-- Only then consider controlled issuance/transferability and optional NFT interoperability.
+## Phase 4 — Wallet/payment partner services (conditional)
+- Approved payment/custody partners and provider-hosted payment flows.
+- Deposits, redemption, withdrawals or internal transfers only where permitted.
+- Holds, reconciliation, fraud review, disputes and finance operations.
 
-## Phase 6 — Scale and competitive game
-- Expand PvP seasons, guild wars, tournaments, deeper PvE, anti-cheat and moderation.
-- Add markets/marketplace only after legal, custody, fraud and consumer protection approval.
-- Scale services based on telemetry and load tests.
+## Phase 5 — Real mining partner pilot (conditional)
+- Verified operator capacity, contracts, independent measurement and legal clearance.
+- Fees, risks, downtime, payout method, allocation and termination terms disclosed.
+- Small capped pilot, reconciliation and emergency pause.
+
+## Phase 6 — APKYA token mainnet target (conditional)
+- Final legal classification, token utility, chain, supply and distribution.
+- Contract implementation and testnet validation.
+- Independent audit, multisig, monitoring, incident plan and reproducible deployment.
+- Mainnet only after written approvals and formal go/no-go.
+- No assumption of exchange listing, liquidity or token appreciation.
+
+## Phase 7 — Episodes and full gamification
+- Narrative episode framework, progression, characters, equipment and enhancement.
+- PvE, guilds, events, leaderboards and later server-authoritative PvP.
+- NFTs optional and deferred behind separate approvals.
+
+## Phase 8 — Trading expansion decision
+- Paper trading and AI simulation remain the initial and default mode.
+- Any live user-connected or managed trading requires a separate legal, provider, security and risk decision.
 
 ## Definition of done
-Each phase requires product acceptance criteria, automated tests, security review, observability, support playbooks, rollback plan, documentation and explicit go/no-go approval. No roadmap date is a promise until scope, staffing, budget and external approvals are confirmed.
+Each phase requires acceptance criteria, automated tests, security review, observability, support playbooks, rollback plan, documentation and explicit go/no-go approval. No date is a promise until scope, staffing, budget and external approvals are confirmed.

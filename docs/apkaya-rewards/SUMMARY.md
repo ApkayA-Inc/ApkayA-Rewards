@@ -16,17 +16,18 @@
 * [Free-Tier Stack and Budget Plan](FREE_TIER_STACK_AND_BUDGET.md)
 * [QA, Security and Release Plan](QA_SECURITY_AND_RELEASE_PLAN.md)
 
-## Product specification and architecture
+## Product specification, decisions and architecture
 
 * [Product Specification](PRODUCT_SPEC.md)
+* [Product Decisions](PRODUCT_DECISIONS.md)
+* [Open Decisions Register](OPEN_DECISIONS_REGISTER.md)
+* [International Business and Financial Model](INTERNATIONAL_BUSINESS_AND_FINANCIAL_MODEL.md)
 * [Technical Architecture](ARCHITECTURE.md)
 * [Data Model](DATA_MODEL.md)
 * [Admin Configuration](ADMIN_CONFIGURATION.md)
 * [Security and Compliance](SECURITY_COMPLIANCE.md)
 * [Data Privacy and Retention](DATA_PRIVACY_AND_RETENTION.md)
 * [Design System](DESIGN_SYSTEM.md)
-* [Product Decisions](PRODUCT_DECISIONS.md)
-* [Open Decisions Register](OPEN_DECISIONS_REGISTER.md)
 * [Roadmap](ROADMAP.md)
 
 ## Integrations and operating model

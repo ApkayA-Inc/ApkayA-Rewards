@@ -46,6 +46,14 @@ Cain's rescue brings him into contact with Riven, who is tracking an assassin-sm
 
 The crew discovers that the chart is not a treasure map. It is a maintenance route to an old Vault, with one route mark matching the symbol associated with Aurelius Vance.
 
+### Cain's first major fight — The Pier Nine Quota Lockdown
+
+During the evacuation preparations, Cain confronts Quota Officer Veyr, a disciplined local Coalition enforcer intent on seizing the port's remaining food stores. The loading hall is crowded and hazardous, so Cain's first priority is getting dockworkers and supplies out of danger.
+
+The confrontation exposes the limits of Cain's developing hybrid style. He starts unarmed while helping a trapped worker, draws Tideworn when Veyr threatens the evacuees, and uses his restored firearm Old Penny to interrupt the officer's advance. Cain's transitions are not yet smooth: Veyr reads one of his switches and punishes him, leaving him injured and briefly without either weapon. Cain has to finish the exchange with his hands while changing the objective from defeating Veyr cleanly to opening a safe evacuation route.
+
+Cain stops the immediate seizure, but the loading hall is damaged and some supplies are lost. The dockworkers' coordinated evacuation—not Cain alone—keeps the community alive. The fight establishes that Cain is versatile, resourceful and brave, but not a master of every discipline. Solar Overdrive is not used. Any Elastic Reverb use must obey its established limits and cannot erase the consequences of his mistakes.
+
 ### Part IV — A Meal Before the Storm
 The port prepares a night evacuation while the Coalition closes the harbor. Jester's decoys, Sera's weather rod, Riven's blade work and Cain's kinetic rebounds create a narrow escape. The crew wins by coordinating the environment, not overpowering the fleet. Cain refuses to leave behind a rival dockworker who betrayed him earlier.
 

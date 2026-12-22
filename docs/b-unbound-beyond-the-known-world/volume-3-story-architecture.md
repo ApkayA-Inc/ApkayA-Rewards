@@ -18,7 +18,7 @@ Exploration; found family; political consequence; tactical combat; historical in
 **Promise:** Assemble the crew and discover official history is incomplete.
 
 Suggested sub-arcs:
-1. **Pier 9 Aftermath (1–20):** Kael protects a dock community from renewed blockade; a salvaged map points to a Vault.
+1. **Pier 9 Aftermath (1–20):** Cain protects a dock community from renewed blockade; a salvaged map points to a Vault.
 2. **Glass Dojo Remnant (21–45):** Riven’s past resurfaces; the trial was part of a wider purge.
 3. **Oakhaven Debt War (46–70):** Sera’s cartel returns; Null-Current patterns appear to repeat.
 4. **Alexandria-9 Ashes (71–100):** Lyra finds a translation fragment and must decide whether to publish it.
@@ -73,7 +73,7 @@ These are proposed threads to develop and canon-lock later:
 10. **Gatekeepers:** the original Shelf system may have required operators from both sides.
 
 ## 5. Character Arc Interlocks
-Kael learns leadership from Oshiro and the cost of public truth from Lyra. Riven’s pursuit is challenged by Malakor’s philosophy. Sera must choose between profitable and lifesaving information. Lyra confronts the limits of neutrality. Dante reconciles his vow with harmful inaction. Jester learns to trust others with plans. Pip faces consent and responsibility around Echo. Garrick confronts how stolen designs enabled harm as well as rescue. Vesp must live for the future. Oshiro reveals treaty compromises before others weaponize them.
+Cain learns leadership from Oshiro and the cost of public truth from Lyra. Riven’s pursuit is challenged by Malakor’s philosophy. Sera must choose between profitable and lifesaving information. Lyra confronts the limits of neutrality. Dante reconciles his vow with harmful inaction. Jester learns to trust others with plans. Pip faces consent and responsibility around Echo. Garrick confronts how stolen designs enabled harm as well as rescue. Vesp must live for the future. Oshiro reveals treaty compromises before others weaponize them.
 
 ## 6. Episode Pacing
 For 20–30 minutes: cold open 2–4 minutes; setup 3–5; escalation 6–8; midpoint reversal 2–4; decisive action and choice 5–7; aftermath and preview 2–3. Vary the structure. Not every episode needs a fight or flashback. A flashback must change the meaning of a present decision.

@@ -115,19 +115,37 @@ This register is the authority for product decisions. The product owner has conf
 | D-078 | Analytics, error monitoring, customer support and CRM vendors | Unselected | Privacy, service quality and operating costs | Operations + privacy |
 | D-079 | Localization, accessibility and supported device matrix | Open | International and mobile acceptance | Product + QA |
 
-## 9. Immediate next decisions, in priority order
+## 9. Business and financial model — new open decisions
 
-1. **Country rollout:** choose the first 1–3 countries for the initial public availability, even though the long-term target is international.
+| ID | Decision required | Current state | Why it matters | Owner / evidence needed |
+|---|---|---|---|---|
+| D-080 | Initial revenue priority and mix | Open; candidate streams documented | Determines MVP monetization and sales effort | Founder + finance |
+| D-081 | Redeemable reward instrument, issuer and redemption destination | Open | Defines legal structure, provider and liability | Founder + counsel + finance |
+| D-082 | Reward reserve policy, coverage threshold and liability cap | Open | Prevents unfunded promises | Finance + counsel |
+| D-083 | Mining commercial role (agent, referral, marketplace, reseller or principal) | Open | Defines contractual obligations and margin | Founder + counsel |
+| D-084 | APKYA token utility and whether any sale is contemplated | Open; no sale assumed | Legal classification, treasury and disclosures | Founder + counsel |
+| D-085 | Advertising commercial model and allowed incentivized formats | Open | Determines provider fit, reward cost and fraud exposure | Product + provider |
+| D-086 | Subscription and game purchase strategy/pricing | Open | Store billing, consumer terms and revenue | Product + finance |
+| D-087 | First-year operating budget, spend limits and runway target | Open | Controls cloud, provider, legal and staffing commitments | Founder + finance |
+| D-088 | Operating cash, reward reserves and any customer/partner funds segregation | Open | Prevents commingling and liquidity risk | Finance + counsel |
+
+## 10. Immediate next decisions, in priority order
+
+1. **Country rollout:** choose the first 1–3 countries for initial public availability.
 2. **Legal operator:** identify the contracting entity and where it is registered.
-3. **Release scope:** approve a partner-facing demonstration versus private beta versus production feature matrix.
-4. **Reward economics:** define exactly what "redeemable" means, who funds it, its redemption asset and maximum liability.
-5. **Mining model:** choose what a real mining partner must provide and whether ApkayA acts as a marketplace, referral channel or contracting party.
-6. **APKYA design brief:** define intended utility, target users, distribution and whether users pay to acquire it; do not deploy yet.
-7. **Wallet custody and payments:** decide whether ApkayA will ever hold funds/keys or exclusively use approved third-party providers.
-8. **Identity and eligibility:** registration fields, minimum age, verification triggers and restricted countries.
-9. **Technical stack:** approve backend, ORM, mobile framework, hosting/data regions and secret manager.
-10. **Operational ownership:** assign compliance, finance, security, support and incident-response owners.
+3. **Release scope:** approve partner demo, private beta and production feature matrix.
+4. **Reward economics:** define redeemable asset, issuer, funding source, reserve and maximum liability.
+5. **Wallet custody and payments:** decide whether ApkayA ever controls funds/keys or relies on approved third parties.
+6. **Mining model:** choose the partner role and evidence requirements.
+7. **APKYA design brief:** define utility, target users, rights, distribution and whether users pay to acquire it; do not deploy yet.
+8. **Revenue priority and budget:** select initial revenue streams and set an operating spend ceiling.
+9. **Identity and eligibility:** registration fields, minimum age, verification triggers and restricted countries.
+10. **Technical stack and ownership:** approve backend, ORM, mobile framework, hosting/data regions, secret manager and accountable operators.
 
 ## Approval rule
 
 A decision becomes **Approved for release** only when it includes the chosen option, alternatives considered, rationale, approver, date, affected documents, implementation impact, and vendor/legal/security evidence where applicable. A confirmed product direction alone does not satisfy this rule. Until then, use a safe reversible default or keep the feature disabled.
+
+## Related business model specification
+
+See [International Business and Financial Model](INTERNATIONAL_BUSINESS_AND_FINANCIAL_MODEL.md) for revenue lines, reward funding and reserves, wallet/ledger economics, mining unit economics, token financial boundaries, advertising margins, operating costs, international market-entry checks and approval gates.

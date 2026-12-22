@@ -306,6 +306,10 @@ This is a better first step toward the future LordCain reputation than having st
 - Keep the fight spatially clear and emotionally grounded. The audience should always understand where the civilians are and why Cain changes priorities.
 - Let the crew and dockworkers contribute to the evacuation. Cain's victory is not a solo liberation of Pier Nine.
 
+## 16. Crew relationship dynamics
+
+The provisional relationship architecture for Cain and the Salt-Line Vanguard is documented in [Salt-Line Vanguard — Relationship Dynamics](salt-line-vanguard-relationship-dynamics.md). It develops distinct bonds with each crewmate while preserving their independent arcs and established canon.
+
 ## 16. Character scene studies
 
 Three provisional scene studies have been added in [Cain Vance — Character Scene Studies](cain-character-scenes.md): a comic cooking moment, a threat that makes the humor stop, and an aftermath in which Cain accepts help. They are voice and behavior references, not locked events or chronology.

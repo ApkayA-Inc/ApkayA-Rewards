@@ -2,9 +2,9 @@
 
 *An untold world. An endless horizon. A truth buried beneath the sea.*
 
-**The canonical universe bible for an original oceanic fantasy-adventure franchise.**
+**The canonical universe guide for an original oceanic fantasy-adventure franchise.**
 
-Welcome to the living development bible for **B:UNBOUND — Beyond the Known World**, the creative universe formerly titled *The Horizon That Drowned*. This project brings together a long-form animated adventure, a planned 15-book novel saga and a connected online RPG set in the same world.
+Welcome to the living development guide for **B:UNBOUND — Beyond the Known World**, the creative universe formerly titled *The Horizon That Drowned*. This project brings together a long-form animated adventure, a planned 15-book novel saga and a connected online RPG set in the same world.
 
 Eight hundred years after a catastrophic flood reshaped the coastlines, the Salt-Line Vanguard discovers that the Shelf Barrier is not the edge of the world. It is an engineered system whose purpose has been concealed by the Aegis Coalition. Their voyage across the seven sectors and into the Outer Rim will test the meaning of truth, freedom, sacrifice and chosen family.
 
@@ -28,4 +28,4 @@ The [Expanded Episode Roadmap](episode-roadmap.md) maps the 1,800+ episode ambit
 
 Core crew profiles, origin flashbacks, power-system rules and the five macro-arcs form the current baseline. Supporting mysteries and proposed reveals remain proposals until entered as approved decisions in the continuity ledger.
 
-This is a living development bible. It is not yet a finished manuscript, a completed animated series or a launched game. Individual episode scripts and full prose novels will be developed and reviewed in stages.
+This is a living development guide. It is not yet a finished manuscript, a completed animated series or a launched game. Individual episode scripts and full prose novels will be developed and reviewed in stages.

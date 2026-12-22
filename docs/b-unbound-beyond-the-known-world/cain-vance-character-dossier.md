@@ -226,6 +226,86 @@ Cain may find the title embarrassing and insist that people simply call him Cain
 - Preserve the established world chronology and existing character relationships.
 - Ensure every major ability and combat tactic has a range, cost, condition, counter and failure mode.
 
+## 14. Working weapon collection
+
+The following is a proposed first-stage collection. It is deliberately modest: Cain should begin with equipment he can maintain, not a collection of legendary weapons. Names and acquisition scenes are proposals until approved and reconciled with the timeline.
+
+### Tideworn — primary sword
+
+A practical, single-edged working blade with a slightly weathered finish and a grip repaired more than once. It is not an ancient relic and has no hidden supernatural property. Its value comes from balance, familiarity and the care Cain puts into maintaining it. Its plain appearance suits a fighter who values a dependable tool over prestige.
+
+**Narrative role:** Tideworn represents the discipline Cain is still learning. Damage to it should matter; he cannot treat it as disposable.
+
+### Old Penny — first firearm
+
+A compact, old-fashioned firearm recovered from a damaged patrol vessel and restored with help from a dockside craftsperson. It is temperamental enough to demand regular care, and Cain's affectionate nickname reflects both its age and his sense of humor. It is not a magical weapon or an inexhaustible source of ammunition.
+
+**Narrative role:** Old Penny introduces resource management and Cain's fascination with mechanisms. Its unreliability should occasionally complicate a plan rather than conveniently disappear when the plot needs it.
+
+### Kitchen wraps — unarmed kit
+
+Sturdy hand and wrist wraps Cain uses for kitchen work and close-quarters protection. They are not armor and do not grant enhanced striking power. Their wear, stains and repairs help visually connect his everyday cooking life to his unarmed fighting.
+
+### Carrying philosophy
+
+Cain does not need to carry a huge arsenal. Tideworn and Old Penny form his initial weapon pairing; his hands remain a real third option. Additional weapons should be acquired because a story, culture or specialist opponent teaches him something, not merely to increase his inventory.
+
+### Later progression
+
+A future upgrade should improve reliability, handling or fit with Cain's evolving technique rather than simply increase destructive power. Any signature late-story weapon or connection to a major historical mystery requires a separate continuity proposal.
+
+## 15. First major fight — the Pier Nine Quota Lockdown
+
+**Status:** Proposed set piece for Book One, *The Famine of Pier Nine*. This is a new scene concept, not yet established story canon.
+
+### Dramatic purpose
+
+Cain's first major fight should show all four parts of his hybrid identity—unarmed fighting, swordsmanship, firearms and transitions—without presenting him as a fully trained master. The fight should also reveal that his instinct to protect people can be exploited.
+
+### Opponent — Quota Officer Veyr
+
+A disciplined Coalition enforcement officer assigned to seize the remaining food stores and make an example of the dock community. Veyr is not a High General or a major world-shaking villain. He is a local antagonist who believes that procedure and obedience excuse cruelty. He has more formal combat training than Cain and is good at forcing opponents into predictable choices.
+
+Veyr's threat is not a secret superpower. It is preparation, authority, equipment and willingness to use the crowded dock environment against civilians. Do not give him a new named Pneuma ability without a separate power-system review.
+
+### Setting
+
+The fight unfolds around a cramped loading hall during the port's evacuation preparations. Food crates, wet flooring, damaged rigging and frightened civilians make the environment dangerous. Cain's first responsibility is keeping people clear of the conflict, not winning a duel.
+
+### Fight progression
+
+1. **The joke fails.** Cain initially tries to defuse the confrontation with an absurd comment about the officer's terrible understanding of food storage. Veyr orders the remaining supplies seized and threatens the dockworkers. Cain's smile fades when he realizes the officer intends to make the community pay for resisting.
+2. **Hands first.** Cain begins unarmed because he is helping move a trapped worker and cannot safely draw a weapon. His punches and footwork create space, but Veyr's formal training catches him in a clinch and drives him into the loading structure. Cain learns that enthusiasm and toughness are not substitutes for technique.
+3. **Tideworn comes out.** Cain draws his sword to prevent Veyr from reaching the evacuees. His blade work is energetic but imperfect. Veyr reads his commitment and forces him to retreat, showing that Cain is not yet a match for a dedicated weapon specialist.
+4. **Old Penny changes the distance.** Cain uses his firearm to interrupt Veyr's advance and make him reconsider his approach. The shot does not end the fight. The limited ammunition and the crowded environment prevent Cain from simply firing without thought.
+5. **The transition is punished.** Cain tries to switch too quickly between sword and firearm. Veyr anticipates the rhythm, knocks the sword off line and leaves Cain briefly exposed. Cain is struck and loses his preferred spacing. This is the fight's tactical low point.
+6. **The kitchen instinct becomes the answer.** Cain notices that the loading hall's hanging cargo and slick floor are endangering the evacuees. Instead of chasing Veyr, he changes the objective: he uses the environment to open a safe route for the workers and keeps Veyr occupied long enough for the others to move the food.
+7. **The barehanded finish.** With Tideworn out of reach and Old Penny empty, Cain has to finish the exchange with his hands. He uses a rough counter and a desperate clinch to break Veyr's immediate control, not a flawless martial-arts sequence. Cain wins the moment by refusing to abandon the people behind him, while taking a real injury and paying for his mistakes.
+8. **The cost remains.** Veyr is stopped, but Cain is hurt, the hall is damaged and some supplies are lost. The community survives because the evacuation was a group effort. Cain cannot claim that he saved everyone alone.
+
+### What the audience learns
+
+- Cain can fight without weapons, but his unarmed technique is still developing.
+- His sword and firearm complement one another but do not make him unbeatable.
+- He can be baited into predictable transitions.
+- He thinks about civilians and the environment, not only his opponent.
+- His cooking identity is central to his values: protecting food supplies means protecting people's lives.
+- He wins through adaptation and cooperation, not a sudden power escalation.
+
+### Aftermath and character beat
+
+After the fight, Cain tries to joke about the state of the loading hall, then quietly helps salvage what food remains. Someone asks why he risked himself for people who had not always treated him kindly. He answers that hunger does not become deserved just because a person is difficult to like.
+
+This is a better first step toward the future LordCain reputation than having strangers immediately give him a grand title. The public name should spread later, after a deed that different communities remember and interpret in their own ways.
+
+### Continuity and choreography guardrails
+
+- Do not activate Solar Overdrive in this first major fight. It should remain a costly escalation for a later, more consequential turning point.
+- Elastic Reverb may appear only if its already-established absorption and rebound rules are followed; it must not erase Cain's mistakes or injuries.
+- Do not introduce a new formal combat school, legendary weapon, or new supernatural ability here.
+- Keep the fight spatially clear and emotionally grounded. The audience should always understand where the civilians are and why Cain changes priorities.
+- Let the crew and dockworkers contribute to the evacuation. Cain's victory is not a solo liberation of Pier Nine.
+
 ## 13. Open development tasks
 
 1. Establish the exact circumstances in which Cain acquired his first sword.

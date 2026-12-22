@@ -14,6 +14,7 @@ For a new developer or AI coding agent, read [AI Developer Handoff](AI_DEVELOPER
 - [API Contracts and Webhooks](API_CONTRACTS_AND_WEBHOOKS.md)
 - [Environment Variable Registry](ENVIRONMENT_VARIABLES.md)
 - [API Keys and Provider Credential Setup](API_KEYS_AND_CREDENTIAL_SETUP.md)
+- [Free-Tier Stack and Budget Plan](FREE_TIER_STACK_AND_BUDGET.md)
 
 ### Product and architecture
 - [Product Specification](PRODUCT_SPEC.md)
@@ -28,13 +29,16 @@ For a new developer or AI coding agent, read [AI Developer Handoff](AI_DEVELOPER
 ### Integrations, money and operations
 - [External Integrations and Provider Catalog](INTEGRATIONS_AND_PROVIDER_CATALOG.md)
 - [Wallet, Ledger and Reconciliation](WALLET_LEDGER_AND_RECONCILIATION.md)
+- [Wallet Connectivity and Credentials](WALLET_CONNECTIVITY_AND_CREDENTIALS.md)
 - [Rewards, Advertising and Fraud Controls](REWARDS_ADVERTISING_AND_FRAUD.md)
+- [Advertising and Reward Network Policy](ADS_AND_REWARD_NETWORK_POLICY.md)
 - [Data Privacy and Retention](DATA_PRIVACY_AND_RETENTION.md)
 - [Security and Compliance](SECURITY_COMPLIANCE.md)
 - [QA, Security and Release Plan](QA_SECURITY_AND_RELEASE_PLAN.md)
 - [Deployment, Operations and Disaster Recovery](DEPLOYMENT_OPERATIONS_AND_DISASTER_RECOVERY.md)
 
 ### Future capabilities
+- [Trading Integration and Paper Trading](TRADING_INTEGRATION_AND_PAPER_TRADING.md)
 - [Mining, Blockchain and APKYA Technical Plan](MINING_BLOCKCHAIN_AND_APKYA.md)
 - [Mobile and Game Technical Plan](MOBILE_AND_GAME_TECHNICAL_PLAN.md)
 - [Episodes and Gamification Plan](EPISODES_AND_GAMIFICATION_PLAN.md)
@@ -49,7 +53,7 @@ Every document must distinguish:
 3. **Open decisions** — items that block a responsible implementation or launch.
 4. **Implemented behavior** — verified in source code and tests, with evidence.
 
-The documentation describes the intended product and staged delivery plan. It does not imply that payments, custody, mining, token issuance, redeemable rewards or mobile apps are already live.
+The documentation describes the intended product and staged delivery plan. It does not imply that payments, custody, mining, token issuance, redeemable rewards, trading or mobile apps are already live.
 
 ## Security rule
 

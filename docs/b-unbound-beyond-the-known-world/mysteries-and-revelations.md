@@ -20,11 +20,11 @@ Every major mystery needs three things: a question the audience understands, clu
 **Emotional payoff:** the crew must choose a new system that protects without repeating imprisonment.
 
 ### Mystery 3 — Aurelius Vance
-**Audience question:** why did Kael's father reach the true gate and not return?  
+**Audience question:** why did Cain's father reach the true gate and not return?  
 **Early clues:** his navigation mark appears in unrelated Vaults; old allies disagree about his final intention.  
 **Mid-series evidence:** letters and logs show he learned that opening the gate without restoring a second system could destabilize both sides.  
 **Late reveal:** Aurelius stayed beyond the gate to prevent an uncontrolled cascade and to negotiate with people the Basin had erased from its history.  
-**Emotional payoff:** Kael understands that his father was neither a flawless legend nor a coward who abandoned his family. He made a consequential choice with incomplete options.
+**Emotional payoff:** Cain understands that his father was neither a flawless legend nor a coward who abandoned his family. He made a consequential choice with incomplete options.
 
 ### Mystery 4 — Echo and the Wish-Paradox
 **Audience question:** what is Echo, and why does every request carry a price?  

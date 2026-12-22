@@ -14,7 +14,7 @@
 
 | Capability | Candidate / reference | Intended use | Current status | Credentials / dependency |
 |---|---|---|---|---|
-| Payment collection and payouts | Xendit | Prospective PH/SEA payment adapter; methods depend on account, country, merchant review and written approval | Candidate only; not approved | Test and live secret keys, webhook verification token/config, activated channels |
+| Payment collection and payouts | Xendit | Prospective PH/SEA payment adapter; methods depend on account, country, merchant review and written approval | **Test/Demo account available. Live merchant activation declined during KYC review.** Not production-approved. | Test secret key for sandbox only; webhook verification config. Live keys/channels unavailable until independently approved |
 | Email delivery | Resend, Amazon SES, or another reviewed provider | Verification, recovery, receipts, security notices | Vendor not selected | Server-side API key; verified sending domain and DNS |
 | SMS / phone verification | Twilio Verify or an approved regional provider | OTP or verification only where required | Vendor not selected | Account/project identifiers, API key/secret, Verify service ID; sender/channel approval |
 | Bot protection | Cloudflare Turnstile or equivalent | Protect registration, login, recovery and public forms | Candidate only | Public site key and server-side secret |
@@ -32,6 +32,22 @@
 | Ad / offer networks | Provider-by-provider review | Sponsored offers or opt-in ad rewards | None approved | Publisher/app IDs, callback secrets, placement IDs; provider policy review |
 | Identity/KYC/sanctions | Licensed/approved vendor selected by jurisdiction | Verification and risk screening if required | No vendor selected | API credentials, hosted flow config, data-processing agreement |
 | Customer support | Ticketing provider or internal tool | Support requests, disputes and account cases | Not selected | OAuth/API credentials, role scopes and retention policy |
+
+## Xendit account status and project approach
+
+The project owner supplied two Xendit activation emails. They state that:
+- The merchant activation request was declined during KYC review.
+- Xendit identified invalid or non-compliant documents/details in the business proof, website or app.
+- The second notice states that the decision is final and cannot be appealed.
+- The project owner currently retains access to a Demo/Test account.
+
+The emails do **not** establish that the absence of a live website was the sole reason. Treat the reason as a business-verification rejection, not a confirmed single-issue website rejection.
+
+**Approved project use for now:** use the existing Test/Demo environment for integration development, simulated payment flows, webhook handling, failure scenarios and reconciliation tests. Test-mode transactions do not move real money or reach banking networks. Do not represent this as merchant approval or production readiness.
+
+**Production restriction:** no live Xendit transactions, deposits, payouts or customer funds until the merchant has valid written production approval, the applicable channels are enabled, and the exact ApkayA business model is accepted. Do not create another account or submit altered details to bypass the prior decision. If the business later materially changes or the website/app is complete, obtain written guidance from Xendit Philippines support about whether a new application is permitted and what evidence is required; the previous notice says the original decision is final.
+
+The website/app work should make the real business transparent: legal business identity, contact/support details, accurate product description, clear user journey, terms, privacy notice, fees and refund/withdrawal rules where relevant, and no misleading claims about rewards, mining or token returns. Only publish claims that are true and supported.
 
 ## Integration maturity states
 
@@ -58,13 +74,15 @@ For each selected provider, append: decision ID, exact legal entity and product,
 
 ## Official developer references
 
+- [Xendit account setup and business verification](https://docs.xendit.co/docs/create-account)
 - [Xendit API keys](https://docs.xendit.co/docs/api-keys)
 - [Xendit quick setup](https://docs.xendit.co/apidocs/quick-setup)
 - [Xendit payment integration pre-checklist](https://docs.xendit.co/docs/payments-integration-setup)
+- [Xendit rejected application guidance](https://help.xendit.co/hc/en-us/articles/4801728966553-Why-my-application-was-rejected-What-to-do-next)
+- [Xendit Test/Development Mode](https://help.xendit.co/hc/en-us/articles/360025424692-What-can-I-do-in-Test-Development-Mode)
 - [Twilio API keys](https://www.twilio.com/docs/iam/api-keys)
 - [Twilio Verify API](https://www.twilio.com/docs/verify/api)
 - [PostHog API overview](https://posthog.com/docs/api)
-- [PostHog feature flag project token](https://posthog.com/docs/feature-flags/installation)
 - [Sentry organization setup](https://docs.sentry.io/organization/getting-started/)
 - [QuickNode Ethereum quickstart](https://www.quicknode.com/docs/ethereum/quickstart)
 

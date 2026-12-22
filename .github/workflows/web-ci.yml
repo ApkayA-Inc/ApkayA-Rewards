@@ -1,14 +1,16 @@
-name: Web CI
+name: Web and API CI
 on:
   push:
     paths:
-      - 'apps/web/**'
+      - 'apps/**'
       - 'package.json'
+      - 'docker-compose.yml'
       - '.github/workflows/web-ci.yml'
   pull_request:
     paths:
-      - 'apps/web/**'
+      - 'apps/**'
       - 'package.json'
+      - 'docker-compose.yml'
       - '.github/workflows/web-ci.yml'
 jobs:
   build:
@@ -20,4 +22,5 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm install
+      - run: npx prisma generate --schema apps/api/prisma/schema.prisma
       - run: npm run build

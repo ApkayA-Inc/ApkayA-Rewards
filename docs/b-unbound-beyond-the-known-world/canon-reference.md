@@ -15,8 +15,8 @@ When documents disagree, use this order: approved and dated canon decision; rele
 - Shard-Cores grant anomalous abilities; deep seawater and Damp-Stone suppress their expression.
 - Crown-Pressure has Read-Intent, Hard-Edge and Shock-Claim.
 - The core crew is the Salt-Line Vanguard.
-- Kael and Sera Vance are unrelated.
-- Aurelius Vance is Kael’s missing father.
+- Cain Vance and Sera Vance are unrelated; Cain was previously named Kael in earlier drafts.
+- Aurelius Vance is Cain’s missing father.
 - The Five Outer Calamities are Glass Leviathan, Whispering Spore, Iron-Root Labyrinth, Hunger-Tide and Ash-Sovereign.
 
 ## 3. Open Questions — Do Not Resolve Without Approval
@@ -31,7 +31,10 @@ When documents disagree, use this order: approved and dated canon decision; rele
 - Meaning of the Salt-Line mark in pre-flood records.
 
 ## 4. Character Continuity Checks
-- Kael’s Elastic Reverb is Pneuma-based; do not label him a Shard-Core bearer without a canon change.
+- Cain’s Elastic Reverb is Pneuma-based; do not label him a Shard-Core bearer without a canon change.
+- Cain’s combat identity includes unarmed fighting, swordsmanship, firearms and tactical transitions; versatility does not make him superior to specialists.
+- “Crossfire Blade” refers to Cain’s sword-and-firearm specialty, not a supernatural ability. “Fourfold” is descriptive shorthand, not a separate power system.
+- “LordCain” is a proposed public epithet for Cain; its origin and in-world significance remain to be established. The “Table at the End of the World” is a working dream concept, not a locked plot event.
 - Solar Overdrive causes severe stamina collapse.
 - Riven’s Static-Arc risks nervous-system overheating and paralysis.
 - Sera’s weather manipulation is localized and requires her Baro-Rod and Pneuma.
@@ -66,4 +69,5 @@ When documents disagree, use this order: approved and dated canon decision; rele
 Before locking a character, faction, power or plot, verify independent silhouette and costume; original names and terminology; distinct motivation and contradiction; mechanically distinct ability; independently written scenes and dialogue; documented design provenance; and legal review where similarity risk is material.
 
 ## 8. Change Log
-Initial baseline establishes the world, power system, roster, five macro-arcs, game connection and continuity rules.
+- Character redesign update: Kaelen “Kael” Vance is now Cain Vance in the character profile. The hybrid combat identity adds unarmed fighting alongside swordsmanship and firearms while retaining Elastic Reverb, Solar Overdrive, the Famine of Pier 9 origin, and established family relationships. “LordCain,” Crossfire Blade, Fourfold shorthand, technique names and the Table at the End of the World remain subject to the proposal/status notes in the character dossier.
+- Initial baseline establishes the world, power system, roster, five macro-arcs, game connection and continuity rules.

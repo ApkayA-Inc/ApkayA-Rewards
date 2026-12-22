@@ -38,7 +38,7 @@ This register prevents proposals from silently becoming product commitments. Upd
 | ID | Decision required | Current state | Why it matters | Owner / evidence needed |
 |---|---|---|---|---|
 | D-020 | Custody model: display-only, partner-hosted, non-custodial, or custodial | Open | Legal and architecture blocker | Product + legal |
-| D-021 | Payment provider and permitted merchant use case | Xendit candidate only | Deposits/payouts and onboarding | Finance + legal + provider |
+| D-021 | Payment provider and permitted merchant use case | Xendit candidate; Test/Demo account exists, but merchant activation was declined during KYC review | Production activation is not approved; need a provider strategy that is legally eligible for the actual model | Founder + finance + legal + provider |
 | D-022 | Fiat/e-wallet currencies and countries | Open | Asset catalogue and settlement | Product + finance |
 | D-023 | Internal user-to-user transfers allowed? | Open | Potential money transmission/custody obligations | Legal |
 | D-024 | Fees, limits, holds, refunds and disputes | Open | User terms and ledger | Finance + ops |

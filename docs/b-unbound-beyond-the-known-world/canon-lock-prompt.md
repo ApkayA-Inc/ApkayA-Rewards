@@ -31,8 +31,8 @@ If sources conflict, do not invent a reconciliation. Record the conflict and req
 
 ## Character Integrity
 Keep every character’s silhouette, voice, motivation, history, powers and flaws consistent with Volume II. In particular:
-- Kael’s Elastic Reverb is Pneuma-based; Solar Overdrive causes severe exhaustion.
-- Kael and Sera Vance are unrelated.
+- Cain’s Elastic Reverb is Pneuma-based; Solar Overdrive causes severe exhaustion.
+- Cain and Sera Vance are unrelated.
 - Riven’s Static-Arc risks nervous-system overheating.
 - Lyra’s astral damage transfers to her body and her Execution Chain has a lifespan cost under its stated conditions.
 - Dante’s vow must remain meaningful.

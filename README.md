@@ -24,7 +24,9 @@ This repository contains the product foundation for ApkayA Rewards: product spec
 
 ### ApkayA Rewards — primary project
 
-Start with the [ApkayA Rewards documentation home](docs/apkaya-rewards/README.md), then review:
+Start with the [ApkayA Rewards documentation home](docs/apkaya-rewards/README.md). New developers and AI coding agents should begin with the [AI Developer Handoff](docs/apkaya-rewards/AI_DEVELOPER_HANDOFF.md), then follow the [Repository Audit](docs/apkaya-rewards/REPOSITORY_AUDIT.md), [Delivery Master Plan](docs/apkaya-rewards/DELIVERY_MASTER_PLAN.md), and [MVP Acceptance Criteria](docs/apkaya-rewards/MVP_SCOPE_AND_ACCEPTANCE.md). The current execution plan is documented; the app itself remains a prototype.
+
+Existing product references:
 
 - [Product specification](docs/apkaya-rewards/PRODUCT_SPEC.md)
 - [Technical architecture](docs/apkaya-rewards/ARCHITECTURE.md)

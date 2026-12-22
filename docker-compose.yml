@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: apkaya-rewards-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: apkaya
+      POSTGRES_PASSWORD: apkaya_local_only
+      POSTGRES_DB: apkaya_rewards
+    ports:
+      - "5432:5432"
+    volumes:
+      - apkaya_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U apkaya -d apkaya_rewards"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  apkaya_postgres_data:

@@ -1,0 +1,124 @@
+# ApkayA Rewards — QA, Security and Release Plan
+
+## 1. Quality strategy
+
+Test the platform as a set of end-to-end user journeys and failure modes, not only isolated screens.
+
+### Test layers
+- Unit: validation, reward eligibility, caps, pricing, recipes, permission policies and state transitions.
+- Integration: API + PostgreSQL, migrations, queues, cache and provider adapters.
+- Contract: OpenAPI compatibility and provider webhook fixtures.
+- End-to-end: registration, recovery, mission completion, reward history, admin approval and wallet statement.
+- Security: authentication, authorization, session fixation, CSRF, XSS, injection, SSRF, upload handling, rate limits, secrets exposure and abuse cases.
+- Financial: double-entry invariants, atomicity, duplicate requests, concurrency, reversals, holds, rounding and reconciliation.
+- Game: inventory ownership, reward issuance, replay/tamper resistance, progression boundaries and fairness.
+- Performance: expected peak concurrency, API latency, queue backlog, database saturation and recovery.
+- Accessibility: keyboard, screen reader, focus order, contrast, reduced motion and touch targets.
+
+## 2. Mandatory abuse and failure cases
+
+- User A requests User B's profile, wallet, transaction, reward history or inventory.
+- Client changes reward amount, mission status, character stats, item quantity or price.
+- Duplicate mission/ad/provider callback is replayed.
+- Concurrent requests attempt to claim the same reward or consume the same item.
+- Admin with insufficient role attempts a high-risk change.
+- Admin attempts to approve their own restricted change.
+- Provider webhook signature is invalid, stale, duplicated or out of order.
+- Provider says paid but settlement/reconciliation differs.
+- Database/queue is unavailable during a state transition.
+- Session token is revoked while a request is in flight.
+- Game client submits impossible stage time, battle result or inventory mutation.
+- Reward campaign exceeds its budget or configured cap.
+
+## 3. Security baseline
+
+- Threat model and data-flow diagram maintained as code changes.
+- MFA required for privileged staff; phishing-resistant method preferred.
+- Argon2id or equivalent approved password hashing.
+- Secure, HttpOnly, SameSite cookies for browser sessions where applicable; CSRF controls.
+- Short-lived access and rotated refresh/session credentials.
+- TLS, encryption at rest, KMS and secret rotation.
+- Least privilege, object-level authorization and separation of duties.
+- CSP, HSTS, strict CORS, output encoding and safe file handling.
+- Dependency pinning, lockfile, SCA, SAST and secret scanning.
+- WAF/rate limits/bot controls and anomaly alerts.
+- Immutable audit records for privileged and financial events.
+- Independent penetration test before production value-bearing capabilities.
+
+## 4. Financial release gates
+
+No real-value function is enabled until all relevant gates pass:
+- Country-specific legal analysis and written provider approval for the exact merchant use case.
+- Custody and safeguarding model approved.
+- Ledger invariants and independent review complete.
+- Provider sandbox and production certification complete.
+- Webhook signature, replay, idempotency and reconciliation tested.
+- Fees, limits, settlement timing, refunds and disputes disclosed.
+- Fraud operations, manual review, support and incident response staffed.
+- Emergency pause and rollback tested.
+
+A successful provider API response is not evidence that the provider permits the business model or that funds have settled.
+
+## 5. Mining and token gates
+
+Real mining requires independently verifiable capacity, contracts, allocation methodology, cost model, downtime/maintenance terms, measurement source, payout calculations and legal clearance. Simulation must remain technically and visually separate.
+
+APKYA issuance or transferability requires legal classification, tokenomics, utility, supply, vesting, governance, custody, smart-contract audit, multisig/timelock and monitoring. No return or appreciation promises.
+
+## 6. CI/CD baseline
+
+Extend existing GitHub Actions workflow to:
+1. Install using the committed lockfile and frozen install.
+2. Typecheck and build.
+3. Run lint and formatting checks.
+4. Run unit and integration tests.
+5. Run dependency and secret scans.
+6. Build deployment artifacts.
+7. Deploy to staging on approved branch events.
+8. Run smoke and end-to-end tests against staging.
+9. Require manual approval for production.
+10. Record release version and rollback target.
+
+Do not expose production secrets to untrusted pull-request workflows.
+
+## 7. Observability
+
+Track:
+- API availability, latency and error rates.
+- Authentication failures, recovery anomalies and suspicious sessions.
+- Reward claims, duplicate rejection, budget consumption and fraud review.
+- Ledger imbalance alerts, webhook lag and reconciliation exceptions.
+- Queue depth, database saturation and backup status.
+- Game battle validation failures and abnormal progression.
+- Admin changes, approvals and emergency feature-flag changes.
+
+Use correlation IDs. Never log passwords, access tokens, seed phrases, private keys, full payment card data or unnecessary personal data.
+
+## 8. Backup and recovery
+
+- Encrypted automated database backups with defined retention.
+- Point-in-time recovery where supported.
+- Regular restore drills in an isolated environment.
+- Object-storage versioning and lifecycle rules.
+- Document RPO/RTO targets with the business owner.
+- Keep infrastructure and deployment configuration reproducible.
+- Verify ledger and reconciliation integrity after recovery.
+
+## 9. Production go/no-go checklist
+
+- [ ] Product scope and launch countries approved.
+- [ ] Legal/provider approvals recorded for each enabled capability.
+- [ ] Terms, privacy, disclosures and support channels published.
+- [ ] Auth, access control and admin MFA verified.
+- [ ] Critical and high security findings remediated or formally accepted.
+- [ ] Automated tests and staging smoke tests pass.
+- [ ] Ledger and reconciliation tests pass for any enabled financial feature.
+- [ ] Monitoring, alerts and on-call ownership active.
+- [ ] Backups and restore drill verified.
+- [ ] Incident response and rollback rehearsed.
+- [ ] Feature flags and emergency pause tested.
+- [ ] Product, engineering, security, operations and compliance sign-off recorded.
+
+## 10. Incident response
+
+Maintain playbooks for account takeover, data exposure, provider compromise, ledger mismatch, reward exploit, game economy exploit, smart-contract incident and service outage. Each playbook identifies incident commander, containment actions, evidence preservation, communications, recovery and post-incident review.

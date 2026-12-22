@@ -306,7 +306,11 @@ This is a better first step toward the future LordCain reputation than having st
 - Keep the fight spatially clear and emotionally grounded. The audience should always understand where the civilians are and why Cain changes priorities.
 - Let the crew and dockworkers contribute to the evacuation. Cain's victory is not a solo liberation of Pier Nine.
 
-## 13. Open development tasks
+## 16. Character scene studies
+
+Three provisional scene studies have been added in [Cain Vance — Character Scene Studies](cain-character-scenes.md): a comic cooking moment, a threat that makes the humor stop, and an aftermath in which Cain accepts help. They are voice and behavior references, not locked events or chronology.
+
+## 17. Open development tasks
 
 1. Establish the exact circumstances in which Cain acquired his first sword.
 2. Establish how and when he became a firearm enthusiast.

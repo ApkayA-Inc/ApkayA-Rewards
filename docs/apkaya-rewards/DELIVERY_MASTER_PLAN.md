@@ -1,181 +1,191 @@
 # ApkayA Rewards — Delivery Master Plan
 
-**Status:** Proposed execution plan  
-**Priority:** Complete and stabilize ApkayA Rewards before resuming B:UNBOUND episode production or expanding the RPG content programme.  
+**Status:** Proposed execution plan incorporating confirmed product direction (23 December 2026).  
+**Priority:** Complete ApkayA Rewards before resuming B:UNBOUND episode production or expanding the RPG content programme.  
 **Planning rule:** Phases are dependency gates, not calendar promises. Do not invent delivery dates without confirmed staffing, budget, provider access and legal decisions.
 
-## 1. Product outcome
+## 1. Confirmed product direction
 
-Deliver a secure, maintainable, mobile-responsive ApkayA Rewards platform with:
+The product owner has confirmed:
+- International market ambition, with country-by-country rollout.
+- Both non-redeemable points and redeemable rewards, kept in separate economies.
+- Virtual mining simulation plus a future real mining service delivered by an established partner.
+- APKYA mainnet launch as the intended product target, subject to all launch gates.
+- Paper trading and AI strategy simulation first; no live trading in the initial scope.
+- Web, Android and iOS platforms.
+
+These directions do not establish country eligibility, licensing, provider approval, token rights, mining capacity or production readiness. See the [Open Decisions Register](OPEN_DECISIONS_REGISTER.md).
+
+## 2. Product outcome
+
+Deliver a secure, maintainable international-ready ApkayA Rewards platform with:
 - Public product website and user onboarding.
 - Authenticated user dashboard and profile.
-- Rewards catalogue, missions, progress and reward history.
-- Wallet experience with a safe internal ledger foundation and clearly gated money movement.
-- Mining experience that accurately distinguishes simulation from verified real cloud-mining services.
-- Game Hub foundation, character collection and progression data model.
-- Admin control plane for product configuration and operations.
-- Observability, support, audit trails, testing, deployment and recovery procedures.
+- Rewards catalogue, missions, separate point/redeemable reward states and history.
+- Wallet experience with a safe ledger foundation and clearly gated money movement.
+- Mining experience that distinguishes simulation from a verified partner-operated real service.
+- APKYA token design, testnet and audit workstream before any mainnet launch.
+- Paper-trading simulator with AI strategy proposals and deterministic risk controls.
+- Game Hub foundation and RPG progression.
+- Responsive web, Android and iOS clients sharing APIs and domain rules.
+- Admin control plane, observability, support, audit trails, testing, deployment and recovery.
 
-The longer-term product includes fiat/crypto wallets, user-to-user transfers, deposits/withdrawals, approved payment methods, real mining where independently verified, APKYA token utility, narrative episodes, summoning, equipment, enhancement, PvE, PvP, guilds, events and optional NFTs. These are not all first-release capabilities.
+## 3. Release definitions
 
-## 2. Release definition
+“Fully running” means the agreed release works end-to-end in its approved operating mode—not that every future financial, blockchain or game feature is already live.
 
-“Fully running” must mean the agreed first release works end-to-end in its approved operating mode—not that every future financial, blockchain or game feature is already live.
-
-### Release A — Operational platform MVP
-- Public site, registration, login, logout, recovery and profile.
-- Responsive dashboard with real authenticated API data.
+### Release A — Partner demonstration / non-financial operational MVP
+- Public website, registration, login, logout, recovery and profile.
+- Responsive dashboard backed by real authenticated API data.
 - Rewards catalogue and server-authoritative sandbox missions.
-- Non-redeemable, clearly labelled demo/reward points until funding, redemption and legal rules are approved.
-- Wallet screens in sandbox/read-only mode; ledger architecture and test environment implemented before any value-bearing feature.
-- Mining education/preview area; simulation unmistakably labelled and isolated from any real mining product.
-- Game Hub shell and account/collection foundation; no production token purchases or competitive real-value economy.
-- Admin users/roles, configuration, content, feature flags and audit trail.
+- Separate non-redeemable points and disabled redeemable-reward preview; no claim of cash value.
+- Wallet screens in sandbox/read-only mode with a double-entry ledger foundation.
+- Mining simulation clearly labeled and separated from any real mining product.
+- Paper-trading simulator with virtual balances and clearly labeled simulated P&L.
+- Game Hub shell and account/collection foundation; no production token purchases.
+- Admin roles, configuration, content, feature flags and audit trail.
 - CI, automated tests, monitoring, backups, support and incident playbooks.
+- Responsive web is the first delivery surface; Android and iOS are part of the target product and must be included in architecture, design and release planning.
 
-### Release B — Approved partner and money movement
+### Release B — Identity, country policy and international readiness
+- Country/feature eligibility service and supported-country matrix.
+- Localization, terms versioning, privacy and user eligibility controls.
+- KYC/KYB/age verification only where the feature and jurisdiction require it.
+- Country-specific provider capability and feature flags.
+- Support and complaint operations for each enabled market.
+
+### Release C — Approved redeemable rewards and payments
 Only after country-specific legal and provider approvals:
-- Provider-hosted or otherwise approved deposits/withdrawals.
-- Internal user-to-user transfers if permitted by the legal/custody model.
-- Reconciliation, holds, limits, fraud review, disputes and finance operations.
-- Production ledger and treasury controls with independent review.
+- Defined redeemable asset, funding reserve, conversion, limits, fees and redemption rules.
+- Provider-hosted or otherwise approved deposit/redemption flows.
+- Reconciliation, holds, fraud review, disputes and finance operations.
+- Internal transfers only if explicitly approved under the custody/legal model.
 
-### Release C — Rewards monetization and mobile
+### Release D — Advertising monetization and mobile applications
 - Approved ad networks and placements, signed callbacks and fraud controls.
 - Funded reward budgets, campaign scheduling, referrals and loyalty tiers.
-- Mobile apps sharing backend contracts and design tokens.
-- Push notifications, localization and mobile release governance.
+- Android and iOS apps sharing backend contracts and design tokens.
+- Push notifications, localization, app-store compliance and mobile release governance.
 
-### Release D — Game episodes and full gamification
+### Release E — Real mining partner service
+- Real mining only with verified operator capacity, contracts, costs, measurement, customer allocation, payout method and country approval.
+- Clear fees, risk, downtime, termination and refund disclosures.
+- Pilot limits, independent reconciliation and emergency pause.
+
+### Release F — APKYA mainnet launch
+- Final legal classification, utility and token rights by jurisdiction.
+- Chain, token standard, supply, allocation, vesting, mint/burn, governance and treasury policies.
+- Testnet implementation, reproducible deployment, independent audit and remediation.
+- Multisig/timelock, custody model, monitoring, incident response and user disclosures.
+- Written legal/provider approvals and formal go/no-go before mainnet deployment or distribution.
+- No exchange listing or liquidity promise is implied by a mainnet launch decision.
+
+### Release G — Episodes and full gamification
 - Narrative episode framework and chapter progression.
 - Character acquisition/summoning, collection, rarity, star ranks, levels, skills and gear.
 - PvE encounters, events, guild progression and leaderboards.
 - Asynchronous PvP only after server-authoritative resolution, anti-cheat, moderation and fairness testing.
-- APKYA spend/use only after token/reward legal and economic decisions. The game must remain playable without speculative token value.
-- NFTs remain optional and later, never a core dependency.
+- Game must remain playable without speculative token value. NFTs remain optional and later.
 
-### Release E — Conditional real mining and token ecosystem
-- Real mining only with verified operator capacity, contracts, costs, measurement, customer allocation and payout reconciliation.
-- APKYA issuance/transferability only after legal classification, approved tokenomics, smart-contract audit, custody/governance and monitoring.
-- NFT interoperability only after separate legal, security and user-protection review.
+### Release H — Trading expansion (conditional)
+- Initial scope remains paper trading and AI strategy simulation.
+- Any user-connected or live execution requires a separate legal, provider, security and risk approval. No customer-fund management is implied.
 
-## 3. Execution phases and exit gates
+## 4. Execution phases and exit gates
 
 ### Phase 0 — Product and operating-model lock
 **Deliverables**
-- First-release scope and country decision.
-- Legal entity, operator, custody and responsibility map.
-- Revenue and reward funding model.
+- First launch countries and rollout order.
+- Legal entity, contracting operator, custody and responsibility map.
+- Revenue mix and funded reward model.
+- Redeemable reward asset, rules and liability cap.
+- Mining partner requirements and APKYA token design brief.
 - Provider shortlist and written permitted-use confirmation.
-- User roles, admin roles, support model and privacy/retention requirements.
-- Approved UI screen inventory and acceptance criteria.
+- User roles, support model, privacy/retention requirements and acceptance criteria.
 
-**Exit gate:** Owners sign off on the first release and explicitly list features that remain disabled.
+**Exit gate:** Product owner signs off on first-release scope; legal/compliance identifies features that must remain disabled.
 
 ### Phase 1 — Engineering foundation
-**Deliverables**
 - Pinned dependencies, lockfile, consistent scripts and CI.
 - Feature-based web app structure, routing, shared components and typed API client.
 - Backend service, environment validation, OpenAPI and health checks.
 - PostgreSQL schema and migrations; Redis/queue only where justified.
 - Authentication, authorization, sessions, profile and consent.
-- Development/staging environments and secret management.
+- Development/staging environments, secret management and country/feature policy foundation.
 
-**Exit gate:** A user can register, verify as required, sign in, access only their own profile, sign out and recover access through tested flows.
+**Exit gate:** User registration, verification as required, sign-in, profile isolation, sign-out and account recovery pass automated tests.
 
 ### Phase 2 — Core platform and rewards
-**Deliverables**
 - User dashboard backed by API.
 - Reward catalogue, mission definitions, eligibility and progress.
-- Idempotent reward claims, caps, expiry and history.
-- Admin campaign/content configuration and audit trail.
-- Fraud signals, rate limits and abuse review workflow.
-- Notifications and support foundation.
+- Separate point and redeemable-reward domain models; redeemable path disabled.
+- Idempotent claims, caps, expiry, history and funded campaign configuration.
+- Admin campaign/content configuration, audit trail, fraud signals and support.
 
-**Exit gate:** A test user completes an eligible mission; the server validates it; the reward is recorded once; the user sees accurate history; an admin can audit the decision.
+**Exit gate:** Test user completes a mission; server validates it; points are recorded once; user sees correct history; admin can audit the decision.
 
 ### Phase 3 — Wallet and financial foundation
-**Deliverables**
-- Double-entry ledger, per-asset accounts, journal entries, holds and compensating reversals.
+- Double-entry ledger, per-asset accounts, journal entries, holds and reversals.
 - Statement/history APIs and finance operations interface.
 - Reconciliation engine and exception queue.
 - Payment-provider adapter interface and sandbox integration tests.
 - Country-specific limits and feature flags.
 
-**Exit gate:** Ledger invariants, replay tests, idempotency tests and reconciliation pass. Real movement stays disabled until external approvals are documented.
+**Exit gate:** Ledger invariants, replay/idempotency tests and reconciliation pass. Real movement remains disabled until approvals.
 
-### Phase 4 — Admin and operational readiness
-**Deliverables**
+### Phase 4 — Admin, country policy and operational readiness
 - RBAC/ABAC, least privilege and separation of duties.
 - Versioned catalogues, approval workflow, audit logs and rollback.
-- Provider, currency, country, network, reward and game-content configuration.
+- Country, currency, provider, reward, mining partner and game-content configuration.
 - Monitoring, alerting, backups, restore drills, incident response and support runbooks.
 
-**Exit gate:** Operators can safely configure and audit the platform without direct database edits or exposure of provider secrets.
+**Exit gate:** Operators configure and audit safely without database edits or secret exposure.
 
-### Phase 5 — Controlled production launch
-**Deliverables**
-- Production infrastructure and release pipeline.
-- Security assessment and remediation.
-- Legal/provider sign-offs for enabled functions.
-- Terms, privacy notice, disclosures, support and incident contacts.
-- Load, recovery and operational drills.
-- Limited cohort rollout with rollback/kill switches.
+### Phase 5 — Controlled demonstration / beta
+- Demo hosting, TLS, domain/subdomain, release pipeline and environment separation.
+- Security assessment, privacy review and public disclosures.
+- Limited cohort, support process, telemetry, rollback and feature kill switches.
 
-**Exit gate:** Formal go/no-go signed by product, engineering, security, operations and legal/compliance owners.
+**Exit gate:** Formal demo/beta go/no-go. This gate does not authorize financial or token features.
 
-### Phase 6 — Mobile and monetized rewards
-Proceed after web MVP stability. Reuse API contracts; do not fork business rules into mobile clients.
+### Phase 6 — Android and iOS delivery
+- Choose framework after technical spike.
+- Implement both clients against shared API contracts.
+- Secure session storage, push, deep links, accessibility, localization and device testing.
+- App-store publisher account and policy review.
 
-### Phase 7 — Episodes and gamification
-Proceed after core platform stability. Build the episode/game content pipeline and gameplay systems as a distinct bounded context with server-authoritative progression.
+**Exit gate:** Both platforms pass store-policy, security, functional and crash-free release criteria.
 
-### Phase 8 — Conditional mining, token and NFT capabilities
-Independent business cases and approval gates; these do not block the operational MVP.
+### Phase 7 — Monetization and partner services
+- Approved ads and sponsored missions.
+- Redeemable rewards only after funded reserve and provider/legal approval.
+- Real mining partner pilot only after evidence and contract review.
 
-## 4. Critical path
+**Exit gate:** Each provider/service has written permitted-use evidence, tested reconciliation, support and independent sign-off.
 
-Product/country decisions → architecture and security foundation → auth and data model → rewards and admin → ledger and reconciliation foundation → testing and operational readiness → controlled release.
+### Phase 8 — APKYA mainnet launch
+- Complete token economics, legal classification, chain selection, testnet, audits, multisig and monitoring.
+- Mainnet deployment only after all gates pass.
 
-The game episode pipeline and rich gamification can be developed after core account, identity, configuration and economy services are stable. Do not make wallet/token integration a prerequisite for basic game progression.
+**Exit gate:** Signed legal, security, finance, product and engineering release approval.
 
-## 5. Workstream ownership
+### Phase 9 — Game expansion and future trading decisions
+- Full episode/gamification programme.
+- Trading remains paper-only unless a separate regulated model is approved.
 
-Assign named owners before execution:
-- Product owner: scope, priorities, acceptance and partner approvals.
-- Engineering lead: architecture, code quality, delivery and technical decisions.
-- Backend lead: identity, APIs, ledger, rewards and provider adapters.
-- Frontend lead: web UX, accessibility, API integration and responsive behavior.
-- Game lead: episode system, progression, combat and content pipeline.
-- Security lead: threat model, access controls, testing and incident readiness.
-- Finance/compliance owner: provider approval, ledger controls, legal obligations and reconciliation.
-- Operations/support owner: deployment, monitoring, customer support and runbooks.
+## 5. Critical path
 
-One person may hold multiple roles in a small team, but approval duties for sensitive financial actions must remain separated.
+Product decisions and country/entity model → architecture/security foundation → auth and data model → rewards/admin → ledger and reconciliation → demo and mobile → country-specific provider approvals → redeemable rewards/real mining/token launches only when independently ready.
 
 ## 6. Project controls
 
 - Every feature has an owner, user story, acceptance criteria, API/data impact, test plan and release flag.
-- Track work as **Not started / In progress / Blocked / In review / Done**.
+- Track **Not started / In progress / Blocked / In review / Done**.
 - “Done” requires code, tests, docs, monitoring, security review where relevant and verified behavior.
-- Never mark a provider integration complete based only on a successful API call; verify settlement and reconciliation.
-- Never use UI-only values as account state.
-- Do not activate a feature because its screen is present.
-- Keep B:UNBOUND creative production separate from ApkayA Rewards delivery. Do not silently merge its canon or characters into the game.
+- Never mark a provider integration complete based only on an API call; verify settlement and reconciliation.
+- Never use UI-only values as account state or activate a feature because its screen exists.
+- Keep B:UNBOUND creative production separate from ApkayA Rewards delivery.
 
-## 7. Success measures
+## 7. Immediate next step
 
-- Registration and onboarding completion.
-- Crash-free sessions and page performance.
-- Mission completion and repeat engagement.
-- Reward liability versus funded budget.
-- Fraud loss and false-positive rates.
-- Ledger balancing and reconciliation exception rate.
-- Support response and resolution time.
-- Admin change traceability.
-- Game retention and fairness once released.
-- Security findings, remediation time and incident frequency.
-
-## 8. Immediate next step
-
-Start with Phase 0 decisions and Phase 1 foundation. Do not begin a broad feature expansion until the repository is converted from a UI prototype into a testable application with a backend and persistent data.
+Resolve the high-priority items in [Open Decisions Register](OPEN_DECISIONS_REGISTER.md): first launch countries, legal entity, redeemable reward funding/asset, mining partner model, APKYA utility/tokenomics, custody/payment model, identity/eligibility, technical stack and ownership. Then begin Phase 1 with a narrow, testable vertical slice.

@@ -7,7 +7,7 @@ The animated series and the novels should share one canon but use different stor
 Develop a **15-book saga in five trilogies**, aligned with the five macro-arcs. Each book should have a central conflict, a satisfying emotional resolution and one larger revelation that pulls readers forward. This is a planning structure, not a promise that each book maps to an exact number of episodes.
 
 ### Trilogy I — The Inner Basin
-1. **The Famine of Pier Nine** — Kael protects a blockaded port, meets the first members of the crew and discovers a Vault fragment bearing his father's mark. The emotional spine is hunger, dignity and the promise to feed people.
+1. **The Famine of Pier Nine** — Cain protects a blockaded port, meets the first members of the crew and discovers a Vault fragment bearing his father's mark. The emotional spine is hunger, dignity and the promise to feed people.
 2. **The Debt-Ledger Seas** — Sera's past, the Oakhaven cartel and the Coalition's control of navigation charts collide. The crew learns that maps can be weapons and that debt can erase a whole community.
 3. **The Vault Beneath the Storm** — the crew reunites the first fragments and enters a Sunken Vault. They discover the Shelf is an engineered system, but the Vault's final record warns that the system is failing.
 
@@ -29,31 +29,31 @@ Develop a **15-book saga in five trilogies**, aligned with the five macro-arcs. 
 ### Trilogy V — The Outer Reckoning
 13. **The Glass Leviathan** — the crew encounters Outer Rim communities and follows the migration of the first Calamity.
 14. **The Five Calamities** — the crew learns that the Calamities are not a simple monster roster; each is tied to a different ecological or technological consequence of the old world.
-15. **The Last Record of Aurelius Vance** — Kael reaches the truth behind his father's disappearance and confronts the Sovereign Court's final choice: preserve the old containment order, dismantle it, or create a new compact between the Basin and the Outer Rim.
+15. **The Last Record of Aurelius Vance** — Cain reaches the truth behind his father's disappearance and confronts the Sovereign Court's final choice: preserve the old containment order, dismantle it, or create a new compact between the Basin and the Outer Rim.
 
 ## Book One: Detailed Narrative Blueprint — The Famine of Pier Nine
 
 ### Part I — The Port That Stopped Eating
-Kael lives in a dock district where food shipments are seized under Coalition emergency levies. He cooks with scraps and trades meals for repair work. A blockade tightens after the port refuses to surrender its remaining grain stores. Kael's instinct is to fight the fleet, but the first meaningful victory is organizing the docks to share food and keep children out of the crossfire.
+Cain lives in a dock district where food shipments are seized under Coalition emergency levies. He cooks with scraps and trades meals for repair work. A blockade tightens after the port refuses to surrender its remaining grain stores. Cain's instinct is to fight the fleet, but the first meaningful victory is organizing the docks to share food and keep children out of the crossfire.
 
-A damaged prison hull drifts into the harbor. Its inner plates are lined with Damp-Stone. Kael recognizes a mark on the hull from the hat left to him by the rebel chef-smuggler who saved him as a child. The ship carries a sealed navigation fragment.
+A damaged prison hull drifts into the harbor. Its inner plates are lined with Damp-Stone. Cain recognizes a mark on the hull from the hat left to him by the rebel chef-smuggler who saved him as a child. The ship carries a sealed navigation fragment.
 
 ### Part II — The Man Who Taught Him to Feed People
-The fragment triggers a memory of the Famine of Pier 9: a younger Kael, a starving family, the chef-smuggler's hidden kitchen and the sacrifice that allowed Kael to escape the Damp-Stone prison hull. The flashback is not a lore pause; it reframes Kael's present decision. He can abandon the port and save his own crew, or risk the ship to evacuate people who cannot repay him.
+The fragment triggers a memory of the Famine of Pier 9: a younger Cain, a starving family, the chef-smuggler's hidden kitchen and the sacrifice that allowed Cain to escape the Damp-Stone prison hull. The flashback is not a lore pause; it reframes Cain's present decision. He can abandon the port and save his own crew, or risk the ship to evacuate people who cannot repay him.
 
 ### Part III — The Map That Should Not Exist
-Kael's rescue brings him into contact with Riven, who is tracking an assassin-smith courier; Sera, who recognizes the map's obsolete storm notation; and Lyra, who can read a Vault seal. Their alliance is practical and uneasy. A Coalition officer offers safe passage in exchange for the fragment.
+Cain's rescue brings him into contact with Riven, who is tracking an assassin-smith courier; Sera, who recognizes the map's obsolete storm notation; and Lyra, who can read a Vault seal. Their alliance is practical and uneasy. A Coalition officer offers safe passage in exchange for the fragment.
 
 The crew discovers that the chart is not a treasure map. It is a maintenance route to an old Vault, with one route mark matching the symbol associated with Aurelius Vance.
 
 ### Part IV — A Meal Before the Storm
-The port prepares a night evacuation while the Coalition closes the harbor. Jester's decoys, Sera's weather rod, Riven's blade work and Kael's kinetic rebounds create a narrow escape. The crew wins by coordinating the environment, not overpowering the fleet. Kael refuses to leave behind a rival dockworker who betrayed him earlier.
+The port prepares a night evacuation while the Coalition closes the harbor. Jester's decoys, Sera's weather rod, Riven's blade work and Cain's kinetic rebounds create a narrow escape. The crew wins by coordinating the environment, not overpowering the fleet. Cain refuses to leave behind a rival dockworker who betrayed him earlier.
 
 ### Part V — The First Line Beyond the Map
 The port is not fully liberated, but its people survive and its food stores are distributed. The crew sails with the fragment and a new promise to return. The final Vault mark appears on the reverse side of the chart only when exposed to seawater. It depicts a wall, a gate and a line of text: **“The boundary was built from the inside.”**
 
 ### Book One character turns
-- Kael: learns that feeding people sometimes means accepting help.
+- Cain: learns that feeding people sometimes means accepting help.
 - Riven: sees a mission that cannot be solved by cutting down one target.
 - Sera: chooses to reveal one valuable map secret without payment.
 - Lyra: admits that a partial record can still be dangerous.

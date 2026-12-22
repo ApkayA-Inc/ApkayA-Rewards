@@ -8,7 +8,7 @@ The seven sectors are broad maritime regions, not seven uniform kingdoms. Each c
 **Climate:** warm currents, volcanic islands, sudden squalls.  
 **Economy:** ship repair, metalwork, preserved food, fuel and dock labour.  
 **Power structure:** Coalition customs houses compete with worker councils and private fleet owners.  
-**Story function:** Kael's home region and the place where the crew first sees how economic control becomes physical hunger.  
+**Story function:** Cain's home region and the place where the crew first sees how economic control becomes physical hunger.  
 **Landmarks:** Pier Nine, the Leviathan Drydock, the Ashline Breakwater.  
 **Adventure seeds:** a grain convoy vanishes; a foundry produces Damp-Stone shackles; a shipyard worker finds a pre-flood component inside a modern engine.
 

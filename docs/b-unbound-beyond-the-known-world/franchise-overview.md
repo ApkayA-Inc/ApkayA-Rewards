@@ -8,21 +8,21 @@ Eight hundred years after a catastrophic flood remade the coastlines, a young ca
 **Core themes:** truth versus stability; chosen family; the price of power; memory and historical ownership; freedom with responsibility; survival without surrendering compassion.
 
 ## Logline
-When blunt young captain Kaelen Vance rescues a community from a Coalition blockade, he inherits a broken navigation chart tied to his missing father and a drowned civilization. Gathering specialists whose pasts were shaped by the same regime, Kael sails across seven dangerous sea sectors to uncover why the world was flooded—and what the immense Shelf Barrier is truly keeping apart.
+When blunt young captain Cain Vance rescues a community from a Coalition blockade, he inherits a broken navigation chart tied to his missing father and a drowned civilization. Gathering specialists whose pasts were shaped by the same regime, Cain sails across seven dangerous sea sectors to uncover why the world was flooded—and what the immense Shelf Barrier is truly keeping apart.
 
 ## Series Synopsis
 The Inner Basin is a world of island nations, ship cities, deep trenches and trade corridors. The Aegis Coalition claims the Shelf Barrier marks the end of the world. Its taxes, fleets and historical decrees keep the population dependent on approved routes and approved knowledge.
 
-Kael has little interest in politics. He wants to feed people, protect his crew and keep his ship moving. But a salvaged Vault fragment bears a mark associated with Aurelius Vance, the captain who reached the true gate and vanished. The fragment draws Kael into conflict with relic traffickers, regional sovereigns and the Coalition's Four High Generals.
+Cain has little interest in politics. He wants to feed people, protect his crew and keep his ship moving. But a salvaged Vault fragment bears a mark associated with Aurelius Vance, the captain who reached the true gate and vanished. The fragment draws Cain into conflict with relic traffickers, regional sovereigns and the Coalition's Four High Generals.
 
 As the Salt-Line Vanguard grows, their personal histories reveal a pattern: famine, erased scholars, stolen engineering, rigged trials, suppressed medicine and falsified treaties. The crew discovers that these are not isolated injustices. They are consequences of a system built to manage a catastrophe whose full cause remains unknown.
 
 The first great revelation is not a final answer. It is a warning: the Shelf is failing, and opening it may unleash dangers that the old world could only contain—not destroy.
 
 ## Main Cast: The Salt-Line Vanguard
-- **Kaelen “Kael” Vance:** captain and field cook; fights through Elastic Reverb and learns that leadership means more than refusing to abandon anyone.
+- **Cain Vance:** captain and field cook; fights through Elastic Reverb and learns that leadership means more than refusing to abandon anyone.
 - **Riven Kurosawa:** quartermaster and blade duelist; must decide whether vengeance is a destination or a chain.
-- **Sera Vance:** navigator and syndicate broker, unrelated to Kael; turns information into leverage until a life-saving truth cannot be sold.
+- **Sera Vance:** navigator and syndicate broker, unrelated to Cain; turns information into leverage until a life-saving truth cannot be sold.
 - **Lyra Thorne:** archivist and restraint specialist; must choose between preserving evidence and releasing it when truth may endanger people.
 - **Dante Moretti:** combat surgeon and hull-tinker; discovers that a vow to never harm certain people can become a shield for the powerful if applied without judgment.
 - **Jester Vane:** scout, sniper and illusionist; learns to share plans and trust people with the truth.

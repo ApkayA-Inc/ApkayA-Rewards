@@ -15,20 +15,35 @@
 
 ## Credential setup cards
 
-### Xendit — prospective payment integration
+### Xendit — existing Test/Demo account; production not approved
 
-**Status:** Candidate only. Do not activate money movement until written approval for ApkayA's exact merchant entity, business model, countries, payment methods, and payout activity.
+**Known account state:** The project owner reports an existing Demo/Test account. The supplied activation emails say the merchant application was declined during KYC review because some business proof / website / app documents or details were invalid or did not meet requirements. The second email says the decision is final and cannot be appealed. This is not proof that website absence alone caused the rejection.
 
-1. Create or access the merchant account through the official [Xendit site](https://www.xendit.co/).
-2. Use the dashboard's Test Mode for development.
-3. Open **Settings → Developers → API Keys** (dashboard labels may change).
-4. Generate a test secret key with only the required product permissions. Do not grant payout/write permissions unless the specific sandbox test requires them.
-5. Store it in the local secret store under a name such as `XENDIT_SECRET_KEY`; never in `apps/web`.
-6. Configure webhook verification according to the current Xendit product documentation; do not assume all Xendit products use the same webhook mechanism.
-7. Test signature verification, duplicate events, delayed events, failed payments, refunds and reconciliation using test fixtures.
-8. Live credentials are a separate approval gate. Activate only channels confirmed in the dashboard and contract.
+**Use Test Mode only while building ApkayA Rewards.** Xendit documentation says Test Mode uses simulated transactions; these do not hit bank networks. Test credentials and Live credentials are separate. Test access is not live merchant approval.
 
-Official references: [API keys](https://docs.xendit.co/docs/api-keys), [quick setup](https://docs.xendit.co/apidocs/quick-setup), [payment integration checklist](https://docs.xendit.co/docs/payments-integration-setup).
+1. Sign in to the existing Xendit Dashboard and explicitly select **Test Mode**.
+2. Open **Settings → Developers → API Keys** (the dashboard labels may change).
+3. Generate a test secret key for the exact API product being integrated. Select the minimum required permissions; do not enable unrelated products or money-out permissions.
+4. Copy the key once into a local secret manager or approved environment file that is ignored by Git. Never send the key in chat or commit it.
+5. Configure the relevant webhook endpoint and verification mechanism according to the exact Xendit product documentation. Xendit products may have different webhook topics and verification details.
+6. Test success, failure, expiry, duplicate callbacks, delayed callbacks, refunds where supported, and reconciliation using synthetic/test transactions.
+7. Keep all live-mode features disabled in application configuration. Do not ask users to deposit real funds through this account.
+
+**Production activation is blocked.** Do not generate or use live credentials, claim Xendit is an active payment partner, or process customer money unless Xendit explicitly approves the exact business and enables the required live payment channels. Do not open another account or change submitted facts to evade the existing decision. If the business later has a complete, truthful website/app and supporting documents, first ask Xendit Philippines support whether a new application for the same legal business is allowed and what evidence they require. Their general help article describes possible re-registration, but that does not override the specific final-decision email supplied by the owner.
+
+**Website/app readiness checklist before any future merchant review:**
+- Public, working website and/or accessible app that accurately describes the actual service.
+- Consistent legal business name, ownership, address and contact information across application, documents and site.
+- Clear product functionality and real screenshots/demo access; no broken pages or placeholder claims.
+- Terms of Service, Privacy Policy, contact/support and complaint process.
+- Transparent fees, payment, refund, cancellation and withdrawal terms where applicable.
+- Accurate explanation of rewards, wallet, mining and APKYA; no guaranteed income, investment return or misleading token claims.
+- Clear description of what is simulated versus real and which features are not yet available.
+- Business registration, licenses and identity documents required for the chosen entity and business activity.
+
+This checklist is preparation, not a guarantee of approval. Xendit makes the final eligibility decision.
+
+Official references: [account setup and verification](https://docs.xendit.co/docs/create-account), [API keys](https://docs.xendit.co/docs/api-keys), [quick setup](https://docs.xendit.co/apidocs/quick-setup), [payment integration checklist](https://docs.xendit.co/docs/payments-integration-setup), [Test/Development Mode](https://help.xendit.co/hc/en-us/articles/360025424692-What-can-I-do-in-Test-Development-Mode), [rejected application guidance](https://help.xendit.co/hc/en-us/articles/4801728966553-Why-my-application-was-rejected-What-to-do-next).
 
 ### Twilio Verify — prospective identity channel
 
@@ -114,4 +129,4 @@ Track metadata in the internal credential register, never secret values:
 7. Record root cause, affected environments and corrective actions.
 8. Add automated secret scanning and prevent the same class of leak.
 
-**Never ask a developer to paste a real secret into ChatGPT or a GitHub issue.** Ask them to confirm only that the secret was configured and validated.
+**Never ask a developer to paste a real secret into ChatGPT or a GitHub issue.**

@@ -74,6 +74,13 @@ export class AdminMissionsService {
       const before = await tx.mission.findUnique({ where: { id: missionId } });
       if (!before) throw new NotFoundException('Mission not found.');
 
+      if (dto.cadence !== undefined || dto.trigger !== undefined || dto.targetCount !== undefined) {
+        const existingProgress = await tx.missionProgress.count({ where: { missionId } });
+        if (existingProgress > 0) {
+          throw new BadRequestException('Cadence, trigger and target cannot change after a mission has recorded user progress.');
+        }
+      }
+
       const startsAt = dto.startsAt ? new Date(dto.startsAt) : before.startsAt;
       const endsAt = dto.endsAt ? new Date(dto.endsAt) : before.endsAt;
       this.assertDateWindow(startsAt, endsAt);

@@ -43,7 +43,7 @@ type AdminMission = { id: string; slug: string; title: string; description: stri
 type AdminAuditEntry = { id: string; actor: { displayName: string; email: string }; action: string; entityType: string; entityId: string; reason: string; createdAt: string }
 type PaperInstrument = { id: string; symbol: string; name: string; priceUsd: string; priceMicros: string; quantityDecimals: number; quoteSource: string; quoteAsOf: string }
 type PaperPosition = { symbol: string; name: string; quantity: string; averageEntryPriceUsd: string; marketPriceUsd: string; marketValueUsd: string; unrealizedPnlUsd: string }
-type PaperOrder = { id: string; symbol: string; side: string; quantity: string; quotePriceUsd: string; executionPriceUsd: string; notionalUsd: string; feeUsd: string; realizedPnlUsd: string; quoteSource: string; quoteAsOf: string; createdAt: string }
+type PaperOrder = { id: string; symbol: string; side: string; quantity: string; quotePriceUsd: string; executionPriceUsd: string; notionalUsd: string; feeUsd: string; realizedPnlUsd: string; spreadBps: number; slippageBps: number; quoteSource: string; quoteAsOf: string; createdAt: string }
 type PaperPortfolio = { accountType: string; isRealMoney: false; cashBalanceUsd: string; positionsValueUsd: string; equityUsd: string; positions: PaperPosition[]; recentOrders: PaperOrder[] }
 type PaperMarket = { marketData: string; isSynthetic: true; asOf: string; instruments: PaperInstrument[] }
 
@@ -322,7 +322,7 @@ function App() {
             </div>
             <div className="panel paper-market-panel"><div className="panel-kicker">ORDER HISTORY</div><h3>Recent simulated fills</h3>
               {paperPortfolio.recentOrders.length === 0 && <p className="rewards-empty">Your paper orders will appear here.</p>}
-              {paperPortfolio.recentOrders.map(order => <div className="paper-order-row" key={order.id}><div><strong className={order.side === 'BUY' ? 'positive-value' : 'negative-value'}>{order.side} {order.symbol}</strong><span>{order.quantity} · {new Date(order.createdAt).toLocaleString()}</span></div><div><b>$</b>{order.notionalUsd}<span>Exec $ {order.executionPriceUsd} · fee $ {order.feeUsd}</span></div></div>)}
+              {paperPortfolio.recentOrders.map(order => <div className="paper-order-row" key={order.id}><div><strong className={order.side === 'BUY' ? 'positive-value' : 'negative-value'}>{order.side} {order.symbol}</strong><span>{order.quantity} · {new Date(order.createdAt).toLocaleString()}</span></div><div><b>$</b>{order.notionalUsd}<span>Exec $ {order.executionPriceUsd} · fee $ {order.feeUsd} · spread {order.spreadBps}bps · slippage {order.slippageBps}bps</span></div></div>)}
             </div>
           </div>}
         </section> : tab === 'Admin' ? <section className="admin-page">

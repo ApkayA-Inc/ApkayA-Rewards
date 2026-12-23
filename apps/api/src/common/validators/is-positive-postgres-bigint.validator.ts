@@ -11,7 +11,7 @@ export function IsPositivePostgresBigInt(options?: ValidationOptions): PropertyD
       options,
       validator: {
         validate(value: unknown) {
-          if (typeof value !== 'string' || !/^[1-9][0-9]*$/.test(value)) return false;
+          if (typeof value !== 'string' || value.length > 19 || !/^[1-9][0-9]*$/.test(value)) return false;
           try {
             return BigInt(value) <= POSTGRES_BIGINT_MAX;
           } catch {

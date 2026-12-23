@@ -31,7 +31,109 @@ model User {
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
   lastLoginAt     DateTime?
+  rewardAccount   RewardAccount?
+  missionProgress MissionProgress[]
+  rewardEntries   RewardLedgerEntry[]
 
   @@index([createdAt])
   @@index([status, role])
+}
+
+
+enum MissionStatus {
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+enum MissionCadence {
+  ONCE
+  DAILY
+  WEEKLY
+}
+
+enum MissionTrigger {
+  DAILY_CHECK_IN
+  PROFILE_COMPLETION
+  VERIFIED_AD_VIEW
+  VERIFIED_REFERRAL
+  PAPER_TRADE
+}
+
+enum RewardLedgerType {
+  MISSION_CLAIM
+  ADMIN_ADJUSTMENT
+  REVERSAL
+}
+
+model RewardAccount {
+  id            String              @id @default(cuid())
+  userId        String              @unique
+  pointsBalance BigInt              @default(0)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entries       RewardLedgerEntry[]
+
+  @@index([updatedAt])
+}
+
+model Mission {
+  id           String             @id @default(cuid())
+  slug         String             @unique
+  title        String
+  description  String?
+  status       MissionStatus      @default(ACTIVE)
+  cadence      MissionCadence     @default(ONCE)
+  trigger      MissionTrigger
+  targetCount  Int                @default(1)
+  rewardAmount BigInt
+  startsAt     DateTime?
+  endsAt       DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  progress     MissionProgress[]
+  entries      RewardLedgerEntry[]
+
+  @@index([status, startsAt, endsAt])
+  @@index([trigger, status])
+}
+
+model MissionProgress {
+  id          String    @id @default(cuid())
+  userId      String
+  missionId   String
+  periodKey   String
+  progress    Int       @default(0)
+  completedAt DateTime?
+  claimedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mission     Mission   @relation(fields: [missionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, missionId, periodKey])
+  @@index([userId, claimedAt])
+  @@index([missionId, completedAt])
+}
+
+model RewardLedgerEntry {
+  id             String           @id @default(cuid())
+  userId         String
+  accountId      String
+  missionId      String?
+  type           RewardLedgerType
+  amount         BigInt
+  balanceAfter   BigInt
+  idempotencyKey String           @unique
+  description    String
+  metadata       Json?
+  createdAt      DateTime         @default(now())
+  user           User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  account        RewardAccount    @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  mission        Mission?         @relation(fields: [missionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([accountId, createdAt])
+  @@index([missionId])
 }

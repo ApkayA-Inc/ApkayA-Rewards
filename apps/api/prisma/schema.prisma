@@ -35,6 +35,9 @@ model User {
   missionProgress MissionProgress[]
   rewardEntries   RewardLedgerEntry[]
   adminAuditLogs  AdminAuditLog[]
+  paperAccount    PaperAccount?
+  paperOrders     PaperOrder[]
+  paperCashEntries PaperCashLedgerEntry[]
 
   @@index([createdAt])
   @@index([status, role])
@@ -155,4 +158,119 @@ model AdminAuditLog {
 
   @@index([actorUserId, createdAt])
   @@index([entityType, entityId, createdAt])
+}
+
+
+enum PaperOrderSide {
+  BUY
+  SELL
+}
+
+enum PaperOrderType {
+  MARKET
+}
+
+enum PaperOrderStatus {
+  FILLED
+}
+
+enum PaperCashEntryType {
+  BUY_EXECUTION
+  SELL_EXECUTION
+}
+
+model PaperAccount {
+  id                String                 @id @default(cuid())
+  userId            String                 @unique
+  cashBalanceMicros BigInt                 @default(10000000000)
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  user              User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  positions         PaperPosition[]
+  orders            PaperOrder[]
+  cashEntries       PaperCashLedgerEntry[]
+
+  @@index([updatedAt])
+}
+
+model PaperInstrument {
+  id                    String          @id @default(cuid())
+  symbol                String          @unique
+  name                  String
+  baseAsset             String
+  quoteAsset            String          @default("USD")
+  referencePriceMicros  BigInt
+  quantityDecimals      Int             @default(8)
+  isActive              Boolean         @default(true)
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  positions             PaperPosition[]
+  orders                PaperOrder[]
+
+  @@index([isActive, symbol])
+}
+
+model PaperPosition {
+  id                    String          @id @default(cuid())
+  accountId             String
+  instrumentId          String
+  quantityUnits         BigInt          @default(0)
+  averageEntryPriceMicros BigInt        @default(0)
+  realizedPnlMicros     BigInt          @default(0)
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  account               PaperAccount    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  instrument            PaperInstrument @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+
+  @@unique([accountId, instrumentId])
+  @@index([accountId, quantityUnits])
+}
+
+model PaperOrder {
+  id                     String             @id @default(cuid())
+  accountId              String
+  userId                 String
+  instrumentId           String
+  side                   PaperOrderSide
+  orderType              PaperOrderType     @default(MARKET)
+  status                 PaperOrderStatus   @default(FILLED)
+  quantityUnits          BigInt
+  quotePriceMicros       BigInt
+  executionPriceMicros   BigInt
+  notionalMicros         BigInt
+  feeMicros              BigInt
+  spreadBps              Int
+  slippageBps            Int
+  quoteSource            String
+  quoteAsOf              DateTime
+  realizedPnlMicros      BigInt             @default(0)
+  idempotencyKey         String             @unique
+  createdAt              DateTime           @default(now())
+  account                PaperAccount       @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  user                   User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  instrument             PaperInstrument    @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+  cashEntry              PaperCashLedgerEntry?
+
+  @@index([userId, createdAt])
+  @@index([accountId, createdAt])
+  @@index([instrumentId, createdAt])
+}
+
+model PaperCashLedgerEntry {
+  id                String               @id @default(cuid())
+  accountId         String
+  userId            String
+  orderId           String               @unique
+  type              PaperCashEntryType
+  amountMicros      BigInt
+  balanceAfterMicros BigInt
+  idempotencyKey    String               @unique
+  description       String
+  createdAt         DateTime             @default(now())
+  account           PaperAccount         @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  user              User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  order             PaperOrder           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([accountId, createdAt])
 }

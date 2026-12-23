@@ -26,3 +26,32 @@
 .auth-foot{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:28px;padding-top:18px;border-top:1px solid var(--line);color:#7886a3;font-size:9px;text-align:center}
 .profile-logout{flex:none}
 @media(max-width:520px){.auth-card{padding:27px 22px}.auth-card h1{font-size:25px}}
+
+
+/* Server-backed rewards workspace */
+.rewards-page{display:grid;gap:18px}
+.rewards-summary{display:flex;align-items:center;justify-content:space-between;padding:25px 28px;background:linear-gradient(120deg,rgba(31,42,69,.98),rgba(17,27,49,.98))}
+.rewards-summary h2{font:800 32px Manrope;margin:9px 0 5px;letter-spacing:-1px}
+.rewards-summary h2 small{font:700 10px 'DM Sans',sans-serif;letter-spacing:1.2px;color:#d9bd79}
+.rewards-summary p{font-size:11px;color:#9aa8c2;margin:0}
+.rewards-summary-icon{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;background:rgba(221,187,112,.12);color:#e5c77e}
+.rewards-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:18px;align-items:start}
+.rewards-missions,.rewards-history{padding:22px}
+.reward-mission-card{display:flex;align-items:center;gap:14px;padding:17px 0;border-top:1px solid var(--line)}
+.reward-mission-icon{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;background:rgba(221,187,112,.1);color:#e4c47a}
+.reward-mission-copy{min-width:0;flex:1}
+.reward-mission-copy strong,.reward-history-row strong{display:block;font-size:12px;color:#e8edf9}
+.reward-mission-copy p{font-size:10px;line-height:1.6;color:#95a2bc;margin:5px 0}
+.reward-mission-copy span,.reward-history-row span{font-size:9px;color:#71809d}
+.reward-mission-action{display:grid;justify-items:end;gap:7px;flex:none}
+.reward-mission-action>b,.reward-history-row>b{font:700 13px Manrope;color:#e7c77f}
+.reward-mission-action .primary-button,.reward-mission-action .outline-button{min-height:31px;padding:0 12px;font-size:10px}
+.claimed-label{display:flex;align-items:center;gap:5px;font-size:9px;color:#83c9a4}
+.rewards-history h3{margin:8px 0 17px}
+.reward-history-row{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid var(--line)}
+.reward-history-row>div{min-width:0}
+.reward-history-row span{display:block;margin-top:5px}
+.rewards-empty,.rewards-state{font-size:11px;color:#91a0ba;line-height:1.7}
+.rewards-state{padding:20px}
+@media(max-width:850px){.rewards-layout{grid-template-columns:1fr}}
+@media(max-width:540px){.rewards-summary{padding:20px}.rewards-summary h2{font-size:26px}.reward-mission-card{align-items:flex-start;flex-wrap:wrap}.reward-mission-copy{width:calc(100% - 58px)}.reward-mission-action{width:100%;display:flex;align-items:center;justify-content:space-between;padding-left:56px}}

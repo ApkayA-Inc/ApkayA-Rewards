@@ -45,6 +45,14 @@ The starter daily check-in awards 10 points. The check-in action only creates co
 - Database constraints prevent negative points balances, non-positive mission reward amounts and invalid target counts.
 - Points and ledger values are returned as decimal strings.
 
+## Admin controls
+
+- Admin mission list/create/update endpoints are protected by database-backed `ADMIN` or `SUPER_ADMIN` roles.
+- Mission creation and updates require an operator reason and write before/after snapshots to an append-only admin audit table.
+- Admin audit records are queryable through a role-protected cursor-paginated endpoint.
+- No default administrator or public role-elevation endpoint exists. First-admin provisioning must be an explicit, trusted out-of-band operation.
+- Missions are paused or ended rather than deleted; audit and reward history must remain traceable.
+
 ## Not yet implemented
 
 - Admin CRUD, review, approval, versioning and rollback for mission/campaign definitions.

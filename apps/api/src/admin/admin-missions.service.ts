@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { Mission, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateMissionDto } from './dto/create-mission.dto';
@@ -45,22 +45,28 @@ export class AdminMissionsService {
       endsAt,
     };
 
-    const mission = await this.prisma.$transaction(async (tx) => {
-      const created = await tx.mission.create({ data });
-      await tx.adminAuditLog.create({
-        data: {
-          actorUserId,
-          action: 'MISSION_CREATED',
-          entityType: 'MISSION',
-          entityId: created.id,
-          reason: dto.reason,
-          after: snapshot(created) as Prisma.InputJsonValue,
-        },
+    try {
+      const mission = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.mission.create({ data });
+        await tx.adminAuditLog.create({
+          data: {
+            actorUserId,
+            action: 'MISSION_CREATED',
+            entityType: 'MISSION',
+            entityId: created.id,
+            reason: dto.reason,
+            after: snapshot(created) as Prisma.InputJsonValue,
+          },
+        });
+        return created;
       });
-      return created;
-    });
-
-    return snapshot(mission);
+      return snapshot(mission);
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('A mission with this slug already exists.');
+      }
+      throw error;
+    }
   }
 
   async update(actorUserId: string, missionId: string, dto: UpdateMissionDto) {
@@ -97,6 +103,31 @@ export class AdminMissionsService {
       });
       return snapshot(updated);
     });
+  }
+
+  async listAuditLogs(limit = 50, cursor?: string) {
+    const safeLimit = Math.min(Math.max(limit, 1), 100);
+    const rows = await this.prisma.adminAuditLog.findMany({
+      take: safeLimit + 1,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      include: {
+        actor: { select: { id: true, email: true, displayName: true } },
+      },
+    });
+    const hasMore = rows.length > safeLimit;
+    const items = rows.slice(0, safeLimit).map((row) => ({
+      id: row.id,
+      actor: row.actor,
+      action: row.action,
+      entityType: row.entityType,
+      entityId: row.entityId,
+      reason: row.reason,
+      before: row.before,
+      after: row.after,
+      createdAt: row.createdAt,
+    }));
+    return { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
   }
 
   private assertDateWindow(startsAt: Date | null, endsAt: Date | null) {

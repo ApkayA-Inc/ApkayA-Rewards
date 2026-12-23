@@ -71,6 +71,19 @@ export class PaperTradingService {
     });
   }
 
+  private assertIdempotentRequest(
+    existing: { userId: string; instrumentId: string; side: PaperOrderSide; quantityUnits: bigint },
+    userId: string,
+    dto: PlacePaperOrderDto,
+  ) {
+    if (existing.userId !== userId) {
+      throw new ConflictException('This idempotency key belongs to another account.');
+    }
+    if (existing.instrumentId !== dto.instrumentId || existing.side !== dto.side || existing.quantityUnits !== parseQuantity(dto.quantity)) {
+      throw new ConflictException('This idempotency key was already used for a different order request.');
+    }
+  }
+
   async getMarket() {
     const instruments = await this.prisma.paperInstrument.findMany({
       where: { isActive: true },
@@ -115,7 +128,7 @@ export class PaperTradingService {
 
     const mappedPositions = positions.map((position) => {
       const marketValue = position.instrument.referencePriceMicros * position.quantityUnits / QUANTITY_SCALE;
-      const costBasis = position.averageEntryPriceMicros * position.quantityUnits / QUANTITY_SCALE;
+      const costBasis = position.costBasisMicros;
       const unrealizedPnl = marketValue - costBasis;
       return {
         instrumentId: position.instrumentId,
@@ -171,9 +184,7 @@ export class PaperTradingService {
       include: { instrument: true },
     });
     if (existing) {
-      if (existing.userId !== userId) {
-        throw new ConflictException('This idempotency key belongs to another account.');
-      }
+      this.assertIdempotentRequest(existing, userId, dto);
       return this.orderResponse(existing, true);
     }
 
@@ -238,16 +249,16 @@ export class PaperTradingService {
           });
           if (currentPosition) {
             const newQuantity = currentPosition.quantityUnits + quantityUnits;
-            const oldCost = currentPosition.averageEntryPriceMicros * currentPosition.quantityUnits / QUANTITY_SCALE;
-            const addedCost = executionPriceMicros * quantityUnits / QUANTITY_SCALE;
-            const newAverage = (oldCost + addedCost) * QUANTITY_SCALE / newQuantity;
+            const newCostBasis = currentPosition.costBasisMicros + debitOrCredit;
+            const newAverage = newCostBasis * QUANTITY_SCALE / newQuantity;
             const positionUpdated = await tx.paperPosition.updateMany({
               where: {
                 id: currentPosition.id,
                 quantityUnits: currentPosition.quantityUnits,
                 averageEntryPriceMicros: currentPosition.averageEntryPriceMicros,
+                costBasisMicros: currentPosition.costBasisMicros,
               },
-              data: { quantityUnits: newQuantity, averageEntryPriceMicros: newAverage },
+              data: { quantityUnits: newQuantity, averageEntryPriceMicros: newAverage, costBasisMicros: newCostBasis },
             });
             if (positionUpdated.count !== 1) {
               throw new ConflictException('A concurrent paper order changed this position. Retry with the same idempotency key.');
@@ -258,7 +269,8 @@ export class PaperTradingService {
                 accountId: account.id,
                 instrumentId: instrument.id,
                 quantityUnits,
-                averageEntryPriceMicros: executionPriceMicros,
+                averageEntryPriceMicros: debitOrCredit * QUANTITY_SCALE / quantityUnits,
+                costBasisMicros: debitOrCredit,
               },
             });
           }
@@ -269,15 +281,23 @@ export class PaperTradingService {
           if (!position || position.quantityUnits < quantityUnits) {
             throw new BadRequestException('You cannot sell more than your simulated position.');
           }
-          realizedPnlMicros = (executionPriceMicros - position.averageEntryPriceMicros) * quantityUnits / QUANTITY_SCALE - feeMicros;
+          const costBasisPortion = quantityUnits === position.quantityUnits
+            ? position.costBasisMicros
+            : position.costBasisMicros * quantityUnits / position.quantityUnits;
+          realizedPnlMicros = debitOrCredit - costBasisPortion;
+          const remainingQuantity = position.quantityUnits - quantityUnits;
+          const remainingCostBasis = position.costBasisMicros - costBasisPortion;
           const positionUpdated = await tx.paperPosition.updateMany({
             where: {
               id: position.id,
               quantityUnits: { equals: position.quantityUnits, gte: quantityUnits },
               averageEntryPriceMicros: position.averageEntryPriceMicros,
+              costBasisMicros: position.costBasisMicros,
             },
             data: {
               quantityUnits: { decrement: quantityUnits },
+              costBasisMicros: { decrement: costBasisPortion },
+              averageEntryPriceMicros: remainingQuantity === 0n ? 0n : remainingCostBasis * QUANTITY_SCALE / remainingQuantity,
               realizedPnlMicros: { increment: realizedPnlMicros },
             },
           });
@@ -343,7 +363,10 @@ export class PaperTradingService {
           where: { idempotencyKey: dto.idempotencyKey },
           include: { instrument: true },
         });
-        if (duplicate && duplicate.userId === userId) return this.orderResponse(duplicate, true);
+        if (duplicate) {
+          this.assertIdempotentRequest(duplicate, userId, dto);
+          return this.orderResponse(duplicate, true);
+        }
       }
       throw error;
     }

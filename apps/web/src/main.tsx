@@ -67,7 +67,7 @@ function App() {
     } catch (error) { setRewardsError(error instanceof Error ? error.message : 'Unable to load rewards.') }
     finally { setRewardsLoading(false) }
   }
-  useEffect(() => { if (tab === 'Rewards' && session) void loadRewards() }, [tab, session])
+  useEffect(() => { if (session) void loadRewards() }, [tab, session])
   const runRewardAction = async (action: 'check-in' | 'claim', missionId?: string) => {
     if (!session) return
     setRewardActionBusy(true); setRewardsError('')
@@ -148,10 +148,10 @@ function App() {
           </section>
 
           <section className="stats-grid">
-            <div className="stat-card"><div className="stat-top"><span>REWARD POINTS</span><div className="stat-icon gold-bg"><Coins size={17}/></div></div><div className="stat-value">2,450.00 <small>APKYA*</small></div><div className="stat-foot"><span className="trend"><ArrowUpRight size={13}/> 8.4%</span><span>vs. last month</span></div><div className="stat-line gold-line"/></div>
-            <div className="stat-card"><div className="stat-top"><span>MISSIONS COMPLETED</span><div className="stat-icon green-bg"><Award size={17}/></div></div><div className="stat-value">38 <small>/ 50</small></div><div className="stat-foot"><span className="trend"><ArrowUpRight size={13}/> 12.2%</span><span>this season</span></div><div className="stat-line green-line"/></div>
-            <div className="stat-card"><div className="stat-top"><span>COLLECTION POWER</span><div className="stat-icon violet-bg"><Zap size={17}/></div></div><div className="stat-value">12,850 <small>CP</small></div><div className="stat-foot"><span className="trend"><ArrowUpRight size={13}/> 4.6%</span><span>team rating</span></div><div className="stat-line violet-line"/></div>
-            <div className="stat-card"><div className="stat-top"><span>STREAK</span><div className="stat-icon blue-bg"><Sparkles size={17}/></div></div><div className="stat-value">12 <small>days</small></div><div className="stat-foot"><span className="streak">✦ Keep it going</span><span>daily activity</span></div><div className="stat-line blue-line"/></div>
+            <div className="stat-card"><div className="stat-top"><span>REWARD POINTS</span><div className="stat-icon gold-bg"><Coins size={17}/></div></div><div className="stat-value">{rewards ? BigInt(rewards.pointsBalance).toLocaleString() : '—'} <small>POINTS</small></div><div className="stat-foot"><span className="trend"><ArrowUpRight size={13}/> 8.4%</span><span>vs. last month</span></div><div className="stat-line gold-line"/></div>
+            <div className="stat-card"><div className="stat-top"><span>ACTIVE MISSIONS</span><div className="stat-icon green-bg"><Award size={17}/></div></div><div className="stat-value">{rewards ? rewards.missions.length : '—'} <small>available</small></div><div className="stat-foot"><span className="trend">Live configuration</span><span>from rewards API</span></div><div className="stat-line green-line"/></div>
+            <div className="stat-card"><div className="stat-top"><span>COLLECTION POWER</span><div className="stat-icon violet-bg"><Zap size={17}/></div></div><div className="stat-value">— <small>not connected</small></div><div className="stat-foot"><span className="streak">Preview only</span><span>game service pending</span></div><div className="stat-line violet-line"/></div>
+            <div className="stat-card"><div className="stat-top"><span>STREAK</span><div className="stat-icon blue-bg"><Sparkles size={17}/></div></div><div className="stat-value">— <small>not connected</small></div><div className="stat-foot"><span className="streak">Coming later</span><span>check-in streak tracking</span></div><div className="stat-line blue-line"/></div>
           </section>
 
           <section className="dashboard-grid">
@@ -161,7 +161,7 @@ function App() {
 
           <section className="lower-grid"><div className="panel game-panel"><div className="panel-heading"><div><div className="panel-kicker">YOUR COLLECTION</div><h3>Featured characters</h3></div><button className="subtle-button" onClick={() => choose('Game Hub')}>View collection <ChevronRight size={14}/></button></div><div className="character-grid">{characters.map(c => <div className={`character-card ${c.type}`} key={c.name}><div className="character-art"><span>{c.art}</span><small>{c.level}</small></div><div className="character-info"><strong>{c.name}</strong><span>{c.role}</span><div className="stars">{'★'.repeat(c.stars)}<i>{'★'.repeat(5-c.stars)}</i></div></div></div>)}</div></div><div className="panel mission-panel"><div className="panel-heading"><div><div className="panel-kicker">DAILY OBJECTIVES</div><h3>Today's missions</h3></div><button className="icon-button" onClick={() => choose('Rewards')}><MoreHorizontal size={18}/></button></div><div className="mission-item"><div className="mission-icon"><BookOpen size={17}/></div><div className="mission-copy"><strong>Explore the archive</strong><span>Visit 3 pages · 2/3</span><div className="progress"><i style={{width:'66%'}}/></div></div><b>+25</b></div><div className="mission-item"><div className="mission-icon"><Gift size={17}/></div><div className="mission-copy"><strong>Claim daily welcome</strong><span>Daily check-in · Complete</span><div className="progress"><i style={{width:'100%'}}/></div></div><b>+10</b></div><div className="mission-item"><div className="mission-icon"><Swords size={17}/></div><div className="mission-copy"><strong>Win an arena match</strong><span>Battle once · 0/1</span><div className="progress"><i style={{width:'0%'}}/></div></div><b>+50</b></div><button className="outline-button full" onClick={() => choose('Rewards')}>Go to rewards hub <ChevronRight size={15}/></button></div></section>
         </> : tab === 'Rewards' ? <section className="rewards-page">
-          <div className="rewards-summary panel"><div><div className="panel-kicker">NON-REDEEMABLE REWARD ECONOMY</div><h2>{rewards ? Number(rewards.pointsBalance).toLocaleString() : '—'} <small>POINTS</small></h2><p>These are in-platform loyalty points, not cash, crypto, or withdrawable value.</p></div><div className="rewards-summary-icon"><Gift size={30}/></div></div>
+          <div className="rewards-summary panel"><div><div className="panel-kicker">NON-REDEEMABLE REWARD ECONOMY</div><h2>{rewards ? BigInt(rewards.pointsBalance).toLocaleString() : '—'} <small>POINTS</small></h2><p>These are in-platform loyalty points, not cash, crypto, or withdrawable value.</p></div><div className="rewards-summary-icon"><Gift size={30}/></div></div>
           {rewardsError && <div className="auth-error" role="alert">{rewardsError}</div>}
           {rewardsLoading && <div className="panel rewards-state">Loading your rewards securely…</div>}
           {!rewardsLoading && !rewardsError && !rewards && <div className="panel rewards-state">Your rewards could not be loaded. Try again.</div>}
@@ -170,7 +170,7 @@ function App() {
               {rewards.missions.length === 0 && <p className="rewards-empty">There are no active missions right now.</p>}
               {rewards.missions.map(mission => <article className="reward-mission-card" key={mission.id}>
                 <div className="reward-mission-icon"><Award size={20}/></div><div className="reward-mission-copy"><strong>{mission.title}</strong><p>{mission.description || 'Complete this mission to earn points.'}</p><span>{mission.cadence === 'DAILY' ? 'Resets daily · UTC' : mission.cadence}</span></div>
-                <div className="reward-mission-action"><b>+{Number(mission.rewardAmount).toLocaleString()}</b>
+                <div className="reward-mission-action"><b>+{BigInt(mission.rewardAmount).toLocaleString()}</b>
                   {mission.canClaim ? <button className="primary-button" disabled={rewardActionBusy} onClick={() => void runRewardAction('claim', mission.id)}>Claim</button>
                     : mission.claimedAt ? <span className="claimed-label"><ShieldCheck size={13}/> Claimed</span>
                     : mission.trigger === 'DAILY_CHECK_IN' ? <button className="outline-button" disabled={rewardActionBusy || Boolean(mission.completedAt)} onClick={() => void runRewardAction('check-in')}>{mission.completedAt ? 'Completed' : 'Check in'}</button>
@@ -180,7 +180,7 @@ function App() {
             </div>
             <div className="panel rewards-history"><div className="panel-kicker">ACCOUNT ACTIVITY</div><h3>Reward history</h3>
               {rewards.recentEntries.length === 0 && <p className="rewards-empty">Your claimed rewards will appear here.</p>}
-              {rewards.recentEntries.map(entry => <div className="reward-history-row" key={entry.id}><div><strong>{entry.description}</strong><span>{new Date(entry.createdAt).toLocaleString()}</span></div><b>+{Number(entry.amount).toLocaleString()}</b></div>)}
+              {rewards.recentEntries.map(entry => <div className="reward-history-row" key={entry.id}><div><strong>{entry.description}</strong><span>{new Date(entry.createdAt).toLocaleString()}</span></div><b>+{BigInt(entry.amount).toLocaleString()}</b></div>)}
             </div>
           </div>}
         </section> : <section className="tab-placeholder panel"><div className="placeholder-icon">{tab === 'Wallet' ? <Wallet/> : tab === 'Mining' ? <Pickaxe/> : tab === 'Game Hub' ? <Swords/> : tab === 'Rewards' ? <Gift/> : <Gem/>}</div><div className="panel-kicker">APKAYA {tab.toUpperCase()}</div><h2>{tab} experience</h2><p>This area is part of the product prototype. Connect approved services and complete the required security, legal and operational reviews before enabling live features.</p><div className="placeholder-cards"><div><ShieldCheck/><strong>Secure by design</strong><span>Server-authoritative actions and audited changes.</span></div><div><Settings/><strong>Admin configurable</strong><span>Country, provider and feature availability.</span></div><div><Globe2/><strong>Built to expand</strong><span>Multi-region and multi-currency ready architecture.</span></div></div><button className="primary-button" onClick={() => choose('Overview')}>Back to overview <ChevronRight size={16}/></button></section>}

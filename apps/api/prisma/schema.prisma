@@ -38,6 +38,7 @@ model User {
   paperAccount    PaperAccount?
   paperOrders     PaperOrder[]
   paperCashEntries PaperCashLedgerEntry[]
+  virtualMiningSessions VirtualMiningSession[]
 
   @@index([createdAt])
   @@index([status, role])
@@ -277,4 +278,26 @@ model PaperCashLedgerEntry {
 
   @@index([userId, createdAt])
   @@index([accountId, createdAt])
+}
+
+
+enum VirtualMiningSessionStatus {
+  ACTIVE
+  STOPPED
+}
+
+model VirtualMiningSession {
+  id                         String                    @id @default(cuid())
+  userId                     String
+  status                     VirtualMiningSessionStatus @default(ACTIVE)
+  hashRateHps                Int                       @default(100)
+  outputRateMicrounitsPerHour BigInt                    @default(1000000)
+  startedAt                  DateTime                  @default(now())
+  stoppedAt                  DateTime?
+  createdAt                  DateTime                  @default(now())
+  updatedAt                  DateTime                  @updatedAt
+  user                       User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, status])
 }

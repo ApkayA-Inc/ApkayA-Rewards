@@ -8,6 +8,7 @@ import { HealthModule } from './health/health.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RewardsModule } from './rewards/rewards.module';
 import { AdminModule } from './admin/admin.module';
+import { PaperTradingModule } from './paper-trading/paper-trading.module';
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -33,6 +34,7 @@ const envSchema = z.object({
     AuthModule,
     RewardsModule,
     AdminModule,
+    PaperTradingModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

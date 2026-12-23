@@ -39,6 +39,8 @@ The starter daily check-in awards 10 points. The check-in action only creates co
 - Reward amount and mission trigger are loaded from server-side mission configuration.
 - Check-in period is computed on the server using UTC.
 - A unique user/mission/period key prevents duplicate daily progress.
+- The earned reward amount is snapshotted on completion; later mission edits cannot change an already-earned amount.
+- A partial unique index permits only one active daily check-in mission at a time.
 - Claiming conditionally marks one progress record as claimed before updating the account.
 - Account increment and ledger insertion occur in the same database transaction.
 - A deterministic idempotency key prevents a second ledger award for the same progress record.

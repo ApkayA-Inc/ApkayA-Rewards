@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import './styles.css'
 
-type Tab = 'Overview' | 'Rewards' | 'Wallet' | 'Mining' | 'Game Hub' | 'Marketplace' | 'Admin'
+type Tab = 'Overview' | 'Rewards' | 'Wallet' | 'Mining' | 'Game Hub' | 'Marketplace' | 'Paper Trading' | 'Admin'
 
 const nav: { label: Tab; icon: React.ElementType }[] = [
   { label: 'Overview', icon: LayoutDashboard },
@@ -18,6 +18,7 @@ const nav: { label: Tab; icon: React.ElementType }[] = [
   { label: 'Mining', icon: Pickaxe },
   { label: 'Game Hub', icon: Swords },
   { label: 'Marketplace', icon: Gem },
+  { label: 'Paper Trading', icon: Activity },
   { label: 'Admin', icon: ShieldCheck },
 ]
 
@@ -40,6 +41,11 @@ type RewardMission = { id: string; slug: string; title: string; description: str
 type RewardsOverview = { economy: 'NON_REDEEMABLE_POINTS'; pointsBalance: string; missions: RewardMission[]; recentEntries: { id: string; type: string; amount: string; balanceAfter: string; description: string; createdAt: string }[] }
 type AdminMission = { id: string; slug: string; title: string; description: string | null; status: string; cadence: string; trigger: string; targetCount: number; rewardAmount: string; startsAt: string | null; endsAt: string | null }
 type AdminAuditEntry = { id: string; actor: { displayName: string; email: string }; action: string; entityType: string; entityId: string; reason: string; createdAt: string }
+type PaperInstrument = { id: string; symbol: string; name: string; priceUsd: string; priceMicros: string; quantityDecimals: number; quoteSource: string; quoteAsOf: string }
+type PaperPosition = { symbol: string; name: string; quantity: string; averageEntryPriceUsd: string; marketPriceUsd: string; marketValueUsd: string; unrealizedPnlUsd: string }
+type PaperOrder = { id: string; symbol: string; side: string; quantity: string; quotePriceUsd: string; executionPriceUsd: string; notionalUsd: string; feeUsd: string; realizedPnlUsd: string; spreadBps: number; slippageBps: number; quoteSource: string; quoteAsOf: string; createdAt: string }
+type PaperPortfolio = { accountType: string; isRealMoney: false; cashBalanceUsd: string; positionsValueUsd: string; equityUsd: string; positions: PaperPosition[]; recentOrders: PaperOrder[] }
+type PaperMarket = { marketData: string; isSynthetic: true; asOf: string; instruments: PaperInstrument[] }
 
 function App() {
   const [session, setSession] = useState<AuthSession | null>(null)
@@ -65,6 +71,16 @@ function App() {
   const [adminDescription, setAdminDescription] = useState('')
   const [adminReward, setAdminReward] = useState('10')
   const [adminReason, setAdminReason] = useState('')
+  const [paperMarket, setPaperMarket] = useState<PaperMarket | null>(null)
+  const [paperPortfolio, setPaperPortfolio] = useState<PaperPortfolio | null>(null)
+  const [paperInstrumentId, setPaperInstrumentId] = useState('')
+  const [paperSide, setPaperSide] = useState<'BUY' | 'SELL'>('BUY')
+  const [paperQuantity, setPaperQuantity] = useState('0.001')
+  const [paperLoading, setPaperLoading] = useState(false)
+  const [paperBusy, setPaperBusy] = useState(false)
+  const [paperPendingKey, setPaperPendingKey] = useState('')
+  const [paperError, setPaperError] = useState('')
+  const [paperNotice, setPaperNotice] = useState('')
   const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1'
   const [tab, setTab] = useState<Tab>('Overview')
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -126,8 +142,10 @@ function App() {
     }
   }
   useEffect(() => {
+    setAdminMissions([]); setAdminAudit([]); setAdminError('')
+  }, [session?.accessToken])
+  useEffect(() => {
     if (tab === 'Admin' && session) void loadAdmin()
-    else if (!session) { setAdminMissions([]); setAdminAudit([]); setAdminError('') }
   }, [tab, session?.accessToken])
   const createAdminMission = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); if (!session) return
@@ -155,6 +173,52 @@ function App() {
       setAdminReason(''); await loadAdmin(); setNotice('Mission status updated and audited.')
     } catch (error) { if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to update mission.') }
     finally { if (activeSessionToken.current === requestToken) setAdminBusy(false) }
+  }
+  const loadPaperTrading = async () => {
+    if (!session) return
+    const requestToken = session.accessToken
+    setPaperLoading(true); setPaperError('')
+    try {
+      const headers = { Authorization: 'Bearer ' + requestToken }
+      const [marketResponse, portfolioResponse] = await Promise.all([
+        fetch(apiBase + '/paper-trading/market', { headers }),
+        fetch(apiBase + '/paper-trading/me', { headers }),
+      ])
+      const [marketData, portfolioData] = await Promise.all([marketResponse.json(), portfolioResponse.json()])
+      if (activeSessionToken.current !== requestToken) return
+      if (!marketResponse.ok) throw new Error(marketData.message || 'Unable to load synthetic market data.')
+      if (!portfolioResponse.ok) throw new Error(portfolioData.message || 'Unable to load paper portfolio.')
+      setPaperMarket(marketData as PaperMarket); setPaperPortfolio(portfolioData as PaperPortfolio)
+      setPaperInstrumentId(current => current || marketData.instruments?.[0]?.id || '')
+    } catch (error) {
+      if (activeSessionToken.current === requestToken) setPaperError(error instanceof Error ? error.message : 'Unable to load paper trading.')
+    } finally {
+      if (activeSessionToken.current === requestToken) setPaperLoading(false)
+    }
+  }
+  useEffect(() => {
+    setPaperPortfolio(null); setPaperMarket(null); setPaperPendingKey(''); setPaperError('')
+  }, [session?.accessToken])
+  useEffect(() => {
+    if (tab === 'Paper Trading' && session) void loadPaperTrading()
+  }, [tab, session?.accessToken])
+  const submitPaperOrder = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); if (!session) return
+    const requestToken = session.accessToken
+    const requestKey = paperPendingKey || crypto.randomUUID()
+    setPaperPendingKey(requestKey)
+    setPaperBusy(true); setPaperError(''); setPaperNotice('')
+    try {
+      const response = await fetch(apiBase + '/paper-trading/orders', { method: 'POST', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ idempotencyKey: requestKey, instrumentId: paperInstrumentId, side: paperSide, quantity: paperQuantity }) })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) { setPaperPendingKey(''); throw new Error(data.message || 'Paper order was rejected.') }
+      setPaperPendingKey('')
+      const order = data.order
+      setPaperNotice((data.alreadyProcessed ? 'Previously processed order: ' : 'Simulated order filled: ') + order.side + ' ' + order.quantity + ' ' + order.symbol + ' at $' + order.executionPriceUsd + '. Fee: $' + order.feeUsd + '.')
+      await loadPaperTrading()
+    } catch (error) { if (activeSessionToken.current === requestToken) setPaperError(error instanceof Error ? error.message : 'Paper order failed.') }
+    finally { if (activeSessionToken.current === requestToken) setPaperBusy(false) }
   }
   const demoAction = (label: string) => setNotice(`${label} is a preview action. Connect approved services before enabling real transactions.`)
   const submitAuth = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -203,7 +267,7 @@ function App() {
       <div className="sidebar-spacer"/>
       <div className="sidebar-promo"><div className="promo-orb"><Sparkles size={20}/></div><strong>Your next adventure awaits</strong><p>Complete missions and grow your collection.</p><button onClick={() => choose('Game Hub')}>Explore Game Hub <ChevronRight size={14}/></button></div>
       <button className="nav-item muted" onClick={() => demoAction('Settings')}><Settings size={18}/><span>Settings</span></button>
-      <div className="profile-mini"><div className="avatar">AM</div><div className="profile-copy"><strong>{session.user.displayName}</strong><span>{session.user.email}</span></div><button className="icon-button profile-logout" title="Sign out" aria-label="Sign out" onClick={() => { setSession(null); setRewards(null); setTab("Overview") }}><LogOut size={16}/></button></div>
+      <div className="profile-mini"><div className="avatar">AM</div><div className="profile-copy"><strong>{session.user.displayName}</strong><span>{session.user.email}</span></div><button className="icon-button profile-logout" title="Sign out" aria-label="Sign out" onClick={() => { setSession(null); setRewards(null); setPaperPortfolio(null); setPaperMarket(null); setPaperPendingKey(''); setTab("Overview") }}><LogOut size={16}/></button></div>
     </aside>
 
     <main className="main-area">
@@ -261,6 +325,41 @@ function App() {
             <div className="panel rewards-history"><div className="panel-kicker">ACCOUNT ACTIVITY</div><h3>Reward history</h3>
               {rewards.recentEntries.length === 0 && <p className="rewards-empty">Your claimed rewards will appear here.</p>}
               {rewards.recentEntries.map(entry => <div className="reward-history-row" key={entry.id}><div><strong>{entry.description}</strong><span>{new Date(entry.createdAt).toLocaleString()}</span></div><b>+{BigInt(entry.amount).toLocaleString()}</b></div>)}
+            </div>
+          </div>}
+        </section> : tab === 'Paper Trading' ? <section className="paper-page">
+          <div className="rewards-summary panel"><div><div className="panel-kicker">SIMULATION ENVIRONMENT</div><h2>Paper trading</h2><p>Virtual USD only. No exchange account, customer funds, deposits or withdrawals are connected.</p></div><div className="rewards-summary-icon"><Activity size={30}/></div></div>
+          <div className="paper-warning"><ShieldCheck size={16}/><span>All displayed prices are synthetic demonstration data, not live market quotes. Trading results have no real monetary value.</span></div>
+          {paperError && <div className="auth-error" role="alert">{paperError}</div>}
+          {paperNotice && <div className="notice"><ShieldCheck size={16}/><span>{paperNotice}</span><button onClick={() => setPaperNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
+          {paperLoading && <div className="panel rewards-state">Loading simulated portfolio…</div>}
+          {!paperLoading && paperPortfolio && <div className="paper-stats">
+            <div className="stat-card"><div className="stat-top"><span>SIMULATED CASH</span><div className="stat-icon green-bg"><Wallet size={17}/></div></div><div className="stat-value"><span>$</span>{paperPortfolio.cashBalanceUsd}</div><div className="stat-foot"><span>USD virtual balance</span><span>Not withdrawable</span></div></div>
+            <div className="stat-card"><div className="stat-top"><span>POSITION VALUE</span><div className="stat-icon blue-bg"><Coins size={17}/></div></div><div className="stat-value"><span>$</span>{paperPortfolio.positionsValueUsd}</div><div className="stat-foot"><span>At synthetic reference prices</span></div></div>
+            <div className="stat-card"><div className="stat-top"><span>SIMULATED EQUITY</span><div className="stat-icon gold-bg"><Activity size={17}/></div></div><div className="stat-value"><span>$</span>{paperPortfolio.equityUsd}</div><div className="stat-foot"><span>Cash + positions</span></div></div>
+          </div>}
+          <div className="paper-layout">
+            <div className="panel paper-order-panel"><div className="panel-kicker">PLACE A SIMULATED ORDER</div><h3>Market order</h3><form className="paper-order-form" onSubmit={submitPaperOrder}>
+              <label>Side<select value={paperSide} disabled={paperBusy || Boolean(paperPendingKey)} onChange={e => setPaperSide(e.target.value as 'BUY' | 'SELL')}><option value="BUY">Buy</option><option value="SELL">Sell</option></select></label>
+              <label>Instrument<select value={paperInstrumentId} disabled={paperBusy || Boolean(paperPendingKey)} onChange={e => setPaperInstrumentId(e.target.value)} required>{paperMarket?.instruments.map(instrument => <option value={instrument.id} key={instrument.id}>{instrument.symbol}</option>)}</select></label>
+              <label>Quantity<input value={paperQuantity} disabled={paperBusy || Boolean(paperPendingKey)} onChange={e => setPaperQuantity(e.target.value)} inputMode="decimal" pattern="(?:0|[1-9][0-9]*)(?:\.[0-9]{1,8})?" required /></label>
+              <button className="primary-button" type="submit" disabled={paperBusy || !paperInstrumentId}>{paperBusy ? 'Processing…' : paperPendingKey ? 'Retry same order' : 'Place paper order'} <ChevronRight size={15}/></button>
+            </form>
+            <p className="paper-order-limits">Market orders only · 10 bps fee · 10 bps spread · 5 bps slippage · $1,000 max order · 20 orders per UTC day · No leverage or short selling.</p>
+            </div>
+            <div className="panel paper-market-panel"><div className="panel-heading"><div><div className="panel-kicker">SYNTHETIC INSTRUMENTS</div><h3>Demo market</h3></div><button className="subtle-button" onClick={() => void loadPaperTrading()}>Refresh <Activity size={14}/></button></div>
+              {paperMarket?.instruments.map(instrument => <div className="paper-market-row" key={instrument.id}><div><strong>{instrument.symbol}</strong><span>{instrument.name}</span></div><b>$ {instrument.priceUsd}</b></div>)}
+              <p className="paper-order-limits">Quote mode: {paperMarket?.marketData || '—'} · Generated at {paperMarket ? new Date(paperMarket.asOf).toLocaleTimeString() : '—'}</p>
+            </div>
+          </div>
+          {paperPortfolio && <div className="paper-layout">
+            <div className="panel paper-market-panel"><div className="panel-kicker">OPEN POSITIONS</div><h3>Your simulated holdings</h3>
+              {paperPortfolio.positions.length === 0 && <p className="rewards-empty">No open positions yet. Place a simulated buy order to begin.</p>}
+              {paperPortfolio.positions.map(position => <div className="paper-position-row" key={position.symbol}><div><strong>{position.symbol}</strong><span>{position.quantity} units · avg $</span>{position.averageEntryPriceUsd}</div><div><b>$</b>{position.marketValueUsd}<span className={position.unrealizedPnlUsd.startsWith('-') ? 'negative-value' : 'positive-value'}>{position.unrealizedPnlUsd} USD unrealized</span></div></div>)}
+            </div>
+            <div className="panel paper-market-panel"><div className="panel-kicker">ORDER HISTORY</div><h3>Recent simulated fills</h3>
+              {paperPortfolio.recentOrders.length === 0 && <p className="rewards-empty">Your paper orders will appear here.</p>}
+              {paperPortfolio.recentOrders.map(order => <div className="paper-order-row" key={order.id}><div><strong className={order.side === 'BUY' ? 'positive-value' : 'negative-value'}>{order.side} {order.symbol}</strong><span>{order.quantity} · {new Date(order.createdAt).toLocaleString()}</span></div><div><b>$</b>{order.notionalUsd}<span>Exec $ {order.executionPriceUsd} · fee $ {order.feeUsd} · spread {order.spreadBps}bps · slippage {order.slippageBps}bps</span></div></div>)}
             </div>
           </div>}
         </section> : tab === 'Admin' ? <section className="admin-page">

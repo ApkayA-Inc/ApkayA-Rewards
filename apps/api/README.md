@@ -44,3 +44,14 @@ Points and all ledger amounts are serialized as decimal strings to avoid JavaScr
 ## Rewards safety boundary
 
 The current rewards account is a closed-loop, non-transferable, non-redeemable points balance. It is not a wallet, fiat balance, crypto asset, token, deposit, or cash-out entitlement. No client-supplied reward amount is accepted. Only the server-controlled daily check-in trigger is enabled; ad, referral, profile-completion and paper-trading triggers are reserved for separately verified integrations. Mission administration, fraud review, campaign budgets and support adjustments are not implemented yet.
+
+## Admin mission and audit endpoints
+
+These routes require a valid access token whose current database role is `ADMIN` or `SUPER_ADMIN`.
+
+- `GET /api/v1/admin/missions` — list mission definitions, including paused and ended missions.
+- `POST /api/v1/admin/missions` — create a mission. Requires a reason and validates the slug, cadence, trigger, target, positive integer reward and optional active window.
+- `PATCH /api/v1/admin/missions/:missionId` — update mission configuration or pause/end it. Requires a reason; before/after snapshots are written to the audit log.
+- `GET /api/v1/admin/audit?limit=50&cursor=<id>` — read the newest admin audit records with cursor pagination.
+
+There is intentionally no public role-elevation or default administrator account. A trusted repository/database operator must provision the first administrator out of band after verifying ownership. Never add a self-service role change endpoint. Mission deletion is not exposed; pause or end missions so historical records remain referentially intact.

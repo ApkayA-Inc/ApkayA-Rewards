@@ -230,7 +230,7 @@ function App() {
       <div className="sidebar-spacer"/>
       <div className="sidebar-promo"><div className="promo-orb"><Sparkles size={20}/></div><strong>Your next adventure awaits</strong><p>Complete missions and grow your collection.</p><button onClick={() => choose('Game Hub')}>Explore Game Hub <ChevronRight size={14}/></button></div>
       <button className="nav-item muted" onClick={() => demoAction('Settings')}><Settings size={18}/><span>Settings</span></button>
-      <div className="profile-mini"><div className="avatar">AM</div><div className="profile-copy"><strong>{session.user.displayName}</strong><span>{session.user.email}</span></div><button className="icon-button profile-logout" title="Sign out" aria-label="Sign out" onClick={() => { setSession(null); setRewards(null); setTab("Overview") }}><LogOut size={16}/></button></div>
+      <div className="profile-mini"><div className="avatar">AM</div><div className="profile-copy"><strong>{session.user.displayName}</strong><span>{session.user.email}</span></div><button className="icon-button profile-logout" title="Sign out" aria-label="Sign out" onClick={() => { setSession(null); setRewards(null); setPaperPortfolio(null); setPaperMarket(null); setPaperPendingKey(''); setTab("Overview") }}><LogOut size={16}/></button></div>
     </aside>
 
     <main className="main-area">

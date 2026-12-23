@@ -104,8 +104,8 @@ This register is the authority for product decisions. The product owner has conf
 
 | ID | Decision required | Current state | Why it matters | Owner / evidence needed |
 |---|---|---|---|---|
-| D-070 | Backend framework | NestJS proposed, not yet approved | API implementation | Engineering |
-| D-071 | ORM and migration tool | Prisma or TypeORM proposed | Schema and workflow | Engineering |
+| D-070 | Backend framework | Confirmed: NestJS + TypeScript | API implementation | Engineering |
+| D-071 | ORM and migration tool | Confirmed: Prisma | Schema and workflow | Engineering |
 | D-072 | Hosting provider, data regions and production budget | Free-tier shortlist only | Residency, reliability, cost and compliance | Engineering + ops + privacy |
 | D-073 | Secrets manager and key-management architecture | Proposed; provider not selected | API credential and signing security | Security + engineering |
 | D-074 | Mobile framework and native capability strategy | Open; Android and iOS confirmed | Delivery, wallet security, notifications and maintenance | Engineering |

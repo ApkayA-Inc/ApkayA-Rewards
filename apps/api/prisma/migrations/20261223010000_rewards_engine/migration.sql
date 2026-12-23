@@ -42,6 +42,7 @@ CREATE TABLE "MissionProgress" (
   "missionId" TEXT NOT NULL,
   "periodKey" TEXT NOT NULL,
   "progress" INTEGER NOT NULL DEFAULT 0,
+  "rewardAmountSnapshot" BIGINT NOT NULL,
   "completedAt" TIMESTAMP(3),
   "claimedAt" TIMESTAMP(3),
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -87,6 +88,7 @@ ALTER TABLE "RewardAccount" ADD CONSTRAINT "RewardAccount_pointsBalance_nonnegat
 ALTER TABLE "Mission" ADD CONSTRAINT "Mission_targetCount_positive_check" CHECK ("targetCount" > 0);
 ALTER TABLE "Mission" ADD CONSTRAINT "Mission_rewardAmount_positive_check" CHECK ("rewardAmount" > 0);
 ALTER TABLE "MissionProgress" ADD CONSTRAINT "MissionProgress_progress_nonnegative_check" CHECK ("progress" >= 0);
+ALTER TABLE "MissionProgress" ADD CONSTRAINT "MissionProgress_rewardAmountSnapshot_positive_check" CHECK ("rewardAmountSnapshot" > 0);
 
 INSERT INTO "Mission" ("id", "slug", "title", "description", "status", "cadence", "trigger", "targetCount", "rewardAmount", "createdAt", "updatedAt")
 VALUES ('mission_daily_check_in', 'daily-check-in', 'Daily check-in', 'Check in once per UTC day to earn non-redeemable reward points.', 'ACTIVE', 'DAILY', 'DAILY_CHECK_IN', 1, 10, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);

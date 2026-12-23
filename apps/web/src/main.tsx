@@ -5,7 +5,7 @@ import {
   ChevronRight, CircleHelp, Coins, Compass, Cpu, CreditCard, Crown, Gem,
   Gift, Globe2, Home, LayoutDashboard, Menu, MoreHorizontal, Pickaxe,
   Play, Plus, Search, Settings, ShieldCheck, Sparkles, Swords, Wallet,
-  X, Zap
+  X, Zap, LogOut
 } from 'lucide-react'
 import './styles.css'
 
@@ -34,7 +34,18 @@ const characters = [
   { name: 'Seraphine', role: 'Astral Oracle', stars: 5, type: 'pink', art: '✧', level: 'Lv. 80' },
 ]
 
+type PublicUser = { id: string; email: string; displayName: string; role: string; status: string }
+type AuthSession = { accessToken: string; tokenType: string; expiresIn: string; user: PublicUser }
+
 function App() {
+  const [session, setSession] = useState<AuthSession | null>(null)
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
+  const [authEmail, setAuthEmail] = useState('')
+  const [authPassword, setAuthPassword] = useState('')
+  const [authName, setAuthName] = useState('')
+  const [authError, setAuthError] = useState('')
+  const [authBusy, setAuthBusy] = useState(false)
+  const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1'
   const [tab, setTab] = useState<Tab>('Overview')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [notice, setNotice] = useState('')

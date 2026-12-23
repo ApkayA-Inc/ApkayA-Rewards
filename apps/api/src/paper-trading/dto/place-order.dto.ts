@@ -11,6 +11,6 @@ export class PlacePaperOrderDto {
   @IsEnum(PaperOrderSide)
   side!: PaperOrderSide;
 
-  @IsString() @Matches(/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,8})?$/)
+  @IsString() @Length(1, 32) @Matches(/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,8})?$/)
   quantity!: string;
 }

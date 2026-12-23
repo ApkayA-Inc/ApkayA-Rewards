@@ -1,44 +1,47 @@
 # Implementation Status
 
-**Milestone:** Backend and authentication foundation  
-**Branch:** `feat/backend-auth-foundation`  
-**Status:** scaffold committed; local execution and CI verification remain required.
+**Current milestone:** Rewards engine foundation  
+**Branch:** `feat/rewards-engine-foundation`  
+**Status:** code committed to feature branch; awaiting automated and local verification.
 
-## Delivered
-- NestJS API workspace in npm monorepo.
-- PostgreSQL 16 local Docker Compose service.
-- Prisma user schema and initial SQL migration.
-- Zod environment validation.
-- Global request validation and configurable CORS.
-- Health endpoint.
-- Registration, login and authenticated profile endpoints.
-- bcrypt password hashing, short-lived JWT access tokens and active-account checks.
-- Basic API throttling and setup guide.
+## Merged foundations
 
-## Endpoints
+- Product decision documentation is merged into `main`.
+- NestJS API, PostgreSQL/Prisma foundation and development authentication are merged into `main`.
+- React sign-in and registration are connected to the API.
+- Access tokens remain in React memory for this development milestone.
+
+## Rewards engine delivered on this branch
+
+- PostgreSQL/Prisma models for missions, mission progress, points accounts and reward ledger entries.
+- Database migration with a seeded daily check-in mission awarding 10 points.
+- Authenticated endpoints for reward overview, daily check-in and mission claim.
+- UTC period calculation and unique user/mission/period progress constraint.
+- Server-controlled reward amounts; clients cannot submit a points amount.
+- Conditional claim state transition, account increment and immutable ledger insert in one transaction.
+- Deterministic idempotency key per mission-progress claim.
+- Integer `BIGINT` points balances and decimal-string API serialization.
+- React Rewards screen connected to the authenticated API, including balance, check-in, claim and recent history.
+- UI copy clearly labels points as non-redeemable and separate from cash, crypto and withdrawable assets.
+- API and product documentation updated.
+
+## Current rewards endpoints
+
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/v1/health` | Liveness check |
-| POST | `/api/v1/auth/register` | Create development account |
-| POST | `/api/v1/auth/login` | Authenticate and issue access token |
-| GET | `/api/v1/auth/me` | Read authenticated profile |
+| GET | `/api/v1/rewards/me` | Own points balance, active missions and recent points history |
+| POST | `/api/v1/rewards/check-in` | Complete daily check-in once per UTC day |
+| POST | `/api/v1/rewards/missions/:missionId/claim` | Claim completed mission once |
 
-## Not production-ready
-Email verification, password reset, refresh-token rotation/revocation, MFA, session/device management, admin bootstrap, durable audit trail, stricter CORS, production rate limiting, comprehensive automated tests, lockfile generation and CI execution remain outstanding.
+## Known limitations and next work
 
-No payment, cash-out, custody, trading execution, real mining or token issuance is implemented in this milestone.
+- Only the daily check-in trigger is active. Other trigger types are reserved and must not be enabled without trusted event ingestion.
+- Mission administration, campaign budget controls, approval/versioning and rollback are not implemented.
+- Fraud review, device/account abuse detection, point expiry, reversal workflows and operator adjustments remain future work.
+- Redeemable rewards are a separate future subsystem; points cannot be converted or withdrawn.
+- Dashboard wallet, mining, collection and game metrics still contain illustrative prototype content.
+- Production-grade session architecture, email verification, recovery, MFA and admin identity controls remain outstanding.
 
+## Verification status
 
-## Web authentication integration
-
-- Added sign-in and account-registration screens to the existing React dashboard.
-- Connected the forms to the NestJS `/auth/login` and `/auth/register` endpoints.
-- Displays the authenticated account name and email in the existing dashboard shell.
-- Added sign-out and configurable `VITE_API_BASE_URL` via `apps/web/.env.example`.
-- The access token is held in React memory only; a page reload requires sign-in again. It is not persisted to browser storage.
-- This is a development integration, not a production session implementation. A reviewed HttpOnly cookie/session design, CSRF protections where applicable, refresh/revocation, email verification, recovery, MFA and security testing remain required.
-- Dashboard financial/reward/mining/game data remains illustrative and is not populated from a real ledger or external provider.
-
-## Verification update
-
-The web integration files have been written to the feature branch and fetched back for inspection. GitHub Actions has not yet reported a run for the latest feature-branch commit. No local dependency installation, TypeScript build, API integration test or browser smoke test has been completed in this environment. Do not mark the milestone build-verified until those checks pass.
+No local installation, Prisma generation/migration application, TypeScript build, automated tests, concurrency tests or browser smoke tests have been performed in this environment. The implementation is not build-verified or production-ready. The owner plans to run local verification after the coding milestones are complete; until then, all commits must be reviewed carefully and verification claims must remain explicit.

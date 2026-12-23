@@ -34,6 +34,7 @@ model User {
   rewardAccount   RewardAccount?
   missionProgress MissionProgress[]
   rewardEntries   RewardLedgerEntry[]
+  adminAuditLogs  AdminAuditLog[]
 
   @@index([createdAt])
   @@index([status, role])
@@ -136,4 +137,21 @@ model RewardLedgerEntry {
   @@index([userId, createdAt])
   @@index([accountId, createdAt])
   @@index([missionId])
+}
+
+
+model AdminAuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String
+  action      String
+  entityType  String
+  entityId    String
+  reason      String
+  before      Json?
+  after       Json?
+  createdAt   DateTime @default(now())
+  actor       User     @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([actorUserId, createdAt])
+  @@index([entityType, entityId, createdAt])
 }

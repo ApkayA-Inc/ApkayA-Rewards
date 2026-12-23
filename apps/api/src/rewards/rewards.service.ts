@@ -68,7 +68,7 @@ export class RewardsService {
               { completedAt: { not: null }, claimedAt: null },
             ],
           },
-          orderBy: { createdAt: 'desc' },
+          orderBy: { createdAt: 'asc' },
         })
       : [];
     const recentEntries = await this.prisma.rewardLedgerEntry.findMany({

@@ -33,9 +33,11 @@ const formatUnits = (units: bigint, decimals = 8): string => {
 };
 
 const formatUsd = (micros: bigint): string => {
-  const whole = micros / USD_SCALE;
-  const fraction = (micros % USD_SCALE).toString().padStart(6, '0').replace(/0+$/, '');
-  return fraction ? whole.toString() + '.' + fraction : whole.toString();
+  const negative = micros < 0n;
+  const absolute = negative ? -micros : micros;
+  const whole = absolute / USD_SCALE;
+  const fraction = (absolute % USD_SCALE).toString().padStart(6, '0').replace(/0+$/, '');
+  return (negative ? '-' : '') + (fraction ? whole.toString() + '.' + fraction : whole.toString());
 };
 
 const isUniqueConstraintError = (error: unknown): boolean =>
@@ -163,13 +165,6 @@ export class PaperTradingService {
     const quantityUnits = parseQuantity(dto.quantity);
     const now = new Date();
     const utcDayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-    const dailyOrders = await this.prisma.paperOrder.count({
-      where: { userId, createdAt: { gte: utcDayStart } },
-    });
-    if (dailyOrders >= DAILY_ORDER_LIMIT) {
-      throw new TooManyRequestsException('Daily paper-trading order limit reached.');
-    }
-
     const quotePriceMicros = instrument.referencePriceMicros;
     const adjustmentBps = Math.floor(SPREAD_BPS / 2) + SLIPPAGE_BPS;
     const executionPriceMicros = dto.side === PaperOrderSide.BUY
@@ -193,6 +188,24 @@ export class PaperTradingService {
           update: {},
           create: { userId },
         });
+        await tx.paperAccount.updateMany({
+          where: {
+            id: account.id,
+            OR: [{ dailyOrderDate: null }, { dailyOrderDate: { lt: utcDayStart } }],
+          },
+          data: { dailyOrderDate: utcDayStart, dailyOrderCount: 0 },
+        });
+        const orderSlot = await tx.paperAccount.updateMany({
+          where: {
+            id: account.id,
+            dailyOrderDate: utcDayStart,
+            dailyOrderCount: { lt: DAILY_ORDER_LIMIT },
+          },
+          data: { dailyOrderCount: { increment: 1 } },
+        });
+        if (orderSlot.count !== 1) {
+          throw new TooManyRequestsException('Daily paper-trading order limit reached.');
+        }
 
         let realizedPnlMicros = 0n;
         if (dto.side === PaperOrderSide.BUY) {
@@ -210,10 +223,17 @@ export class PaperTradingService {
             const oldCost = currentPosition.averageEntryPriceMicros * currentPosition.quantityUnits / QUANTITY_SCALE;
             const addedCost = executionPriceMicros * quantityUnits / QUANTITY_SCALE;
             const newAverage = (oldCost + addedCost) * QUANTITY_SCALE / newQuantity;
-            await tx.paperPosition.update({
-              where: { id: currentPosition.id },
+            const positionUpdated = await tx.paperPosition.updateMany({
+              where: {
+                id: currentPosition.id,
+                quantityUnits: currentPosition.quantityUnits,
+                averageEntryPriceMicros: currentPosition.averageEntryPriceMicros,
+              },
               data: { quantityUnits: newQuantity, averageEntryPriceMicros: newAverage },
             });
+            if (positionUpdated.count !== 1) {
+              throw new ConflictException('A concurrent paper order changed this position. Retry with the same idempotency key.');
+            }
           } else {
             await tx.paperPosition.create({
               data: {
@@ -232,13 +252,21 @@ export class PaperTradingService {
             throw new BadRequestException('You cannot sell more than your simulated position.');
           }
           realizedPnlMicros = (executionPriceMicros - position.averageEntryPriceMicros) * quantityUnits / QUANTITY_SCALE - feeMicros;
-          await tx.paperPosition.update({
-            where: { id: position.id },
+          const positionUpdated = await tx.paperPosition.updateMany({
+            where: {
+              id: position.id,
+              quantityUnits: position.quantityUnits,
+              averageEntryPriceMicros: position.averageEntryPriceMicros,
+              quantityUnits: { gte: quantityUnits },
+            },
             data: {
               quantityUnits: { decrement: quantityUnits },
               realizedPnlMicros: { increment: realizedPnlMicros },
             },
           });
+          if (positionUpdated.count !== 1) {
+            throw new ConflictException('A concurrent paper order changed this position. Retry with the same idempotency key.');
+          }
           await tx.paperAccount.update({
             where: { id: account.id },
             data: { cashBalanceMicros: { increment: debitOrCredit } },

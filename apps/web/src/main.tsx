@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Award, Bell, BookOpen, ChevronDown,
@@ -36,6 +36,8 @@ const characters = [
 
 type PublicUser = { id: string; email: string; displayName: string; role: string; status: string }
 type AuthSession = { accessToken: string; tokenType: string; expiresIn: string; user: PublicUser }
+type RewardMission = { id: string; slug: string; title: string; description: string | null; cadence: string; trigger: string; targetCount: number; rewardAmount: string; periodKey: string; progress: number; completedAt: string | null; claimedAt: string | null; canClaim: boolean }
+type RewardsOverview = { economy: 'NON_REDEEMABLE_POINTS'; pointsBalance: string; missions: RewardMission[]; recentEntries: { id: string; type: string; amount: string; balanceAfter: string; description: string; createdAt: string }[] }
 
 function App() {
   const [session, setSession] = useState<AuthSession | null>(null)
@@ -45,11 +47,40 @@ function App() {
   const [authName, setAuthName] = useState('')
   const [authError, setAuthError] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
+  const [rewards, setRewards] = useState<RewardsOverview | null>(null)
+  const [rewardsLoading, setRewardsLoading] = useState(false)
+  const [rewardsError, setRewardsError] = useState('')
+  const [rewardActionBusy, setRewardActionBusy] = useState(false)
   const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1'
   const [tab, setTab] = useState<Tab>('Overview')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const choose = (next: Tab) => { setTab(next); setMobileOpen(false) }
+  const loadRewards = async () => {
+    if (!session) return
+    setRewardsLoading(true); setRewardsError('')
+    try {
+      const response = await fetch(apiBase + '/rewards/me', { headers: { Authorization: 'Bearer ' + session.accessToken } })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message || 'Unable to load rewards.')
+      setRewards(data as RewardsOverview)
+    } catch (error) { setRewardsError(error instanceof Error ? error.message : 'Unable to load rewards.') }
+    finally { setRewardsLoading(false) }
+  }
+  useEffect(() => { if (tab === 'Rewards' && session) void loadRewards() }, [tab, session])
+  const runRewardAction = async (action: 'check-in' | 'claim', missionId?: string) => {
+    if (!session) return
+    setRewardActionBusy(true); setRewardsError('')
+    try {
+      const endpoint = action === 'check-in' ? '/rewards/check-in' : '/rewards/missions/' + missionId + '/claim'
+      const response = await fetch(apiBase + endpoint, { method: 'POST', headers: { Authorization: 'Bearer ' + session.accessToken, 'Content-Type': 'application/json' } })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message || 'Reward action failed.')
+      setNotice(data.message || (data.alreadyClaimed ? 'This reward was already claimed.' : 'Reward action completed.'))
+      await loadRewards()
+    } catch (error) { setRewardsError(error instanceof Error ? error.message : 'Reward action failed.') }
+    finally { setRewardActionBusy(false) }
+  }
   const demoAction = (label: string) => setNotice(`${label} is a preview action. Connect approved services before enabling real transactions.`)
   const submitAuth = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setAuthBusy(true); setAuthError('')
@@ -129,7 +160,30 @@ function App() {
           </section>
 
           <section className="lower-grid"><div className="panel game-panel"><div className="panel-heading"><div><div className="panel-kicker">YOUR COLLECTION</div><h3>Featured characters</h3></div><button className="subtle-button" onClick={() => choose('Game Hub')}>View collection <ChevronRight size={14}/></button></div><div className="character-grid">{characters.map(c => <div className={`character-card ${c.type}`} key={c.name}><div className="character-art"><span>{c.art}</span><small>{c.level}</small></div><div className="character-info"><strong>{c.name}</strong><span>{c.role}</span><div className="stars">{'★'.repeat(c.stars)}<i>{'★'.repeat(5-c.stars)}</i></div></div></div>)}</div></div><div className="panel mission-panel"><div className="panel-heading"><div><div className="panel-kicker">DAILY OBJECTIVES</div><h3>Today's missions</h3></div><button className="icon-button" onClick={() => choose('Rewards')}><MoreHorizontal size={18}/></button></div><div className="mission-item"><div className="mission-icon"><BookOpen size={17}/></div><div className="mission-copy"><strong>Explore the archive</strong><span>Visit 3 pages · 2/3</span><div className="progress"><i style={{width:'66%'}}/></div></div><b>+25</b></div><div className="mission-item"><div className="mission-icon"><Gift size={17}/></div><div className="mission-copy"><strong>Claim daily welcome</strong><span>Daily check-in · Complete</span><div className="progress"><i style={{width:'100%'}}/></div></div><b>+10</b></div><div className="mission-item"><div className="mission-icon"><Swords size={17}/></div><div className="mission-copy"><strong>Win an arena match</strong><span>Battle once · 0/1</span><div className="progress"><i style={{width:'0%'}}/></div></div><b>+50</b></div><button className="outline-button full" onClick={() => choose('Rewards')}>Go to rewards hub <ChevronRight size={15}/></button></div></section>
-        </> : <section className="tab-placeholder panel"><div className="placeholder-icon">{tab === 'Wallet' ? <Wallet/> : tab === 'Mining' ? <Pickaxe/> : tab === 'Game Hub' ? <Swords/> : tab === 'Rewards' ? <Gift/> : <Gem/>}</div><div className="panel-kicker">APKAYA {tab.toUpperCase()}</div><h2>{tab} experience</h2><p>This area is part of the product prototype. Connect approved services and complete the required security, legal and operational reviews before enabling live features.</p><div className="placeholder-cards"><div><ShieldCheck/><strong>Secure by design</strong><span>Server-authoritative actions and audited changes.</span></div><div><Settings/><strong>Admin configurable</strong><span>Country, provider and feature availability.</span></div><div><Globe2/><strong>Built to expand</strong><span>Multi-region and multi-currency ready architecture.</span></div></div><button className="primary-button" onClick={() => choose('Overview')}>Back to overview <ChevronRight size={16}/></button></section>}
+        </> : tab === 'Rewards' ? <section className="rewards-page">
+          <div className="rewards-summary panel"><div><div className="panel-kicker">NON-REDEEMABLE REWARD ECONOMY</div><h2>{rewards ? Number(rewards.pointsBalance).toLocaleString() : '—'} <small>POINTS</small></h2><p>These are in-platform loyalty points, not cash, crypto, or withdrawable value.</p></div><div className="rewards-summary-icon"><Gift size={30}/></div></div>
+          {rewardsError && <div className="auth-error" role="alert">{rewardsError}</div>}
+          {rewardsLoading && <div className="panel rewards-state">Loading your rewards securely…</div>}
+          {!rewardsLoading && !rewardsError && !rewards && <div className="panel rewards-state">Your rewards could not be loaded. Try again.</div>}
+          {!rewardsLoading && rewards && <div className="rewards-layout">
+            <div className="panel rewards-missions"><div className="panel-heading"><div><div className="panel-kicker">EARN POINTS</div><h3>Available missions</h3></div><button className="subtle-button" onClick={() => void loadRewards()}>Refresh <Activity size={14}/></button></div>
+              {rewards.missions.length === 0 && <p className="rewards-empty">There are no active missions right now.</p>}
+              {rewards.missions.map(mission => <article className="reward-mission-card" key={mission.id}>
+                <div className="reward-mission-icon"><Award size={20}/></div><div className="reward-mission-copy"><strong>{mission.title}</strong><p>{mission.description || 'Complete this mission to earn points.'}</p><span>{mission.cadence === 'DAILY' ? 'Resets daily · UTC' : mission.cadence}</span></div>
+                <div className="reward-mission-action"><b>+{Number(mission.rewardAmount).toLocaleString()}</b>
+                  {mission.canClaim ? <button className="primary-button" disabled={rewardActionBusy} onClick={() => void runRewardAction('claim', mission.id)}>Claim</button>
+                    : mission.claimedAt ? <span className="claimed-label"><ShieldCheck size={13}/> Claimed</span>
+                    : mission.trigger === 'DAILY_CHECK_IN' ? <button className="outline-button" disabled={rewardActionBusy || Boolean(mission.completedAt)} onClick={() => void runRewardAction('check-in')}>{mission.completedAt ? 'Completed' : 'Check in'}</button>
+                    : <span className="claimed-label">Awaiting activity</span>}
+                </div>
+              </article>)}
+            </div>
+            <div className="panel rewards-history"><div className="panel-kicker">ACCOUNT ACTIVITY</div><h3>Reward history</h3>
+              {rewards.recentEntries.length === 0 && <p className="rewards-empty">Your claimed rewards will appear here.</p>}
+              {rewards.recentEntries.map(entry => <div className="reward-history-row" key={entry.id}><div><strong>{entry.description}</strong><span>{new Date(entry.createdAt).toLocaleString()}</span></div><b>+{Number(entry.amount).toLocaleString()}</b></div>)}
+            </div>
+          </div>}
+        </section> : <section className="tab-placeholder panel"><div className="placeholder-icon">{tab === 'Wallet' ? <Wallet/> : tab === 'Mining' ? <Pickaxe/> : tab === 'Game Hub' ? <Swords/> : tab === 'Rewards' ? <Gift/> : <Gem/>}</div><div className="panel-kicker">APKAYA {tab.toUpperCase()}</div><h2>{tab} experience</h2><p>This area is part of the product prototype. Connect approved services and complete the required security, legal and operational reviews before enabling live features.</p><div className="placeholder-cards"><div><ShieldCheck/><strong>Secure by design</strong><span>Server-authoritative actions and audited changes.</span></div><div><Settings/><strong>Admin configurable</strong><span>Country, provider and feature availability.</span></div><div><Globe2/><strong>Built to expand</strong><span>Multi-region and multi-currency ready architecture.</span></div></div><button className="primary-button" onClick={() => choose('Overview')}>Back to overview <ChevronRight size={16}/></button></section>}
         <footer className="footer"><span>© 2026 APKAYA. All rights reserved.</span><span>Preview environment · No real assets, mining or payouts connected.</span><span><ShieldCheck size={13}/> Built with security in mind</span></footer>
       </div>
     </main>

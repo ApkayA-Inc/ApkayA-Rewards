@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import './styles.css'
 
-type Tab = 'Overview' | 'Rewards' | 'Wallet' | 'Mining' | 'Game Hub' | 'Marketplace' | 'Paper Trading' | 'Admin'
+type Tab = 'Overview' | 'Rewards' | 'Wallet' | 'Mining' | 'Game Hub' | 'Marketplace' | 'Paper Trading' | 'Settings' | 'Admin'
 
 const nav: { label: Tab; icon: React.ElementType }[] = [
   { label: 'Overview', icon: LayoutDashboard },
@@ -19,6 +19,7 @@ const nav: { label: Tab; icon: React.ElementType }[] = [
   { label: 'Game Hub', icon: Swords },
   { label: 'Marketplace', icon: Gem },
   { label: 'Paper Trading', icon: Activity },
+  { label: 'Settings', icon: Settings },
   { label: 'Admin', icon: ShieldCheck },
 ]
 
@@ -46,6 +47,7 @@ type PaperPosition = { symbol: string; name: string; quantity: string; averageEn
 type PaperOrder = { id: string; symbol: string; side: string; quantity: string; quotePriceUsd: string; executionPriceUsd: string; notionalUsd: string; feeUsd: string; realizedPnlUsd: string; spreadBps: number; slippageBps: number; quoteSource: string; quoteAsOf: string; createdAt: string }
 type PaperPortfolio = { accountType: string; isRealMoney: false; cashBalanceUsd: string; positionsValueUsd: string; equityUsd: string; positions: PaperPosition[]; recentOrders: PaperOrder[] }
 type PaperMarket = { marketData: string; isSynthetic: true; asOf: string; instruments: PaperInstrument[] }
+type UserProfile = { id: string; email: string; displayName: string; role: string; status: string; emailVerifiedAt: string | null; createdAt: string }
 
 function App() {
   const [session, setSession] = useState<AuthSession | null>(null)
@@ -81,6 +83,12 @@ function App() {
   const [paperPendingKey, setPaperPendingKey] = useState('')
   const [paperError, setPaperError] = useState('')
   const [paperNotice, setPaperNotice] = useState('')
+  const [profile, setProfile] = useState<UserProfile | null>(null)
+  const [profileName, setProfileName] = useState('')
+  const [profileLoading, setProfileLoading] = useState(false)
+  const [profileBusy, setProfileBusy] = useState(false)
+  const [profileError, setProfileError] = useState('')
+  const [profileNotice, setProfileNotice] = useState('')
   const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1'
   const [tab, setTab] = useState<Tab>('Overview')
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -219,6 +227,44 @@ function App() {
       await loadPaperTrading()
     } catch (error) { if (activeSessionToken.current === requestToken) setPaperError(error instanceof Error ? error.message : 'Paper order failed.') }
     finally { if (activeSessionToken.current === requestToken) setPaperBusy(false) }
+  }
+  const loadProfile = async () => {
+    if (!session) return
+    const requestToken = session.accessToken
+    setProfileLoading(true); setProfileError('')
+    try {
+      const response = await fetch(apiBase + '/users/me', { headers: { Authorization: 'Bearer ' + requestToken } })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) throw new Error(data.message || 'Unable to load account profile.')
+      setProfile(data as UserProfile); setProfileName(data.displayName)
+    } catch (error) {
+      if (activeSessionToken.current === requestToken) setProfileError(error instanceof Error ? error.message : 'Unable to load account profile.')
+    } finally {
+      if (activeSessionToken.current === requestToken) setProfileLoading(false)
+    }
+  }
+  useEffect(() => {
+    setProfile(null); setProfileName(''); setProfileError(''); setProfileNotice('')
+  }, [session?.accessToken])
+  useEffect(() => { if (tab === 'Settings' && session) void loadProfile() }, [tab, session?.accessToken])
+  const saveProfile = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); if (!session) return
+    const requestToken = session.accessToken
+    setProfileBusy(true); setProfileError(''); setProfileNotice('')
+    try {
+      const response = await fetch(apiBase + '/users/me', { method: 'PATCH', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ displayName: profileName }) })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) throw new Error(data.message || 'Unable to save profile.')
+      setProfile(data as UserProfile)
+      setSession(current => current ? { ...current, user: { ...current.user, displayName: data.displayName } } : current)
+      setProfileName(data.displayName); setProfileNotice('Profile updated successfully.')
+    } catch (error) {
+      if (activeSessionToken.current === requestToken) setProfileError(error instanceof Error ? error.message : 'Unable to save profile.')
+    } finally {
+      if (activeSessionToken.current === requestToken) setProfileBusy(false)
+    }
   }
   const demoAction = (label: string) => setNotice(`${label} is a preview action. Connect approved services before enabling real transactions.`)
   const submitAuth = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -361,6 +407,25 @@ function App() {
               {paperPortfolio.recentOrders.length === 0 && <p className="rewards-empty">Your paper orders will appear here.</p>}
               {paperPortfolio.recentOrders.map(order => <div className="paper-order-row" key={order.id}><div><strong className={order.side === 'BUY' ? 'positive-value' : 'negative-value'}>{order.side} {order.symbol}</strong><span>{order.quantity} · {new Date(order.createdAt).toLocaleString()}</span></div><div><b>$</b>{order.notionalUsd}<span>Exec $ {order.executionPriceUsd} · fee $ {order.feeUsd} · spread {order.spreadBps}bps · slippage {order.slippageBps}bps</span></div></div>)}
             </div>
+          </div>}
+        </section> : tab === 'Settings' ? <section className="settings-page">
+          <div className="rewards-summary panel"><div><div className="panel-kicker">ACCOUNT SETTINGS</div><h2>Your profile</h2><p>Manage the basic profile information attached to your ApkayA Rewards account.</p></div><div className="rewards-summary-icon"><Settings size={30}/></div></div>
+          {profileError && <div className="auth-error" role="alert">{profileError}</div>}
+          {profileNotice && <div className="notice"><ShieldCheck size={16}/><span>{profileNotice}</span><button onClick={() => setProfileNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
+          {profileLoading && <div className="panel rewards-state">Loading account profile…</div>}
+          {profile && <div className="panel profile-settings-panel">
+            <form className="profile-form" onSubmit={saveProfile}>
+              <label>Display name<input value={profileName} onChange={e => setProfileName(e.target.value)} minLength={2} maxLength={60} required /></label>
+              <button className="primary-button" type="submit" disabled={profileBusy || profileName.trim() === profile.displayName}>{profileBusy ? 'Saving…' : 'Save profile'} <ChevronRight size={15}/></button>
+            </form>
+            <div className="profile-details">
+              <div><span>Sign-in email</span><strong>{profile.email}</strong></div>
+              <div><span>Account role</span><strong>{profile.role}</strong></div>
+              <div><span>Account status</span><strong>{profile.status}</strong></div>
+              <div><span>Email verification</span><strong>{profile.emailVerifiedAt ? 'Verified' : 'Not verified'}</strong></div>
+              <div><span>Account created</span><strong>{new Date(profile.createdAt).toLocaleDateString()}</strong></div>
+            </div>
+            <p className="settings-note">Email changes, password recovery, email verification and multi-factor authentication are not enabled in this development milestone. Account role and status cannot be changed from this screen.</p>
           </div>}
         </section> : tab === 'Admin' ? <section className="admin-page">
           <div className="rewards-summary panel"><div><div className="panel-kicker">ADMIN CONTROL PLANE</div><h2>Mission management</h2><p>Changes are role-protected and written to the immutable audit log.</p></div><div className="rewards-summary-icon"><ShieldCheck size={30}/></div></div>

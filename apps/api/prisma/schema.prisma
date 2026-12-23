@@ -131,7 +131,7 @@ model RewardLedgerEntry {
   createdAt      DateTime         @default(now())
   user           User             @relation(fields: [userId], references: [id], onDelete: Restrict)
   account        RewardAccount    @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  mission        Mission?         @relation(fields: [missionId], references: [id], onDelete: SetNull)
+  mission        Mission?         @relation(fields: [missionId], references: [id], onDelete: Restrict)
 
   @@index([userId, createdAt])
   @@index([accountId, createdAt])

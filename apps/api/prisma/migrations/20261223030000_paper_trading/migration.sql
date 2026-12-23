@@ -44,6 +44,7 @@ CREATE TABLE "PaperPosition" (
   "instrumentId" TEXT NOT NULL,
   "quantityUnits" BIGINT NOT NULL DEFAULT 0,
   "averageEntryPriceMicros" BIGINT NOT NULL DEFAULT 0,
+  "costBasisMicros" BIGINT NOT NULL DEFAULT 0,
   "realizedPnlMicros" BIGINT NOT NULL DEFAULT 0,
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -53,6 +54,7 @@ CREATE UNIQUE INDEX "PaperPosition_accountId_instrumentId_key" ON "PaperPosition
 CREATE INDEX "PaperPosition_accountId_quantityUnits_idx" ON "PaperPosition"("accountId", "quantityUnits");
 ALTER TABLE "PaperPosition" ADD CONSTRAINT "PaperPosition_quantity_nonnegative_check" CHECK ("quantityUnits" >= 0);
 ALTER TABLE "PaperPosition" ADD CONSTRAINT "PaperPosition_average_entry_nonnegative_check" CHECK ("averageEntryPriceMicros" >= 0);
+ALTER TABLE "PaperPosition" ADD CONSTRAINT "PaperPosition_cost_basis_nonnegative_check" CHECK ("costBasisMicros" >= 0);
 ALTER TABLE "PaperPosition" ADD CONSTRAINT "PaperPosition_accountId_fkey"
   FOREIGN KEY ("accountId") REFERENCES "PaperAccount"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "PaperPosition" ADD CONSTRAINT "PaperPosition_instrumentId_fkey"

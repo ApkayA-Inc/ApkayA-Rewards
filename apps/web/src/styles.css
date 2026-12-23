@@ -55,3 +55,28 @@
 .rewards-state{padding:20px}
 @media(max-width:850px){.rewards-layout{grid-template-columns:1fr}}
 @media(max-width:540px){.rewards-summary{padding:20px}.rewards-summary h2{font-size:26px}.reward-mission-card{align-items:flex-start;flex-wrap:wrap}.reward-mission-copy{width:calc(100% - 58px)}.reward-mission-action{width:100%;display:flex;align-items:center;justify-content:space-between;padding-left:56px}}
+
+
+/* Role-gated mission administration */
+.admin-page{display:grid;gap:18px}
+.admin-create,.admin-mission-list,.admin-audit{padding:22px}
+.admin-create h3,.admin-audit h3{margin:8px 0 6px}
+.admin-note{font-size:10px;line-height:1.6;color:#91a0ba;margin:0 0 18px}
+.admin-mission-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.admin-mission-form label{display:grid;gap:6px;font-size:10px;font-weight:600;color:#bdc8df}
+.admin-mission-form input{width:100%;height:39px;padding:0 11px;border:1px solid rgba(166,184,225,.18);border-radius:8px;background:#0a1122;color:#f1f4ff;font:11px 'DM Sans',sans-serif;outline:none}
+.admin-mission-form input:focus{border-color:rgba(110,216,232,.75)}
+.admin-mission-form .admin-reason{grid-column:1/-1}
+.admin-mission-form>.primary-button{justify-self:start;min-height:38px}
+.admin-mission-row{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:15px 0;border-top:1px solid var(--line)}
+.admin-mission-row>div:first-child{min-width:0;display:grid;gap:4px}
+.admin-mission-row strong{font-size:12px;color:#e8edf9}
+.admin-mission-row span,.admin-mission-row small{font-size:9px;color:#8290aa}
+.admin-mission-controls{display:flex;align-items:center;gap:9px;flex:none}
+.admin-mission-controls .outline-button{min-height:30px;padding:0 10px;font-size:10px}
+.admin-mission-controls .text-button{font-size:10px}
+.admin-status{padding:5px 8px;border-radius:6px;background:rgba(130,144,170,.1);color:#aab5ca!important;font-size:8px!important;font-weight:700;letter-spacing:.5px}
+.admin-status.active{background:rgba(90,190,130,.12);color:#8bd4a8!important}
+.admin-status.paused{background:rgba(222,183,103,.12);color:#e4c77f!important}
+.admin-status.ended{background:rgba(190,100,100,.12);color:#e6a0a0!important}
+@media(max-width:640px){.admin-mission-form{grid-template-columns:1fr}.admin-mission-row{align-items:flex-start;flex-direction:column}.admin-mission-controls{width:100%;flex-wrap:wrap}.admin-mission-form .admin-reason{grid-column:auto}}

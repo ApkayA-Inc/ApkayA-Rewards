@@ -36,6 +36,7 @@
 ## Known limitations and next work
 
 - Only the daily check-in trigger is active. Other trigger types are reserved and must not be enabled without trusted event ingestion.
+- Role-protected admin mission list/create/update endpoints and cursor-paginated audit reads; mission changes require a reason and produce before/after audit snapshots.
 - Mission administration, campaign budget controls, approval/versioning and rollback are not implemented.
 - Fraud review, device/account abuse detection, point expiry, reversal workflows and operator adjustments remain future work.
 - Redeemable rewards are a separate future subsystem; points cannot be converted or withdrawn.

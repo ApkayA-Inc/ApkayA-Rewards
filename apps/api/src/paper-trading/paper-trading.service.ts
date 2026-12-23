@@ -255,9 +255,8 @@ export class PaperTradingService {
           const positionUpdated = await tx.paperPosition.updateMany({
             where: {
               id: position.id,
-              quantityUnits: position.quantityUnits,
+              quantityUnits: { equals: position.quantityUnits, gte: quantityUnits },
               averageEntryPriceMicros: position.averageEntryPriceMicros,
-              quantityUnits: { gte: quantityUnits },
             },
             data: {
               quantityUnits: { decrement: quantityUnits },

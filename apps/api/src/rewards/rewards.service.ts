@@ -33,10 +33,19 @@ export class RewardsService {
 
     const missions = await this.prisma.mission.findMany({
       where: {
-        status: 'ACTIVE',
-        AND: [
-          { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
-          { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+        OR: [
+          {
+            status: 'ACTIVE',
+            AND: [
+              { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+              { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+            ],
+          },
+          {
+            progress: {
+              some: { userId, completedAt: { not: null }, claimedAt: null },
+            },
+          },
         ],
       },
       orderBy: [{ createdAt: 'asc' }],
@@ -46,21 +55,22 @@ export class RewardsService {
       missionId: mission.id,
       periodKey: currentPeriodKey(mission.cadence, now),
     }));
-    const progressRows = periodKeys.length
+    const progressRows = missions.length
       ? await this.prisma.missionProgress.findMany({
           where: {
             userId,
-            OR: periodKeys.map((period) => ({
-              missionId: period.missionId,
-              periodKey: period.periodKey,
-            })),
+            missionId: { in: missions.map((mission) => mission.id) },
+            OR: [
+              ...periodKeys.map((period) => ({
+                missionId: period.missionId,
+                periodKey: period.periodKey,
+              })),
+              { completedAt: { not: null }, claimedAt: null },
+            ],
           },
+          orderBy: { createdAt: 'desc' },
         })
       : [];
-    const progressByKey = new Map(
-      progressRows.map((row) => [row.missionId + ':' + row.periodKey, row]),
-    );
-
     const recentEntries = await this.prisma.rewardLedgerEntry.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
@@ -80,7 +90,13 @@ export class RewardsService {
       pointsBalance: account.pointsBalance.toString(),
       missions: missions.map((mission) => {
         const periodKey = currentPeriodKey(mission.cadence, now);
-        const progress = progressByKey.get(mission.id + ':' + periodKey);
+        const pendingProgress = progressRows.find(
+          (row) => row.missionId === mission.id && row.completedAt && !row.claimedAt,
+        );
+        const currentProgress = progressRows.find(
+          (row) => row.missionId === mission.id && row.periodKey === periodKey,
+        );
+        const progress = pendingProgress ?? currentProgress;
         return {
           id: mission.id,
           slug: mission.slug,
@@ -90,7 +106,7 @@ export class RewardsService {
           trigger: mission.trigger,
           targetCount: mission.targetCount,
           rewardAmount: (progress?.rewardAmountSnapshot ?? mission.rewardAmount).toString(),
-          periodKey,
+          periodKey: progress?.periodKey ?? periodKey,
           progress: progress?.progress ?? 0,
           completedAt: progress?.completedAt ?? null,
           claimedAt: progress?.claimedAt ?? null,
@@ -162,31 +178,40 @@ export class RewardsService {
 
   async claimMission(userId: string, missionId: string) {
     const now = new Date();
-    const mission = await this.prisma.mission.findFirst({
-      where: {
-        id: missionId,
-        status: 'ACTIVE',
-        AND: [
-          { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
-          { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
-        ],
-      },
-    });
-    if (!mission) throw new NotFoundException('Mission is unavailable.');
-    if (mission.rewardAmount <= 0n) {
-      throw new BadRequestException('This mission has an invalid reward configuration.');
-    }
+    const mission = await this.prisma.mission.findUnique({ where: { id: missionId } });
+    if (!mission) throw new NotFoundException('Mission not found.');
 
-    const periodKey = currentPeriodKey(mission.cadence, now);
-    const progress = await this.prisma.missionProgress.findUnique({
-      where: {
-        userId_missionId_periodKey: { userId, missionId, periodKey },
-      },
+    const progress = await this.prisma.missionProgress.findFirst({
+      where: { userId, missionId, completedAt: { not: null }, claimedAt: null },
+      orderBy: { createdAt: 'asc' },
     });
-    if (!progress || !progress.completedAt) {
+    if (!progress) {
+      const latestClaimed = await this.prisma.missionProgress.findFirst({
+        where: { userId, missionId, claimedAt: { not: null } },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (latestClaimed) {
+        const previous = await this.prisma.rewardLedgerEntry.findUnique({
+          where: { idempotencyKey: 'mission-claim:' + latestClaimed.id },
+          select: { amount: true, balanceAfter: true, createdAt: true },
+        });
+        if (previous) {
+          return {
+            success: true,
+            economy: 'NON_REDEEMABLE_POINTS',
+            missionId,
+            alreadyClaimed: true,
+            amount: previous.amount.toString(),
+            pointsBalance: previous.balanceAfter.toString(),
+            claimedAt: previous.createdAt,
+          };
+        }
+      }
       throw new BadRequestException('Complete this mission before claiming its reward.');
     }
-
+    if (progress.rewardAmountSnapshot <= 0n) {
+      throw new BadRequestException('This mission has an invalid reward configuration.');
+    }
     const idempotencyKey = 'mission-claim:' + progress.id;
     const result = await this.prisma.$transaction(async (tx) => {
       const claimLock = await tx.missionProgress.updateMany({

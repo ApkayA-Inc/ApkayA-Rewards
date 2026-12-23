@@ -104,6 +104,58 @@ function App() {
     } catch (error) { setRewardsError(error instanceof Error ? error.message : 'Reward action failed.') }
     finally { setRewardActionBusy(false) }
   }
+  const loadAdmin = async () => {
+    if (!session || !['ADMIN', 'SUPER_ADMIN'].includes(session.user.role)) return
+    const requestToken = session.accessToken
+    setAdminLoading(true); setAdminError('')
+    try {
+      const headers = { Authorization: 'Bearer ' + requestToken }
+      const [missionsResponse, auditResponse] = await Promise.all([
+        fetch(apiBase + '/admin/missions', { headers }),
+        fetch(apiBase + '/admin/audit?limit=20', { headers }),
+      ])
+      const [missionsData, auditData] = await Promise.all([missionsResponse.json(), auditResponse.json()])
+      if (activeSessionToken.current !== requestToken) return
+      if (!missionsResponse.ok) throw new Error(missionsData.message || 'Unable to load mission configuration.')
+      if (!auditResponse.ok) throw new Error(auditData.message || 'Unable to load admin audit history.')
+      setAdminMissions(missionsData as AdminMission[]); setAdminAudit(auditData.items as AdminAuditEntry[])
+    } catch (error) {
+      if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to load admin data.')
+    } finally {
+      if (activeSessionToken.current === requestToken) setAdminLoading(false)
+    }
+  }
+  useEffect(() => {
+    if (tab === 'Admin' && session) void loadAdmin()
+    else if (!session) { setAdminMissions([]); setAdminAudit([]); setAdminError('') }
+  }, [tab, session?.accessToken])
+  const createAdminMission = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); if (!session) return
+    const requestToken = session.accessToken
+    setAdminBusy(true); setAdminError('')
+    try {
+      const response = await fetch(apiBase + '/admin/missions', { method: 'POST', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: adminSlug, title: adminTitle, description: adminDescription, cadence: 'DAILY', trigger: 'DAILY_CHECK_IN', targetCount: 1, rewardAmount: adminReward, reason: adminReason }) })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) throw new Error(data.message || 'Unable to create mission.')
+      setAdminSlug(''); setAdminTitle(''); setAdminDescription(''); setAdminReason('')
+      await loadAdmin(); setNotice('Mission created and audit record saved.')
+    } catch (error) { if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to create mission.') }
+    finally { if (activeSessionToken.current === requestToken) setAdminBusy(false) }
+  }
+  const changeMissionStatus = async (mission: AdminMission, status: 'ACTIVE' | 'PAUSED' | 'ENDED') => {
+    if (!session || !adminReason.trim()) { setAdminError('Enter an operator reason before changing mission status.'); return }
+    const requestToken = session.accessToken
+    setAdminBusy(true); setAdminError('')
+    try {
+      const response = await fetch(apiBase + '/admin/missions/' + mission.id, { method: 'PATCH', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ status, reason: adminReason }) })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) throw new Error(data.message || 'Unable to update mission.')
+      setAdminReason(''); await loadAdmin(); setNotice('Mission status updated and audited.')
+    } catch (error) { if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to update mission.') }
+    finally { if (activeSessionToken.current === requestToken) setAdminBusy(false) }
+  }
   const demoAction = (label: string) => setNotice(`${label} is a preview action. Connect approved services before enabling real transactions.`)
   const submitAuth = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setAuthBusy(true); setAuthError('')

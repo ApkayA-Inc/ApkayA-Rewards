@@ -1,0 +1,333 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  TooManyRequestsException,
+} from '@nestjs/common';
+import { PaperOrderSide, Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { PlacePaperOrderDto } from './dto/place-order.dto';
+
+const QUANTITY_SCALE = 100_000_000n;
+const USD_SCALE = 1_000_000n;
+const MAX_ORDER_NOTIONAL_MICROS = 1_000n * USD_SCALE;
+const DAILY_ORDER_LIMIT = 20;
+const FEE_BPS = 10;
+const SPREAD_BPS = 10;
+const SLIPPAGE_BPS = 5;
+const QUOTE_SOURCE = 'SYNTHETIC_DEMO';
+
+const parseQuantity = (value: string): bigint => {
+  const [whole, fraction = ''] = value.split('.');
+  const units = BigInt(whole) * QUANTITY_SCALE + BigInt((fraction + '00000000').slice(0, 8));
+  if (units <= 0n) throw new BadRequestException('Order quantity must be greater than zero.');
+  return units;
+};
+
+const formatUnits = (units: bigint, decimals = 8): string => {
+  const scale = 10n ** BigInt(decimals);
+  const whole = units / scale;
+  const fraction = (units % scale).toString().padStart(decimals, '0').replace(/0+$/, '');
+  return fraction ? whole.toString() + '.' + fraction : whole.toString();
+};
+
+const formatUsd = (micros: bigint): string => {
+  const whole = micros / USD_SCALE;
+  const fraction = (micros % USD_SCALE).toString().padStart(6, '0').replace(/0+$/, '');
+  return fraction ? whole.toString() + '.' + fraction : whole.toString();
+};
+
+const isUniqueConstraintError = (error: unknown): boolean =>
+  error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+
+@Injectable()
+export class PaperTradingService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async getMarket() {
+    const instruments = await this.prisma.paperInstrument.findMany({
+      where: { isActive: true },
+      orderBy: { symbol: 'asc' },
+    });
+    const asOf = new Date();
+    return {
+      mode: 'PAPER_TRADING',
+      marketData: 'SYNTHETIC_DEMO',
+      isSynthetic: true,
+      asOf,
+      instruments: instruments.map((instrument) => ({
+        id: instrument.id,
+        symbol: instrument.symbol,
+        name: instrument.name,
+        baseAsset: instrument.baseAsset,
+        quoteAsset: instrument.quoteAsset,
+        quantityDecimals: instrument.quantityDecimals,
+        priceMicros: instrument.referencePriceMicros.toString(),
+        priceUsd: formatUsd(instrument.referencePriceMicros),
+        quoteSource: QUOTE_SOURCE,
+        quoteAsOf: asOf,
+      })),
+    };
+  }
+
+  async getPortfolio(userId: string) {
+    const account = await this.prisma.paperAccount.upsert({
+      where: { userId },
+      update: {},
+      create: { userId },
+    });
+    const [positions, orders] = await Promise.all([
+      this.prisma.paperPosition.findMany({
+        where: { accountId: account.id, quantityUnits: { gt: 0n } },
+        include: { instrument: true },
+        orderBy: { updatedAt: 'desc' },
+      }),
+      this.prisma.paperOrder.findMany({
+        where: { userId },
+        include: { instrument: true },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      }),
+    ]);
+
+    const mappedPositions = positions.map((position) => {
+      const marketValue = position.instrument.referencePriceMicros * position.quantityUnits / QUANTITY_SCALE;
+      const costBasis = position.averageEntryPriceMicros * position.quantityUnits / QUANTITY_SCALE;
+      const unrealizedPnl = marketValue - costBasis;
+      return {
+        instrumentId: position.instrumentId,
+        symbol: position.instrument.symbol,
+        name: position.instrument.name,
+        quantity: formatUnits(position.quantityUnits, position.instrument.quantityDecimals),
+        quantityUnits: position.quantityUnits.toString(),
+        averageEntryPriceUsd: formatUsd(position.averageEntryPriceMicros),
+        marketPriceUsd: formatUsd(position.instrument.referencePriceMicros),
+        marketValueMicros: marketValue.toString(),
+        marketValueUsd: formatUsd(marketValue),
+        unrealizedPnlMicros: unrealizedPnl.toString(),
+        unrealizedPnlUsd: formatUsd(unrealizedPnl),
+      };
+    });
+
+    const positionsValue = positions.reduce(
+      (sum, position) => sum + position.instrument.referencePriceMicros * position.quantityUnits / QUANTITY_SCALE,
+      0n,
+    );
+
+    return {
+      accountType: 'SIMULATED_USD',
+      isRealMoney: false,
+      startingCashUsd: '10000',
+      cashBalanceMicros: account.cashBalanceMicros.toString(),
+      cashBalanceUsd: formatUsd(account.cashBalanceMicros),
+      positionsValueMicros: positionsValue.toString(),
+      positionsValueUsd: formatUsd(positionsValue),
+      equityMicros: (account.cashBalanceMicros + positionsValue).toString(),
+      equityUsd: formatUsd(account.cashBalanceMicros + positionsValue),
+      positions: mappedPositions,
+      recentOrders: orders.map((order) => ({
+        id: order.id,
+        symbol: order.instrument.symbol,
+        side: order.side,
+        quantity: formatUnits(order.quantityUnits, order.instrument.quantityDecimals),
+        quotePriceUsd: formatUsd(order.quotePriceMicros),
+        executionPriceUsd: formatUsd(order.executionPriceMicros),
+        notionalUsd: formatUsd(order.notionalMicros),
+        feeUsd: formatUsd(order.feeMicros),
+        realizedPnlUsd: formatUsd(order.realizedPnlMicros),
+        quoteSource: order.quoteSource,
+        quoteAsOf: order.quoteAsOf,
+        createdAt: order.createdAt,
+      })),
+    };
+  }
+
+  async placeOrder(userId: string, dto: PlacePaperOrderDto) {
+    const existing = await this.prisma.paperOrder.findUnique({
+      where: { idempotencyKey: dto.idempotencyKey },
+      include: { instrument: true },
+    });
+    if (existing) {
+      if (existing.userId !== userId) {
+        throw new ConflictException('This idempotency key belongs to another account.');
+      }
+      return this.orderResponse(existing, true);
+    }
+
+    const instrument = await this.prisma.paperInstrument.findFirst({
+      where: { id: dto.instrumentId, isActive: true },
+    });
+    if (!instrument) throw new NotFoundException('Paper-trading instrument is unavailable.');
+
+    const quantityUnits = parseQuantity(dto.quantity);
+    const now = new Date();
+    const utcDayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const dailyOrders = await this.prisma.paperOrder.count({
+      where: { userId, createdAt: { gte: utcDayStart } },
+    });
+    if (dailyOrders >= DAILY_ORDER_LIMIT) {
+      throw new TooManyRequestsException('Daily paper-trading order limit reached.');
+    }
+
+    const quotePriceMicros = instrument.referencePriceMicros;
+    const adjustmentBps = Math.floor(SPREAD_BPS / 2) + SLIPPAGE_BPS;
+    const executionPriceMicros = dto.side === PaperOrderSide.BUY
+      ? quotePriceMicros * BigInt(10_000 + adjustmentBps) / 10_000n
+      : quotePriceMicros * BigInt(10_000 - adjustmentBps) / 10_000n;
+    const notionalMicros = executionPriceMicros * quantityUnits / QUANTITY_SCALE;
+    if (notionalMicros <= 0n || notionalMicros > MAX_ORDER_NOTIONAL_MICROS) {
+      throw new BadRequestException('Order notional must be greater than zero and no more than 1,000 simulated USD.');
+    }
+    const calculatedFee = notionalMicros * BigInt(FEE_BPS) / 10_000n;
+    const feeMicros = calculatedFee > 0n ? calculatedFee : 1n;
+    const debitOrCredit = dto.side === PaperOrderSide.BUY
+      ? notionalMicros + feeMicros
+      : notionalMicros - feeMicros;
+    if (debitOrCredit <= 0n) throw new BadRequestException('Order size is too small after simulated fees.');
+
+    try {
+      const result = await this.prisma.$transaction(async (tx) => {
+        const account = await tx.paperAccount.upsert({
+          where: { userId },
+          update: {},
+          create: { userId },
+        });
+
+        let realizedPnlMicros = 0n;
+        if (dto.side === PaperOrderSide.BUY) {
+          const debited = await tx.paperAccount.updateMany({
+            where: { id: account.id, cashBalanceMicros: { gte: debitOrCredit } },
+            data: { cashBalanceMicros: { decrement: debitOrCredit } },
+          });
+          if (debited.count !== 1) throw new BadRequestException('Insufficient simulated cash balance.');
+
+          const currentPosition = await tx.paperPosition.findUnique({
+            where: { accountId_instrumentId: { accountId: account.id, instrumentId: instrument.id } },
+          });
+          if (currentPosition) {
+            const newQuantity = currentPosition.quantityUnits + quantityUnits;
+            const oldCost = currentPosition.averageEntryPriceMicros * currentPosition.quantityUnits / QUANTITY_SCALE;
+            const addedCost = executionPriceMicros * quantityUnits / QUANTITY_SCALE;
+            const newAverage = (oldCost + addedCost) * QUANTITY_SCALE / newQuantity;
+            await tx.paperPosition.update({
+              where: { id: currentPosition.id },
+              data: { quantityUnits: newQuantity, averageEntryPriceMicros: newAverage },
+            });
+          } else {
+            await tx.paperPosition.create({
+              data: {
+                accountId: account.id,
+                instrumentId: instrument.id,
+                quantityUnits,
+                averageEntryPriceMicros: executionPriceMicros,
+              },
+            });
+          }
+        } else {
+          const position = await tx.paperPosition.findUnique({
+            where: { accountId_instrumentId: { accountId: account.id, instrumentId: instrument.id } },
+          });
+          if (!position || position.quantityUnits < quantityUnits) {
+            throw new BadRequestException('You cannot sell more than your simulated position.');
+          }
+          realizedPnlMicros = (executionPriceMicros - position.averageEntryPriceMicros) * quantityUnits / QUANTITY_SCALE - feeMicros;
+          await tx.paperPosition.update({
+            where: { id: position.id },
+            data: {
+              quantityUnits: { decrement: quantityUnits },
+              realizedPnlMicros: { increment: realizedPnlMicros },
+            },
+          });
+          await tx.paperAccount.update({
+            where: { id: account.id },
+            data: { cashBalanceMicros: { increment: debitOrCredit } },
+          });
+        }
+
+        const updatedAccount = await tx.paperAccount.findUniqueOrThrow({
+          where: { id: account.id },
+          select: { id: true, cashBalanceMicros: true },
+        });
+        const order = await tx.paperOrder.create({
+          data: {
+            accountId: account.id,
+            userId,
+            instrumentId: instrument.id,
+            side: dto.side,
+            quantityUnits,
+            quotePriceMicros,
+            executionPriceMicros,
+            notionalMicros,
+            feeMicros,
+            spreadBps: SPREAD_BPS,
+            slippageBps: SLIPPAGE_BPS,
+            quoteSource: QUOTE_SOURCE,
+            quoteAsOf: now,
+            realizedPnlMicros,
+            idempotencyKey: dto.idempotencyKey,
+          },
+        });
+        await tx.paperCashLedgerEntry.create({
+          data: {
+            accountId: account.id,
+            userId,
+            orderId: order.id,
+            type: dto.side === PaperOrderSide.BUY ? 'BUY_EXECUTION' : 'SELL_EXECUTION',
+            amountMicros: dto.side === PaperOrderSide.BUY ? -debitOrCredit : debitOrCredit,
+            balanceAfterMicros: updatedAccount.cashBalanceMicros,
+            idempotencyKey: 'paper-cash:' + dto.idempotencyKey,
+            description: dto.side + ' ' + dto.quantity + ' ' + instrument.baseAsset,
+          },
+        });
+
+        return { order, cashBalanceMicros: updatedAccount.cashBalanceMicros };
+      });
+
+      return {
+        success: true,
+        isRealMoney: false,
+        alreadyProcessed: false,
+        order: this.orderResponse({ ...result.order, instrument }, false).order,
+        cashBalanceMicros: result.cashBalanceMicros.toString(),
+        cashBalanceUsd: formatUsd(result.cashBalanceMicros),
+      };
+    } catch (error) {
+      if (isUniqueConstraintError(error)) {
+        const duplicate = await this.prisma.paperOrder.findUnique({
+          where: { idempotencyKey: dto.idempotencyKey },
+          include: { instrument: true },
+        });
+        if (duplicate && duplicate.userId === userId) return this.orderResponse(duplicate, true);
+      }
+      throw error;
+    }
+  }
+
+  private orderResponse(order: {
+    id: string; userId: string; side: PaperOrderSide; quantityUnits: bigint;
+    quotePriceMicros: bigint; executionPriceMicros: bigint; notionalMicros: bigint;
+    feeMicros: bigint; realizedPnlMicros: bigint; quoteSource: string; quoteAsOf: Date;
+    createdAt: Date; instrument: { symbol: string; quantityDecimals: number };
+  }, alreadyProcessed: boolean) {
+    return {
+      success: true,
+      isRealMoney: false,
+      alreadyProcessed,
+      order: {
+        id: order.id,
+        symbol: order.instrument.symbol,
+        side: order.side,
+        quantity: formatUnits(order.quantityUnits, order.instrument.quantityDecimals),
+        quotePriceUsd: formatUsd(order.quotePriceMicros),
+        executionPriceUsd: formatUsd(order.executionPriceMicros),
+        notionalUsd: formatUsd(order.notionalMicros),
+        feeUsd: formatUsd(order.feeMicros),
+        realizedPnlUsd: formatUsd(order.realizedPnlMicros),
+        quoteSource: order.quoteSource,
+        quoteAsOf: order.quoteAsOf,
+        createdAt: order.createdAt,
+      },
+    };
+  }
+}

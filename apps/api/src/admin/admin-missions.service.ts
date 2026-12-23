@@ -31,6 +31,9 @@ export class AdminMissionsService {
     const startsAt = dto.startsAt ? new Date(dto.startsAt) : null;
     const endsAt = dto.endsAt ? new Date(dto.endsAt) : null;
     this.assertDateWindow(startsAt, endsAt);
+    if (dto.trigger !== 'DAILY_CHECK_IN' || dto.cadence !== 'DAILY' || dto.targetCount !== 1) {
+      throw new BadRequestException('Only one-step daily check-in missions are enabled until additional trusted event verifiers are implemented.');
+    }
 
     const data = {
       slug: dto.slug,
@@ -80,6 +83,13 @@ export class AdminMissionsService {
         if (existingProgress > 0) {
           throw new BadRequestException('Cadence, trigger and target cannot change after a mission has recorded user progress.');
         }
+      }
+
+      const nextTrigger = dto.trigger ?? before.trigger;
+      const nextCadence = dto.cadence ?? before.cadence;
+      const nextTargetCount = dto.targetCount ?? before.targetCount;
+      if (nextTrigger !== 'DAILY_CHECK_IN' || nextCadence !== 'DAILY' || nextTargetCount !== 1) {
+        throw new BadRequestException('Only one-step daily check-in missions are enabled until additional trusted event verifiers are implemented.');
       }
 
       const startsAt = dto.startsAt ? new Date(dto.startsAt) : before.startsAt;

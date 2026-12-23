@@ -47,6 +47,30 @@ const isUniqueConstraintError = (error: unknown): boolean =>
 export class PaperTradingService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private async ensureAccount(userId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const account = await tx.paperAccount.upsert({
+        where: { userId },
+        update: {},
+        create: { userId },
+      });
+      await tx.paperCashLedgerEntry.upsert({
+        where: { idempotencyKey: 'paper-initial:' + userId },
+        update: {},
+        create: {
+          accountId: account.id,
+          userId,
+          type: 'INITIAL_ALLOCATION',
+          amountMicros: account.cashBalanceMicros,
+          balanceAfterMicros: account.cashBalanceMicros,
+          idempotencyKey: 'paper-initial:' + userId,
+          description: 'Initial synthetic demo cash allocation',
+        },
+      });
+      return account;
+    });
+  }
+
   async getMarket() {
     const instruments = await this.prisma.paperInstrument.findMany({
       where: { isActive: true },
@@ -74,11 +98,7 @@ export class PaperTradingService {
   }
 
   async getPortfolio(userId: string) {
-    const account = await this.prisma.paperAccount.upsert({
-      where: { userId },
-      update: {},
-      create: { userId },
-    });
+    const account = await this.ensureAccount(userId);
     const [positions, orders] = await Promise.all([
       this.prisma.paperPosition.findMany({
         where: { accountId: account.id, quantityUnits: { gt: 0n } },
@@ -157,6 +177,8 @@ export class PaperTradingService {
       return this.orderResponse(existing, true);
     }
 
+    await this.ensureAccount(userId);
+
     const instrument = await this.prisma.paperInstrument.findFirst({
       where: { id: dto.instrumentId, isActive: true },
     });
@@ -183,11 +205,7 @@ export class PaperTradingService {
 
     try {
       const result = await this.prisma.$transaction(async (tx) => {
-        const account = await tx.paperAccount.upsert({
-          where: { userId },
-          update: {},
-          create: { userId },
-        });
+        const account = await tx.paperAccount.findUniqueOrThrow({ where: { userId } });
         await tx.paperAccount.updateMany({
           where: {
             id: account.id,

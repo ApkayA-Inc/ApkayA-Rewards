@@ -1,0 +1,85 @@
+CREATE TYPE "MissionStatus" AS ENUM ('ACTIVE', 'PAUSED', 'ENDED');
+CREATE TYPE "MissionCadence" AS ENUM ('ONCE', 'DAILY', 'WEEKLY');
+CREATE TYPE "MissionTrigger" AS ENUM ('DAILY_CHECK_IN', 'PROFILE_COMPLETION', 'VERIFIED_AD_VIEW', 'VERIFIED_REFERRAL', 'PAPER_TRADE');
+CREATE TYPE "RewardLedgerType" AS ENUM ('MISSION_CLAIM', 'ADMIN_ADJUSTMENT', 'REVERSAL');
+
+CREATE TABLE "RewardAccount" (
+  "id" TEXT NOT NULL,
+  "userId" TEXT NOT NULL,
+  "pointsBalance" BIGINT NOT NULL DEFAULT 0,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "RewardAccount_pkey" PRIMARY KEY ("id")
+);
+CREATE UNIQUE INDEX "RewardAccount_userId_key" ON "RewardAccount"("userId");
+CREATE INDEX "RewardAccount_updatedAt_idx" ON "RewardAccount"("updatedAt");
+ALTER TABLE "RewardAccount" ADD CONSTRAINT "RewardAccount_userId_fkey"
+  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+CREATE TABLE "Mission" (
+  "id" TEXT NOT NULL,
+  "slug" TEXT NOT NULL,
+  "title" TEXT NOT NULL,
+  "description" TEXT,
+  "status" "MissionStatus" NOT NULL DEFAULT 'ACTIVE',
+  "cadence" "MissionCadence" NOT NULL DEFAULT 'ONCE',
+  "trigger" "MissionTrigger" NOT NULL,
+  "targetCount" INTEGER NOT NULL DEFAULT 1,
+  "rewardAmount" BIGINT NOT NULL,
+  "startsAt" TIMESTAMP(3),
+  "endsAt" TIMESTAMP(3),
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "Mission_pkey" PRIMARY KEY ("id")
+);
+CREATE UNIQUE INDEX "Mission_slug_key" ON "Mission"("slug");
+CREATE INDEX "Mission_status_startsAt_endsAt_idx" ON "Mission"("status", "startsAt", "endsAt");
+CREATE INDEX "Mission_trigger_status_idx" ON "Mission"("trigger", "status");
+
+CREATE TABLE "MissionProgress" (
+  "id" TEXT NOT NULL,
+  "userId" TEXT NOT NULL,
+  "missionId" TEXT NOT NULL,
+  "periodKey" TEXT NOT NULL,
+  "progress" INTEGER NOT NULL DEFAULT 0,
+  "completedAt" TIMESTAMP(3),
+  "claimedAt" TIMESTAMP(3),
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "MissionProgress_pkey" PRIMARY KEY ("id")
+);
+CREATE UNIQUE INDEX "MissionProgress_userId_missionId_periodKey_key" ON "MissionProgress"("userId", "missionId", "periodKey");
+CREATE INDEX "MissionProgress_userId_claimedAt_idx" ON "MissionProgress"("userId", "claimedAt");
+CREATE INDEX "MissionProgress_missionId_completedAt_idx" ON "MissionProgress"("missionId", "completedAt");
+ALTER TABLE "MissionProgress" ADD CONSTRAINT "MissionProgress_userId_fkey"
+  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "MissionProgress" ADD CONSTRAINT "MissionProgress_missionId_fkey"
+  FOREIGN KEY ("missionId") REFERENCES "Mission"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+CREATE TABLE "RewardLedgerEntry" (
+  "id" TEXT NOT NULL,
+  "userId" TEXT NOT NULL,
+  "accountId" TEXT NOT NULL,
+  "missionId" TEXT,
+  "type" "RewardLedgerType" NOT NULL,
+  "amount" BIGINT NOT NULL,
+  "balanceAfter" BIGINT NOT NULL,
+  "idempotencyKey" TEXT NOT NULL,
+  "description" TEXT NOT NULL,
+  "metadata" JSONB,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "RewardLedgerEntry_pkey" PRIMARY KEY ("id")
+);
+CREATE UNIQUE INDEX "RewardLedgerEntry_idempotencyKey_key" ON "RewardLedgerEntry"("idempotencyKey");
+CREATE INDEX "RewardLedgerEntry_userId_createdAt_idx" ON "RewardLedgerEntry"("userId", "createdAt");
+CREATE INDEX "RewardLedgerEntry_accountId_createdAt_idx" ON "RewardLedgerEntry"("accountId", "createdAt");
+CREATE INDEX "RewardLedgerEntry_missionId_idx" ON "RewardLedgerEntry"("missionId");
+ALTER TABLE "RewardLedgerEntry" ADD CONSTRAINT "RewardLedgerEntry_userId_fkey"
+  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "RewardLedgerEntry" ADD CONSTRAINT "RewardLedgerEntry_accountId_fkey"
+  FOREIGN KEY ("accountId") REFERENCES "RewardAccount"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "RewardLedgerEntry" ADD CONSTRAINT "RewardLedgerEntry_missionId_fkey"
+  FOREIGN KEY ("missionId") REFERENCES "Mission"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+INSERT INTO "Mission" ("id", "slug", "title", "description", "status", "cadence", "trigger", "targetCount", "rewardAmount", "createdAt", "updatedAt")
+VALUES ('mission_daily_check_in', 'daily-check-in', 'Daily check-in', 'Check in once per UTC day to earn non-redeemable reward points.', 'ACTIVE', 'DAILY', 'DAILY_CHECK_IN', 1, 10, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);

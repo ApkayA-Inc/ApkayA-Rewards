@@ -89,7 +89,7 @@ export class RewardsService {
           cadence: mission.cadence,
           trigger: mission.trigger,
           targetCount: mission.targetCount,
-          rewardAmount: mission.rewardAmount.toString(),
+          rewardAmount: (progress?.rewardAmountSnapshot ?? mission.rewardAmount).toString(),
           periodKey,
           progress: progress?.progress ?? 0,
           completedAt: progress?.completedAt ?? null,
@@ -129,6 +129,7 @@ export class RewardsService {
           missionId: mission.id,
           periodKey,
           progress: 1,
+          rewardAmountSnapshot: mission.rewardAmount,
           completedAt: now,
         },
       });
@@ -210,7 +211,7 @@ export class RewardsService {
       const account = await tx.rewardAccount.upsert({
         where: { userId },
         update: { pointsBalance: { increment: mission.rewardAmount } },
-        create: { userId, pointsBalance: mission.rewardAmount },
+        create: { userId, pointsBalance: progress.rewardAmountSnapshot },
         select: { id: true, pointsBalance: true },
       });
 
@@ -220,7 +221,7 @@ export class RewardsService {
           accountId: account.id,
           missionId: mission.id,
           type: RewardLedgerType.MISSION_CLAIM,
-          amount: mission.rewardAmount,
+          amount: progress.rewardAmountSnapshot,
           balanceAfter: account.pointsBalance,
           idempotencyKey,
           description: 'Mission reward: ' + mission.title,

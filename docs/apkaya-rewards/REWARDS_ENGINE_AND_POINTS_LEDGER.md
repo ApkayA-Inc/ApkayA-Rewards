@@ -51,6 +51,7 @@ The starter daily check-in awards 10 points. The check-in action only creates co
 ## Admin controls
 
 - Admin mission list/create/update endpoints are protected by database-backed `ADMIN` or `SUPER_ADMIN` roles.
+- The web Admin tab is visible only to those roles and currently supports daily check-in mission creation, activation/pause/end, and recent audit-history viewing.
 - Mission creation and updates require an operator reason and write before/after snapshots to an append-only admin audit table.
 - Admin audit records are queryable through a role-protected cursor-paginated endpoint.
 - No default administrator or public role-elevation endpoint exists. First-admin provisioning must be an explicit, trusted out-of-band operation.

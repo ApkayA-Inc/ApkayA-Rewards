@@ -22,8 +22,8 @@ export class CreateMissionDto {
   @IsOptional() @IsString() @MaxLength(500)
   description?: string;
 
-  @IsEnum(MissionStatus)
-  status!: MissionStatus;
+  @IsOptional() @IsEnum(MissionStatus)
+  status?: MissionStatus;
 
   @IsEnum(MissionCadence)
   cadence!: MissionCadence;

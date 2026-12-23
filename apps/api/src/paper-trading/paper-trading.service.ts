@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PlacePaperOrderDto } from './dto/place-order.dto';
 
 const QUANTITY_SCALE = 100_000_000n;
+const POSTGRES_BIGINT_MAX = 9223372036854775807n;
 const USD_SCALE = 1_000_000n;
 const MAX_ORDER_NOTIONAL_MICROS = 1_000n * USD_SCALE;
 const DAILY_ORDER_LIMIT = 20;
@@ -22,6 +23,7 @@ const parseQuantity = (value: string): bigint => {
   const [whole, fraction = ''] = value.split('.');
   const units = BigInt(whole) * QUANTITY_SCALE + BigInt((fraction + '00000000').slice(0, 8));
   if (units <= 0n) throw new BadRequestException('Order quantity must be greater than zero.');
+  if (units > POSTGRES_BIGINT_MAX) throw new BadRequestException('Order quantity exceeds the supported range.');
   return units;
 };
 

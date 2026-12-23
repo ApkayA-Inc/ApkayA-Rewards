@@ -70,7 +70,8 @@ export class AdminMissionsService {
   }
 
   async update(actorUserId: string, missionId: string, dto: UpdateMissionDto) {
-    return this.prisma.$transaction(async (tx) => {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
       const before = await tx.mission.findUnique({ where: { id: missionId } });
       if (!before) throw new NotFoundException('Mission not found.');
 
@@ -109,7 +110,13 @@ export class AdminMissionsService {
         },
       });
       return snapshot(updated);
-    });
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('This change conflicts with an existing active mission configuration.');
+      }
+      throw error;
+    }
   }
 
   async listAuditLogs(limit = 50, cursor?: string) {

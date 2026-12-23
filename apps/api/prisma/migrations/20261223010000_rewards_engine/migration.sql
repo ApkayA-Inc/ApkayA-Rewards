@@ -81,5 +81,10 @@ ALTER TABLE "RewardLedgerEntry" ADD CONSTRAINT "RewardLedgerEntry_accountId_fkey
 ALTER TABLE "RewardLedgerEntry" ADD CONSTRAINT "RewardLedgerEntry_missionId_fkey"
   FOREIGN KEY ("missionId") REFERENCES "Mission"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
+ALTER TABLE "RewardAccount" ADD CONSTRAINT "RewardAccount_pointsBalance_nonnegative_check" CHECK ("pointsBalance" >= 0);
+ALTER TABLE "Mission" ADD CONSTRAINT "Mission_targetCount_positive_check" CHECK ("targetCount" > 0);
+ALTER TABLE "Mission" ADD CONSTRAINT "Mission_rewardAmount_positive_check" CHECK ("rewardAmount" > 0);
+ALTER TABLE "MissionProgress" ADD CONSTRAINT "MissionProgress_progress_nonnegative_check" CHECK ("progress" >= 0);
+
 INSERT INTO "Mission" ("id", "slug", "title", "description", "status", "cadence", "trigger", "targetCount", "rewardAmount", "createdAt", "updatedAt")
 VALUES ('mission_daily_check_in', 'daily-check-in', 'Daily check-in', 'Check in once per UTC day to earn non-redeemable reward points.', 'ACTIVE', 'DAILY', 'DAILY_CHECK_IN', 1, 10, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);

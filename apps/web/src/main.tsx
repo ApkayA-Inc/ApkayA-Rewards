@@ -120,6 +120,102 @@ function App() {
     } catch (error) { setRewardsError(error instanceof Error ? error.message : 'Reward action failed.') }
     finally { setRewardActionBusy(false) }
   }
+  const loadAdmin = async () => {
+    if (!session || !['ADMIN', 'SUPER_ADMIN'].includes(session.user.role)) return
+    const requestToken = session.accessToken
+    setAdminLoading(true); setAdminError('')
+    try {
+      const headers = { Authorization: 'Bearer ' + requestToken }
+      const [missionsResponse, auditResponse] = await Promise.all([
+        fetch(apiBase + '/admin/missions', { headers }),
+        fetch(apiBase + '/admin/audit?limit=20', { headers }),
+      ])
+      const [missionsData, auditData] = await Promise.all([missionsResponse.json(), auditResponse.json()])
+      if (activeSessionToken.current !== requestToken) return
+      if (!missionsResponse.ok) throw new Error(missionsData.message || 'Unable to load mission configuration.')
+      if (!auditResponse.ok) throw new Error(auditData.message || 'Unable to load admin audit history.')
+      setAdminMissions(missionsData as AdminMission[]); setAdminAudit(auditData.items as AdminAuditEntry[])
+    } catch (error) {
+      if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to load admin data.')
+    } finally {
+      if (activeSessionToken.current === requestToken) setAdminLoading(false)
+    }
+  }
+  useEffect(() => {
+    if (tab === 'Admin' && session) void loadAdmin()
+    else if (!session) { setAdminMissions([]); setAdminAudit([]); setAdminError('') }
+  }, [tab, session?.accessToken])
+  const createAdminMission = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); if (!session) return
+    const requestToken = session.accessToken
+    setAdminBusy(true); setAdminError('')
+    try {
+      const response = await fetch(apiBase + '/admin/missions', { method: 'POST', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: adminSlug, title: adminTitle, description: adminDescription, cadence: 'DAILY', trigger: 'DAILY_CHECK_IN', targetCount: 1, rewardAmount: adminReward, reason: adminReason }) })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) throw new Error(data.message || 'Unable to create mission.')
+      setAdminSlug(''); setAdminTitle(''); setAdminDescription(''); setAdminReason('')
+      await loadAdmin(); setNotice('Mission created and audit record saved.')
+    } catch (error) { if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to create mission.') }
+    finally { if (activeSessionToken.current === requestToken) setAdminBusy(false) }
+  }
+  const changeMissionStatus = async (mission: AdminMission, status: 'ACTIVE' | 'PAUSED' | 'ENDED') => {
+    if (!session || !adminReason.trim()) { setAdminError('Enter an operator reason before changing mission status.'); return }
+    const requestToken = session.accessToken
+    setAdminBusy(true); setAdminError('')
+    try {
+      const response = await fetch(apiBase + '/admin/missions/' + mission.id, { method: 'PATCH', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ status, reason: adminReason }) })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) throw new Error(data.message || 'Unable to update mission.')
+      setAdminReason(''); await loadAdmin(); setNotice('Mission status updated and audited.')
+    } catch (error) { if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to update mission.') }
+    finally { if (activeSessionToken.current === requestToken) setAdminBusy(false) }
+  }
+  const loadPaperTrading = async () => {
+    if (!session) return
+    const requestToken = session.accessToken
+    setPaperLoading(true); setPaperError('')
+    try {
+      const headers = { Authorization: 'Bearer ' + requestToken }
+      const [marketResponse, portfolioResponse] = await Promise.all([
+        fetch(apiBase + '/paper-trading/market', { headers }),
+        fetch(apiBase + '/paper-trading/me', { headers }),
+      ])
+      const [marketData, portfolioData] = await Promise.all([marketResponse.json(), portfolioResponse.json()])
+      if (activeSessionToken.current !== requestToken) return
+      if (!marketResponse.ok) throw new Error(marketData.message || 'Unable to load synthetic market data.')
+      if (!portfolioResponse.ok) throw new Error(portfolioData.message || 'Unable to load paper portfolio.')
+      setPaperMarket(marketData as PaperMarket); setPaperPortfolio(portfolioData as PaperPortfolio)
+      setPaperInstrumentId(current => current || marketData.instruments?.[0]?.id || '')
+    } catch (error) {
+      if (activeSessionToken.current === requestToken) setPaperError(error instanceof Error ? error.message : 'Unable to load paper trading.')
+    } finally {
+      if (activeSessionToken.current === requestToken) setPaperLoading(false)
+    }
+  }
+  useEffect(() => {
+    if (tab === 'Paper Trading' && session) void loadPaperTrading()
+    else if (!session) { setPaperPortfolio(null); setPaperMarket(null); setPaperPendingKey(''); setPaperError('') }
+  }, [tab, session?.accessToken])
+  const submitPaperOrder = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); if (!session) return
+    const requestToken = session.accessToken
+    const requestKey = paperPendingKey || crypto.randomUUID()
+    setPaperPendingKey(requestKey)
+    setPaperBusy(true); setPaperError(''); setPaperNotice('')
+    try {
+      const response = await fetch(apiBase + '/paper-trading/orders', { method: 'POST', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ idempotencyKey: requestKey, instrumentId: paperInstrumentId, side: paperSide, quantity: paperQuantity }) })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) { setPaperPendingKey(''); throw new Error(data.message || 'Paper order was rejected.') }
+      setPaperPendingKey('')
+      const order = data.order
+      setPaperNotice((data.alreadyProcessed ? 'Previously processed order: ' : 'Simulated order filled: ') + order.side + ' ' + order.quantity + ' ' + order.symbol + ' at $' + order.executionPriceUsd + '. Fee: $' + order.feeUsd + '.')
+      await loadPaperTrading()
+    } catch (error) { if (activeSessionToken.current === requestToken) setPaperError(error instanceof Error ? error.message : 'Paper order failed.') }
+    finally { if (activeSessionToken.current === requestToken) setPaperBusy(false) }
+  }
   const demoAction = (label: string) => setNotice(`${label} is a preview action. Connect approved services before enabling real transactions.`)
   const submitAuth = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setAuthBusy(true); setAuthError('')

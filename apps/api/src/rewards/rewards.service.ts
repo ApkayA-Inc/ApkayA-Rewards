@@ -235,7 +235,7 @@ export class RewardsService {
 
       const account = await tx.rewardAccount.upsert({
         where: { userId },
-        update: { pointsBalance: { increment: mission.rewardAmount } },
+        update: { pointsBalance: { increment: progress.rewardAmountSnapshot } },
         create: { userId, pointsBalance: progress.rewardAmountSnapshot },
         select: { id: true, pointsBalance: true },
       });
@@ -250,7 +250,7 @@ export class RewardsService {
           balanceAfter: account.pointsBalance,
           idempotencyKey,
           description: 'Mission reward: ' + mission.title,
-          metadata: { periodKey, missionSlug: mission.slug },
+          metadata: { periodKey: progress.periodKey, missionSlug: mission.slug },
         },
       });
 

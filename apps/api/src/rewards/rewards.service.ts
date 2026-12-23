@@ -111,6 +111,7 @@ export class RewardsService {
       where: {
         trigger: MissionTrigger.DAILY_CHECK_IN,
         cadence: MissionCadence.DAILY,
+        targetCount: 1,
         status: 'ACTIVE',
         AND: [
           { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
@@ -233,7 +234,7 @@ export class RewardsService {
         pointsBalance: entry.balanceAfter.toString(),
         claimedAt: entry.createdAt,
       };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    });
 
     return {
       success: true,

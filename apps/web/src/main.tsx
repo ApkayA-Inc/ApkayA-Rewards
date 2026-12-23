@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Award, Bell, BookOpen, ChevronDown,
@@ -49,6 +49,8 @@ function App() {
   const [authName, setAuthName] = useState('')
   const [authError, setAuthError] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
+  const activeSessionToken = useRef<string | null>(null)
+  activeSessionToken.current = session?.accessToken ?? null
   const [rewards, setRewards] = useState<RewardsOverview | null>(null)
   const [rewardsLoading, setRewardsLoading] = useState(false)
   const [rewardsError, setRewardsError] = useState('')
@@ -70,56 +72,25 @@ function App() {
   const choose = (next: Tab) => { setTab(next); setMobileOpen(false) }
   const loadRewards = async () => {
     if (!session) return
+    const requestToken = session.accessToken
     setRewardsLoading(true); setRewardsError('')
     try {
-      const response = await fetch(apiBase + '/rewards/me', { headers: { Authorization: 'Bearer ' + session.accessToken } })
+      const response = await fetch(apiBase + '/rewards/me', { headers: { Authorization: 'Bearer ' + requestToken } })
       const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
       if (!response.ok) throw new Error(data.message || 'Unable to load rewards.')
       setRewards(data as RewardsOverview)
-    } catch (error) { setRewardsError(error instanceof Error ? error.message : 'Unable to load rewards.') }
-    finally { setRewardsLoading(false) }
+    } catch (error) {
+      if (activeSessionToken.current === requestToken) setRewardsError(error instanceof Error ? error.message : 'Unable to load rewards.')
+    } finally {
+      if (activeSessionToken.current === requestToken) setRewardsLoading(false)
+    }
   }
-  useEffect(() => { if (session) void loadRewards() }, [tab, session])
-  const loadAdmin = async () => {
-    if (!session || !['ADMIN', 'SUPER_ADMIN'].includes(session.user.role)) return
-    setAdminLoading(true); setAdminError('')
-    try {
-      const headers = { Authorization: 'Bearer ' + session.accessToken }
-      const [missionsResponse, auditResponse] = await Promise.all([
-        fetch(apiBase + '/admin/missions', { headers }),
-        fetch(apiBase + '/admin/audit?limit=20', { headers }),
-      ])
-      const [missionsData, auditData] = await Promise.all([missionsResponse.json(), auditResponse.json()])
-      if (!missionsResponse.ok) throw new Error(missionsData.message || 'Unable to load mission configuration.')
-      if (!auditResponse.ok) throw new Error(auditData.message || 'Unable to load admin audit history.')
-      setAdminMissions(missionsData as AdminMission[]); setAdminAudit(auditData.items as AdminAuditEntry[])
-    } catch (error) { setAdminError(error instanceof Error ? error.message : 'Unable to load admin data.') }
-    finally { setAdminLoading(false) }
-  }
-  useEffect(() => { if (tab === 'Admin') void loadAdmin() }, [tab, session])
-  const createAdminMission = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); if (!session) return
-    setAdminBusy(true); setAdminError('')
-    try {
-      const response = await fetch(apiBase + '/admin/missions', { method: 'POST', headers: { Authorization: 'Bearer ' + session.accessToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: adminSlug, title: adminTitle, description: adminDescription, cadence: 'DAILY', trigger: 'DAILY_CHECK_IN', targetCount: 1, rewardAmount: adminReward, reason: adminReason }) })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.message || 'Unable to create mission.')
-      setAdminSlug(''); setAdminTitle(''); setAdminDescription(''); setAdminReason('')
-      await loadAdmin(); setNotice('Mission created and audit record saved.')
-    } catch (error) { setAdminError(error instanceof Error ? error.message : 'Unable to create mission.') }
-    finally { setAdminBusy(false) }
-  }
-  const changeMissionStatus = async (mission: AdminMission, status: 'ACTIVE' | 'PAUSED' | 'ENDED') => {
-    if (!session || !adminReason.trim()) { setAdminError('Enter an operator reason before changing mission status.'); return }
-    setAdminBusy(true); setAdminError('')
-    try {
-      const response = await fetch(apiBase + '/admin/missions/' + mission.id, { method: 'PATCH', headers: { Authorization: 'Bearer ' + session.accessToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ status, reason: adminReason }) })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.message || 'Unable to update mission.')
-      setAdminReason(''); await loadAdmin(); setNotice('Mission status updated and audited.')
-    } catch (error) { setAdminError(error instanceof Error ? error.message : 'Unable to update mission.') }
-    finally { setAdminBusy(false) }
-  }
+  useEffect(() => {
+    setRewards(null); setRewardsError('')
+    if (session) void loadRewards()
+    else setRewardsLoading(false)
+  }, [tab, session?.accessToken])
   const runRewardAction = async (action: 'check-in' | 'claim', missionId?: string) => {
     if (!session) return
     setRewardActionBusy(true); setRewardsError('')

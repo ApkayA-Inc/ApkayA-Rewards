@@ -1,7 +1,7 @@
 CREATE TYPE "PaperOrderSide" AS ENUM ('BUY', 'SELL');
 CREATE TYPE "PaperOrderType" AS ENUM ('MARKET');
 CREATE TYPE "PaperOrderStatus" AS ENUM ('FILLED');
-CREATE TYPE "PaperCashEntryType" AS ENUM ('BUY_EXECUTION', 'SELL_EXECUTION');
+CREATE TYPE "PaperCashEntryType" AS ENUM ('INITIAL_ALLOCATION', 'BUY_EXECUTION', 'SELL_EXECUTION');
 
 CREATE TABLE "PaperAccount" (
   "id" TEXT NOT NULL,
@@ -100,7 +100,7 @@ CREATE TABLE "PaperCashLedgerEntry" (
   "id" TEXT NOT NULL,
   "accountId" TEXT NOT NULL,
   "userId" TEXT NOT NULL,
-  "orderId" TEXT NOT NULL,
+  "orderId" TEXT,
   "type" "PaperCashEntryType" NOT NULL,
   "amountMicros" BIGINT NOT NULL,
   "balanceAfterMicros" BIGINT NOT NULL,

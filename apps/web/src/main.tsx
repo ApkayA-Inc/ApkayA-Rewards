@@ -40,6 +40,34 @@ function App() {
   const [notice, setNotice] = useState('')
   const choose = (next: Tab) => { setTab(next); setMobileOpen(false) }
   const demoAction = (label: string) => setNotice(`${label} is a preview action. Connect approved services before enabling real transactions.`)
+  const submitAuth = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); setAuthBusy(true); setAuthError('')
+    try {
+      const endpoint = authMode === 'register' ? 'register' : 'login'
+      const payload = authMode === 'register' ? { email: authEmail, password: authPassword, displayName: authName } : { email: authEmail, password: authPassword }
+      const response = await fetch(apiBase + '/auth/' + endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      const data = await response.json()
+      if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join(' ') : data.message || 'Unable to authenticate.')
+      setSession(data as AuthSession); setAuthPassword('')
+    } catch (error) { setAuthError(error instanceof Error ? error.message : 'Unable to reach the API. Check that the backend is running.') }
+    finally { setAuthBusy(false) }
+  }
+
+  if (!session) return <div className="auth-screen"><div className="auth-card">
+    <div className="auth-brand"><div className="brand-mark"><span>A</span><i /></div><div><div className="brand-name">APKAYA</div><div className="brand-tag">PLAY • EARN • ENHANCE • WIN</div></div></div>
+    <div className="auth-eyebrow">YOUR UNIVERSE, CONNECTED</div>
+    <h1>{authMode === 'login' ? 'Welcome back.' : 'Create your account.'}</h1>
+    <p className="auth-intro">{authMode === 'login' ? 'Sign in to continue to your ApkayA Rewards workspace.' : 'Start your ApkayA Rewards journey with a new account.'}</p>
+    <form className="auth-form" onSubmit={submitAuth}>
+      {authMode === 'register' && <label>Display name<input value={authName} onChange={e => setAuthName(e.target.value)} minLength={2} maxLength={60} required autoComplete="name" placeholder="Your display name" /></label>}
+      <label>Email address<input type="email" value={authEmail} onChange={e => setAuthEmail(e.target.value)} maxLength={254} required autoComplete="email" placeholder="you@example.com" /></label>
+      <label>Password<input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} minLength={authMode === 'register' ? 12 : 1} maxLength={128} required autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} placeholder={authMode === 'register' ? 'At least 12 characters' : 'Your password'} /></label>
+      {authError && <div className="auth-error" role="alert">{authError}</div>}
+      <button className="primary-button auth-submit" type="submit" disabled={authBusy}>{authBusy ? 'Please wait…' : authMode === 'login' ? 'Sign in' : 'Create account'} <ChevronRight size={16}/></button>
+    </form>
+    <div className="auth-switch">{authMode === 'login' ? 'New to ApkayA?' : 'Already have an account?'} <button onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthError('') }}>{authMode === 'login' ? 'Create an account' : 'Sign in'}</button></div>
+    <div className="auth-foot"><ShieldCheck size={14}/> Development authentication · No financial services are enabled</div>
+  </div></div>
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
@@ -58,13 +86,13 @@ function App() {
       <div className="sidebar-spacer"/>
       <div className="sidebar-promo"><div className="promo-orb"><Sparkles size={20}/></div><strong>Your next adventure awaits</strong><p>Complete missions and grow your collection.</p><button onClick={() => choose('Game Hub')}>Explore Game Hub <ChevronRight size={14}/></button></div>
       <button className="nav-item muted" onClick={() => demoAction('Settings')}><Settings size={18}/><span>Settings</span></button>
-      <div className="profile-mini"><div className="avatar">AM</div><div className="profile-copy"><strong>ApkayA Master</strong><span>Explorer · Level 24</span></div><MoreHorizontal size={18}/></div>
+      <div className="profile-mini"><div className="avatar">AM</div><div className="profile-copy"><strong>{session.user.displayName}</strong><span>{session.user.email}</span></div><button className="icon-button profile-logout" title="Sign out" aria-label="Sign out" onClick={() => { setSession(null); setTab("Overview") }}><LogOut size={16}/></button></div>
     </aside>
 
     <main className="main-area">
       <header className="topbar">
         <div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu size={20}/></button><div className="breadcrumb">Workspace <ChevronRight size={14}/> <strong>{tab}</strong></div></div>
-        <div className="topbar-actions"><div className="search-box"><Search size={16}/><span>Search anything...</span><kbd>⌘ K</kbd></div><button className="icon-button" aria-label="Help" onClick={() => demoAction('Help center')}><CircleHelp size={19}/></button><button className="icon-button notification" aria-label="Notifications" onClick={() => demoAction('Notifications')}><Bell size={19}/><i/></button><div className="top-avatar">AM</div></div>
+        <div className="topbar-actions"><div className="search-box"><Search size={16}/><span>Search anything...</span><kbd>⌘ K</kbd></div><button className="icon-button" aria-label="Help" onClick={() => demoAction('Help center')}><CircleHelp size={19}/></button><button className="icon-button notification" aria-label="Notifications" onClick={() => demoAction('Notifications')}><Bell size={19}/><i/></button><div className="top-avatar">{session.user.displayName.slice(0,2).toUpperCase()}</div></div>
       </header>
       <div className="content-wrap">
         <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot"/> YOUR UNIVERSE, CONNECTED</div><h1>{tab === 'Overview' ? 'Welcome back, Explorer' : tab}</h1><p>{tab === 'Overview' ? 'Your rewards, assets and adventures — all in one place.' : `Explore your ${tab.toLowerCase()} experience.`}</p></div><button className="date-chip" onClick={() => demoAction('Activity calendar')}><Activity size={15}/> Activity overview <ChevronDown size={14}/></button></div>

@@ -7,6 +7,8 @@ CREATE TABLE "PaperAccount" (
   "id" TEXT NOT NULL,
   "userId" TEXT NOT NULL,
   "cashBalanceMicros" BIGINT NOT NULL DEFAULT 10000000000,
+  "dailyOrderCount" INTEGER NOT NULL DEFAULT 0,
+  "dailyOrderDate" TIMESTAMP(3),
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "PaperAccount_pkey" PRIMARY KEY ("id")
@@ -14,6 +16,7 @@ CREATE TABLE "PaperAccount" (
 CREATE UNIQUE INDEX "PaperAccount_userId_key" ON "PaperAccount"("userId");
 CREATE INDEX "PaperAccount_updatedAt_idx" ON "PaperAccount"("updatedAt");
 ALTER TABLE "PaperAccount" ADD CONSTRAINT "PaperAccount_cash_nonnegative_check" CHECK ("cashBalanceMicros" >= 0);
+ALTER TABLE "PaperAccount" ADD CONSTRAINT "PaperAccount_daily_order_count_check" CHECK ("dailyOrderCount" BETWEEN 0 AND 20);
 ALTER TABLE "PaperAccount" ADD CONSTRAINT "PaperAccount_userId_fkey"
   FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
@@ -135,4 +138,8 @@ $$;
 
 CREATE TRIGGER "PaperCashLedgerEntry_immutable"
 BEFORE UPDATE OR DELETE ON "PaperCashLedgerEntry"
+FOR EACH ROW EXECUTE FUNCTION prevent_paper_ledger_mutation();
+
+CREATE TRIGGER "PaperOrder_immutable"
+BEFORE UPDATE OR DELETE ON "PaperOrder"
 FOR EACH ROW EXECUTE FUNCTION prevent_paper_ledger_mutation();

@@ -142,8 +142,10 @@ function App() {
     }
   }
   useEffect(() => {
+    setAdminMissions([]); setAdminAudit([]); setAdminError('')
+  }, [session?.accessToken])
+  useEffect(() => {
     if (tab === 'Admin' && session) void loadAdmin()
-    else if (!session) { setAdminMissions([]); setAdminAudit([]); setAdminError('') }
   }, [tab, session?.accessToken])
   const createAdminMission = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); if (!session) return
@@ -195,8 +197,10 @@ function App() {
     }
   }
   useEffect(() => {
+    setPaperPortfolio(null); setPaperMarket(null); setPaperPendingKey(''); setPaperError('')
+  }, [session?.accessToken])
+  useEffect(() => {
     if (tab === 'Paper Trading' && session) void loadPaperTrading()
-    else if (!session) { setPaperPortfolio(null); setPaperMarket(null); setPaperPendingKey(''); setPaperError('') }
   }, [tab, session?.accessToken])
   const submitPaperOrder = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); if (!session) return

@@ -54,4 +54,6 @@ These routes require a valid access token whose current database role is `ADMIN`
 - `PATCH /api/v1/admin/missions/:missionId` — update mission configuration or pause/end it. Requires a reason; before/after snapshots are written to the audit log.
 - `GET /api/v1/admin/audit?limit=50&cursor=<id>` — read the newest admin audit records with cursor pagination.
 
+The React Admin tab exposes the currently supported daily check-in mission workflow. The API rejects other trigger types until a trusted event verifier exists.
+
 There is intentionally no public role-elevation or default administrator account. A trusted repository/database operator must provision the first administrator out of band after verifying ownership. Never add a self-service role change endpoint. Mission deletion is not exposed; pause or end missions so historical records remain referentially intact.

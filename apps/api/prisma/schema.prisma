@@ -175,6 +175,7 @@ enum PaperOrderStatus {
 }
 
 enum PaperCashEntryType {
+  INITIAL_ALLOCATION
   BUY_EXECUTION
   SELL_EXECUTION
 }
@@ -262,7 +263,7 @@ model PaperCashLedgerEntry {
   id                String               @id @default(cuid())
   accountId         String
   userId            String
-  orderId           String               @unique
+  orderId           String?              @unique
   type              PaperCashEntryType
   amountMicros      BigInt
   balanceAfterMicros BigInt
@@ -271,7 +272,7 @@ model PaperCashLedgerEntry {
   createdAt         DateTime             @default(now())
   account           PaperAccount         @relation(fields: [accountId], references: [id], onDelete: Restrict)
   user              User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
-  order             PaperOrder           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  order             PaperOrder?          @relation(fields: [orderId], references: [id], onDelete: Restrict)
 
   @@index([userId, createdAt])
   @@index([accountId, createdAt])

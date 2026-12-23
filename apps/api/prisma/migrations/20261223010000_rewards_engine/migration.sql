@@ -35,6 +35,8 @@ CREATE TABLE "Mission" (
 CREATE UNIQUE INDEX "Mission_slug_key" ON "Mission"("slug");
 CREATE INDEX "Mission_status_startsAt_endsAt_idx" ON "Mission"("status", "startsAt", "endsAt");
 CREATE INDEX "Mission_trigger_status_idx" ON "Mission"("trigger", "status");
+CREATE UNIQUE INDEX "Mission_single_active_daily_check_in_key" ON "Mission"("trigger")
+  WHERE "trigger" = 'DAILY_CHECK_IN' AND "cadence" = 'DAILY' AND "status" = 'ACTIVE';
 
 CREATE TABLE "MissionProgress" (
   "id" TEXT NOT NULL,

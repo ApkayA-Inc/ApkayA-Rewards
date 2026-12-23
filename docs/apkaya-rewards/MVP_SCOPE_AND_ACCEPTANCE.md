@@ -40,6 +40,14 @@
 - Real cloud mining is a separate conditional product requiring provider evidence, contracts, economics, disclosures and legal review.
 - Never describe simulated output as mined cryptocurrency.
 
+### Paper trading (simulation only)
+- Internal paper-trading simulator with synthetic virtual balances; no deposits, withdrawals or customer funds.
+- Simulated orders and fills record the market-data source and timestamp, spread, fees, slippage, partial fills and rejected-order behavior.
+- Strategy/AI output is a proposal only; deterministic policy and risk checks govern simulated order acceptance.
+- Clearly label virtual assets and simulated P&L in every screen and export.
+- Stale market data, unsupported instruments or breached simulation limits must block new simulated orders.
+- No user-connected exchange accounts, live execution, investment advice or guaranteed-return claims in Release A.
+
 ### Game Hub foundation
 - User game profile and collection data model.
 - Sample/demo content clearly separated from real owned inventory.
@@ -106,6 +114,15 @@ These items may be developed later under separate gates. Out of scope does not m
 6. Operator can roll back to the prior version.
 
 **Accept when:** unauthorized roles cannot publish; an operator cannot approve their own high-risk change; secrets never appear in responses; rollback is traceable.
+
+### Journey F — Place a paper-trading order
+1. User opens the paper-trading workspace and sees a clearly labelled virtual portfolio.
+2. User selects an allowed instrument and enters a simulated order.
+3. Server validates account limits, instrument eligibility and market-data freshness.
+4. Simulator records the order decision and simulated fill assumptions.
+5. User sees the order lifecycle and simulated P&L, clearly separated from real assets.
+
+**Accept when:** no real exchange order can be submitted; every simulated fill records its source/timestamp and fee/spread/slippage assumptions; stale data or risk-limit breaches reject the order; simulated balances cannot be withdrawn, transferred or redeemed; strategy output cannot bypass deterministic controls.
 
 ### Journey E — Game collection preview
 1. User opens Game Hub.

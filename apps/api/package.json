@@ -1,0 +1,40 @@
+{
+  "name": "apkaya-rewards-api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "start": "node dist/main.js",
+    "start:dev": "nest start --watch",
+    "prisma:generate": "prisma generate",
+    "prisma:deploy": "prisma migrate deploy --schema prisma/schema.prisma",
+    "prisma:studio": "prisma studio",
+    "prebuild": "prisma generate"
+  },
+  "dependencies": {
+    "@nestjs/common": "11.1.9",
+    "@nestjs/config": "4.0.2",
+    "@nestjs/core": "11.1.9",
+    "@nestjs/jwt": "11.0.2",
+    "@nestjs/platform-express": "11.1.9",
+    "@nestjs/throttler": "6.4.0",
+    "@prisma/client": "6.19.0",
+    "bcryptjs": "3.0.2",
+    "class-transformer": "0.5.1",
+    "class-validator": "0.14.2",
+    "passport": "0.7.0",
+    "passport-jwt": "4.0.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "zod": "4.1.12"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "11.0.10",
+    "@nestjs/schematics": "11.0.7",
+    "@types/express": "5.0.3",
+    "@types/node": "22.19.1",
+    "@types/passport-jwt": "4.0.1",
+    "prisma": "6.19.0",
+    "typescript": "5.9.3"
+  }
+}

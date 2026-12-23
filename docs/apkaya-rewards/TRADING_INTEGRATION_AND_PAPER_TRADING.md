@@ -1,6 +1,6 @@
 # Trading Integration and Paper-Trading Plan
 
-**Status:** Future capability / feasibility only. Not part of the first non-financial MVP. This document does not authorize ApkayA to provide brokerage, investment management, portfolio management, exchange, custody or investment advice.
+**Status:** Release A includes a constrained, non-financial paper-trading simulator only. User-connected exchange accounts and live execution remain future capabilities requiring separate legal, provider, security and risk approval. This document does not authorize ApkayA to provide brokerage, investment management, portfolio management, exchange, custody or investment advice.
 
 ## Product boundary
 

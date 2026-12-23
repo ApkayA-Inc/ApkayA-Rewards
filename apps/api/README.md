@@ -86,3 +86,10 @@ The current simulator does not connect to an exchange, does not use live market 
 - `PATCH /api/v1/users/me` — updates the authenticated user's display name only.
 
 The endpoint derives the user ID from the verified access token. Users cannot change their email, role, account status or verification state through this API. Email changes, password recovery, email verification and MFA remain separate identity workflows and are not enabled yet.
+
+## User profile endpoints
+
+- `GET /api/v1/users/me` — returns the authenticated user's profile.
+- `PATCH /api/v1/users/me` — updates the authenticated user's display name only.
+
+The endpoint derives the user ID from the verified access token. Users cannot change their email, role, account status or verification state through this API. Email changes, password recovery, email verification and MFA remain separate identity workflows and are not enabled yet.

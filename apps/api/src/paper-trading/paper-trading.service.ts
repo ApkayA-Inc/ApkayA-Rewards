@@ -171,6 +171,8 @@ export class PaperTradingService {
         notionalUsd: formatUsd(order.notionalMicros),
         feeUsd: formatUsd(order.feeMicros),
         realizedPnlUsd: formatUsd(order.realizedPnlMicros),
+        spreadBps: order.spreadBps,
+        slippageBps: order.slippageBps,
         quoteSource: order.quoteSource,
         quoteAsOf: order.quoteAsOf,
         createdAt: order.createdAt,
@@ -375,7 +377,7 @@ export class PaperTradingService {
   private orderResponse(order: {
     id: string; userId: string; side: PaperOrderSide; quantityUnits: bigint;
     quotePriceMicros: bigint; executionPriceMicros: bigint; notionalMicros: bigint;
-    feeMicros: bigint; realizedPnlMicros: bigint; quoteSource: string; quoteAsOf: Date;
+    feeMicros: bigint; realizedPnlMicros: bigint; spreadBps: number; slippageBps: number; quoteSource: string; quoteAsOf: Date;
     createdAt: Date; instrument: { symbol: string; quantityDecimals: number };
   }, alreadyProcessed: boolean) {
     return {
@@ -392,6 +394,8 @@ export class PaperTradingService {
         notionalUsd: formatUsd(order.notionalMicros),
         feeUsd: formatUsd(order.feeMicros),
         realizedPnlUsd: formatUsd(order.realizedPnlMicros),
+        spreadBps: order.spreadBps,
+        slippageBps: order.slippageBps,
         quoteSource: order.quoteSource,
         quoteAsOf: order.quoteAsOf,
         createdAt: order.createdAt,

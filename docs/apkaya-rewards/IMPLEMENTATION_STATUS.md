@@ -64,3 +64,14 @@ No local installation, Prisma generation/migration application, TypeScript build
 ## Paper-trading boundaries
 
 No exchange API, live market data, real funds, deposits, withdrawals, transfers, partial fills, limit/stop orders, backtesting or AI execution is connected. All prices and performance are synthetic demonstration data.
+
+## Account profile foundation delivered on this branch
+
+- Adds authenticated `GET /api/v1/users/me` and `PATCH /api/v1/users/me` endpoints.
+- Allows the signed-in user to update only their display name.
+- Adds a Settings screen showing account email, role, status, verification state and account creation date.
+- Updates the dashboard profile label after a successful profile change.
+- Prevents email, role, account status and verification-state changes through this endpoint.
+- Clears profile data on account changes and ignores responses from stale sessions.
+
+Email verification, password recovery, email changes, MFA and session revocation remain outstanding identity work.

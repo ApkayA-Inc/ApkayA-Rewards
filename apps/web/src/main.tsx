@@ -76,6 +76,7 @@ function App() {
   const [paperQuantity, setPaperQuantity] = useState('0.001')
   const [paperLoading, setPaperLoading] = useState(false)
   const [paperBusy, setPaperBusy] = useState(false)
+  const [paperPendingKey, setPaperPendingKey] = useState('')
   const [paperError, setPaperError] = useState('')
   const [paperNotice, setPaperNotice] = useState('')
   const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1'
@@ -132,11 +133,14 @@ function App() {
   useEffect(() => { if (tab === 'Paper Trading' && session) void loadPaperTrading() }, [tab, session])
   const submitPaperOrder = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); if (!session) return
+    const requestKey = paperPendingKey || crypto.randomUUID()
+    setPaperPendingKey(requestKey)
     setPaperBusy(true); setPaperError(''); setPaperNotice('')
     try {
-      const response = await fetch(apiBase + '/paper-trading/orders', { method: 'POST', headers: { Authorization: 'Bearer ' + session.accessToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ idempotencyKey: crypto.randomUUID(), instrumentId: paperInstrumentId, side: paperSide, quantity: paperQuantity }) })
+      const response = await fetch(apiBase + '/paper-trading/orders', { method: 'POST', headers: { Authorization: 'Bearer ' + session.accessToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ idempotencyKey: requestKey, instrumentId: paperInstrumentId, side: paperSide, quantity: paperQuantity }) })
       const data = await response.json()
-      if (!response.ok) throw new Error(data.message || 'Paper order was rejected.')
+      if (!response.ok) { setPaperPendingKey(''); throw new Error(data.message || 'Paper order was rejected.') }
+      setPaperPendingKey('')
       const order = data.order
       setPaperNotice((data.alreadyProcessed ? 'Previously processed order: ' : 'Simulated order filled: ') + order.side + ' ' + order.quantity + ' ' + order.symbol + ' at $' + order.executionPriceUsd + '. Fee: $' + order.feeUsd + '.')
       await loadPaperTrading()
@@ -299,10 +303,10 @@ function App() {
           </div>}
           <div className="paper-layout">
             <div className="panel paper-order-panel"><div className="panel-kicker">PLACE A SIMULATED ORDER</div><h3>Market order</h3><form className="paper-order-form" onSubmit={submitPaperOrder}>
-              <label>Side<select value={paperSide} onChange={e => setPaperSide(e.target.value as 'BUY' | 'SELL')}><option value="BUY">Buy</option><option value="SELL">Sell</option></select></label>
-              <label>Instrument<select value={paperInstrumentId} onChange={e => setPaperInstrumentId(e.target.value)} required>{paperMarket?.instruments.map(instrument => <option value={instrument.id} key={instrument.id}>{instrument.symbol}</option>)}</select></label>
-              <label>Quantity<input value={paperQuantity} onChange={e => setPaperQuantity(e.target.value)} inputMode="decimal" pattern="(?:0|[1-9][0-9]*)(?:\.[0-9]{1,8})?" required /></label>
-              <button className="primary-button" type="submit" disabled={paperBusy || !paperInstrumentId}>{paperBusy ? 'Processing…' : 'Place paper order'} <ChevronRight size={15}/></button>
+              <label>Side<select value={paperSide} disabled={paperBusy || Boolean(paperPendingKey)} onChange={e => setPaperSide(e.target.value as 'BUY' | 'SELL')}><option value="BUY">Buy</option><option value="SELL">Sell</option></select></label>
+              <label>Instrument<select value={paperInstrumentId} disabled={paperBusy || Boolean(paperPendingKey)} onChange={e => setPaperInstrumentId(e.target.value)} required>{paperMarket?.instruments.map(instrument => <option value={instrument.id} key={instrument.id}>{instrument.symbol}</option>)}</select></label>
+              <label>Quantity<input value={paperQuantity} disabled={paperBusy || Boolean(paperPendingKey)} onChange={e => setPaperQuantity(e.target.value)} inputMode="decimal" pattern="(?:0|[1-9][0-9]*)(?:\.[0-9]{1,8})?" required /></label>
+              <button className="primary-button" type="submit" disabled={paperBusy || !paperInstrumentId}>{paperBusy ? 'Processing…' : paperPendingKey ? 'Retry same order' : 'Place paper order'} <ChevronRight size={15}/></button>
             </form>
             <p className="paper-order-limits">Market orders only · 10 bps fee · 10 bps spread · 5 bps slippage · $1,000 max order · 20 orders per UTC day · No leverage or short selling.</p>
             </div>

@@ -36,7 +36,7 @@ CREATE TABLE "PaperInstrument" (
 CREATE UNIQUE INDEX "PaperInstrument_symbol_key" ON "PaperInstrument"("symbol");
 CREATE INDEX "PaperInstrument_isActive_symbol_idx" ON "PaperInstrument"("isActive", "symbol");
 ALTER TABLE "PaperInstrument" ADD CONSTRAINT "PaperInstrument_price_positive_check" CHECK ("referencePriceMicros" > 0);
-ALTER TABLE "PaperInstrument" ADD CONSTRAINT "PaperInstrument_decimals_range_check" CHECK ("quantityDecimals" BETWEEN 0 AND 12);
+ALTER TABLE "PaperInstrument" ADD CONSTRAINT "PaperInstrument_decimals_range_check" CHECK ("quantityDecimals" = 8);
 
 CREATE TABLE "PaperPosition" (
   "id" TEXT NOT NULL,

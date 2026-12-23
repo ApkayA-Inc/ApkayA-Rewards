@@ -11,6 +11,7 @@ import {
   Min,
 } from 'class-validator';
 import { MissionCadence, MissionStatus, MissionTrigger } from '@prisma/client';
+import { IsPositivePostgresBigInt } from '../../common/validators/is-positive-postgres-bigint.validator';
 
 export class CreateMissionDto {
   @IsString() @Length(2, 80) @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
@@ -34,7 +35,7 @@ export class CreateMissionDto {
   @IsInt() @Min(1) @Max(100000)
   targetCount!: number;
 
-  @IsString() @Matches(/^[1-9][0-9]{0,29}$/)
+  @IsString() @IsPositivePostgresBigInt()
   rewardAmount!: string;
 
   @IsOptional() @IsDateString()

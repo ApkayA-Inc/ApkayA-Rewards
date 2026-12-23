@@ -74,12 +74,14 @@ CREATE UNIQUE INDEX "RewardLedgerEntry_idempotencyKey_key" ON "RewardLedgerEntry
 CREATE INDEX "RewardLedgerEntry_userId_createdAt_idx" ON "RewardLedgerEntry"("userId", "createdAt");
 CREATE INDEX "RewardLedgerEntry_accountId_createdAt_idx" ON "RewardLedgerEntry"("accountId", "createdAt");
 CREATE INDEX "RewardLedgerEntry_missionId_idx" ON "RewardLedgerEntry"("missionId");
+ALTER TABLE "RewardLedgerEntry" ADD CONSTRAINT "RewardLedgerEntry_amount_nonzero_check" CHECK ("amount" <> 0);
+ALTER TABLE "RewardLedgerEntry" ADD CONSTRAINT "RewardLedgerEntry_balanceAfter_nonnegative_check" CHECK ("balanceAfter" >= 0);
 ALTER TABLE "RewardLedgerEntry" ADD CONSTRAINT "RewardLedgerEntry_userId_fkey"
   FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE "RewardLedgerEntry" ADD CONSTRAINT "RewardLedgerEntry_accountId_fkey"
   FOREIGN KEY ("accountId") REFERENCES "RewardAccount"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE "RewardLedgerEntry" ADD CONSTRAINT "RewardLedgerEntry_missionId_fkey"
-  FOREIGN KEY ("missionId") REFERENCES "Mission"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  FOREIGN KEY ("missionId") REFERENCES "Mission"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "RewardAccount" ADD CONSTRAINT "RewardAccount_pointsBalance_nonnegative_check" CHECK ("pointsBalance" >= 0);
 ALTER TABLE "Mission" ADD CONSTRAINT "Mission_targetCount_positive_check" CHECK ("targetCount" > 0);
@@ -88,3 +90,16 @@ ALTER TABLE "MissionProgress" ADD CONSTRAINT "MissionProgress_progress_nonnegati
 
 INSERT INTO "Mission" ("id", "slug", "title", "description", "status", "cadence", "trigger", "targetCount", "rewardAmount", "createdAt", "updatedAt")
 VALUES ('mission_daily_check_in', 'daily-check-in', 'Daily check-in', 'Check in once per UTC day to earn non-redeemable reward points.', 'ACTIVE', 'DAILY', 'DAILY_CHECK_IN', 1, 10, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+
+CREATE FUNCTION prevent_reward_ledger_mutation() RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  RAISE EXCEPTION 'Reward ledger entries are immutable; append a compensating entry instead.';
+END;
+$$;
+
+CREATE TRIGGER "RewardLedgerEntry_immutable"
+BEFORE UPDATE OR DELETE ON "RewardLedgerEntry"
+FOR EACH ROW EXECUTE FUNCTION prevent_reward_ledger_mutation();

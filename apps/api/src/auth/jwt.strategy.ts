@@ -14,7 +14,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: { sub: string; email: string; role: string; iat?: number }) {
+  async validate(payload: { sub: string; email: string; role: string; tokenVersion: number }) {
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
       select: {
@@ -23,15 +23,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         role: true,
         status: true,
         emailVerifiedAt: true,
-        passwordChangedAt: true,
+        tokenVersion: true,
       },
     });
     if (!user || user.status !== 'ACTIVE' || !user.emailVerifiedAt) {
       throw new UnauthorizedException();
     }
-    if (user.passwordChangedAt && payload.iat &&
-      payload.iat * 1000 < user.passwordChangedAt.getTime()) {
-      throw new UnauthorizedException('Your password changed. Sign in again.');
+    if (payload.tokenVersion !== user.tokenVersion) {
+      throw new UnauthorizedException('Your session is no longer valid. Sign in again.');
     }
     return { userId: user.id, email: user.email, role: user.role };
   }

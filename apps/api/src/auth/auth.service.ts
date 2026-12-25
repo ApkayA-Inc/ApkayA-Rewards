@@ -37,6 +37,12 @@ export class AuthService {
     private readonly email: EmailService,
   ) {}
 
+  private validatePasswordBytes(password: string): void {
+    if (Buffer.byteLength(password, 'utf8') > 72) {
+      throw new BadRequestException('Password must not exceed 72 UTF-8 bytes because bcrypt only processes the first 72 bytes.');
+    }
+  }
+
   private createRawToken() {
     const raw = randomBytes(32).toString('base64url');
     const tokenHash = createHash('sha256').update(raw).digest('hex');
@@ -90,6 +96,7 @@ export class AuthService {
   }
 
   async register(dto: RegisterDto) {
+    this.validatePasswordBytes(dto.password);
     const email = dto.email.trim().toLowerCase();
     const passwordHash = await hash(dto.password, this.config.get<number>('BCRYPT_ROUNDS', 12));
     let user: User;
@@ -205,6 +212,7 @@ export class AuthService {
   }
 
   async resetPassword(rawToken: string, newPassword: string) {
+    this.validatePasswordBytes(newPassword);
     const tokenHash = createHash('sha256').update(rawToken).digest('hex');
     const now = new Date();
     const token = await this.prisma.passwordResetToken.findUnique({ where: { tokenHash } });

@@ -121,3 +121,35 @@
 .profile-details strong{font-size:11px;color:#e8edf9;overflow-wrap:anywhere}
 .settings-note{max-width:650px;margin:0;color:#8290aa;font-size:9px;line-height:1.7}
 @media(max-width:560px){.profile-form{align-items:stretch;flex-direction:column}.profile-form .primary-button{align-self:flex-start}.profile-details{grid-template-columns:1fr}}
+
+
+/* Server-authoritative virtual mining simulation */
+.virtual-mining-page{display:grid;gap:16px}
+.mining-simulation-warning{display:flex;align-items:flex-start;gap:12px;padding:15px 17px;border:1px solid rgba(235,181,89,.24);border-radius:12px;background:rgba(235,181,89,.055);color:#e8c27e}
+.mining-simulation-warning>svg{flex:0 0 auto;margin-top:2px}
+.mining-simulation-warning>div{display:grid;gap:5px}
+.mining-simulation-warning strong{font-size:11px;color:#f1d69d}
+.mining-simulation-warning span{font-size:10px;line-height:1.65;color:#b6a27f}
+.mining-sim-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.mining-balance-card{padding:20px;display:grid;gap:10px}
+.mining-balance-card>strong{font-size:clamp(22px,3vw,31px);letter-spacing:-1px;color:#f1f5ff;overflow-wrap:anywhere}
+.mining-balance-card>span{font-size:9px;color:#8997b1}
+.mining-session-panel,.mining-ledger-panel{padding:21px}
+.status-tag.status-live{color:#81d8b0;border-color:rgba(89,206,150,.25);background:rgba(89,206,150,.07)}
+.status-tag.status-live i{background:#65d69b;box-shadow:0 0 8px rgba(101,214,155,.6)}
+.mining-session-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:20px 0;border-bottom:1px solid var(--line)}
+.mining-session-details>div{display:grid;gap:6px}
+.mining-session-details span{font-size:9px;color:#8290aa}
+.mining-session-details strong{font-size:11px;color:#e8edf9;overflow-wrap:anywhere}
+.mining-controls{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-top:17px}
+.mining-controls p{max-width:560px;margin:0;color:#8290aa;font-size:10px;line-height:1.7}
+.mining-controls button{white-space:nowrap}
+.mining-ledger-list{display:grid}
+.mining-ledger-row{display:flex;justify-content:space-between;gap:15px;padding:14px 0;border-bottom:1px solid var(--line)}
+.mining-ledger-row:last-child{border-bottom:0}
+.mining-ledger-row>div{display:grid;gap:5px}
+.mining-ledger-row>div:last-child{text-align:right}
+.mining-ledger-row strong{font-size:10px;color:#e7edf9}
+.mining-ledger-row span{font-size:9px;color:#8592aa}
+@media(max-width:760px){.mining-sim-grid{grid-template-columns:1fr}.mining-session-details{grid-template-columns:1fr 1fr}}
+@media(max-width:540px){.mining-controls{align-items:stretch;flex-direction:column}.mining-controls button{align-self:flex-start}.mining-session-details{grid-template-columns:1fr}.mining-ledger-row{flex-direction:column}.mining-ledger-row>div:last-child{text-align:left}}

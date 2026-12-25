@@ -39,6 +39,7 @@ model User {
   paperOrders     PaperOrder[]
   paperCashEntries PaperCashLedgerEntry[]
   virtualMiningSessions VirtualMiningSession[]
+  virtualMiningLedgerEntries VirtualMiningLedgerEntry[]
 
   @@index([createdAt])
   @@index([status, role])
@@ -296,8 +297,29 @@ model VirtualMiningSession {
   stoppedAt                  DateTime?
   createdAt                  DateTime                  @default(now())
   updatedAt                  DateTime                  @updatedAt
+  accruedMicrounits          BigInt                    @default(0)
+  lastAccruedAt              DateTime                  @default(now())
   user                       User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ledgerEntries              VirtualMiningLedgerEntry[]
 
   @@index([userId, createdAt])
   @@index([userId, status])
+}
+
+
+model VirtualMiningLedgerEntry {
+  id                       String                @id @default(cuid())
+  userId                   String
+  sessionId                String
+  amountMicrounits         BigInt
+  balanceAfterMicrounits   BigInt
+  periodStart              DateTime
+  periodEnd                DateTime
+  idempotencyKey           String                @unique
+  createdAt                DateTime              @default(now())
+  user                     User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  session                  VirtualMiningSession  @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([sessionId, createdAt])
 }

@@ -221,7 +221,7 @@ export class AuthService {
       }
       await tx.user.update({
         where: { id: token.userId },
-        data: { passwordHash, passwordChangedAt: now },
+        data: { passwordHash, tokenVersion: { increment: 1 } },
       });
       await tx.passwordResetToken.updateMany({
         where: { userId: token.userId, usedAt: null },
@@ -237,6 +237,7 @@ export class AuthService {
       sub: user.id,
       email: user.email,
       role: user.role,
+      tokenVersion: user.tokenVersion,
     });
     return {
       accessToken,

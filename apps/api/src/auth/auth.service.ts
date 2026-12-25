@@ -104,15 +104,11 @@ export class AuthService {
 
     const token = await this.createVerificationToken(user.id);
     try {
-      try {
-        await this.email.sendVerification(
-          user.email,
-          user.displayName,
-          this.createFrontendUrl('verifyEmail', token),
-        );
-      } catch {
-        this.logger.error('Verification email delivery failed.');
-      }
+      await this.email.sendVerification(
+        user.email,
+        user.displayName,
+        this.createFrontendUrl('verifyEmail', token),
+      );
     } catch {
       this.logger.error('Verification email delivery failed after account creation.');
     }
@@ -175,11 +171,15 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (user && !user.emailVerifiedAt && user.status === 'ACTIVE') {
       const token = await this.createVerificationToken(user.id);
-      await this.email.sendVerification(
-        user.email,
-        user.displayName,
-        this.createFrontendUrl('verifyEmail', token),
-      );
+      try {
+        await this.email.sendVerification(
+          user.email,
+          user.displayName,
+          this.createFrontendUrl('verifyEmail', token),
+        );
+      } catch {
+        this.logger.error('Verification email delivery failed.');
+      }
     }
     return { message: 'If the account exists and needs verification, a new email has been sent.' };
   }

@@ -1,6 +1,6 @@
 # Environment Variable Registry
 
-**Status:** Proposed names for the future API/web implementation. These variables are not all consumed by the current UI prototype. Add a variable to code only when its integration is implemented and documented.
+**Status:** Registry for the current API/web implementation and planned integrations. Some provider variables remain future configuration; each implemented variable is documented below.
 
 ## Naming and loading
 
@@ -17,7 +17,8 @@
 |---|---|---:|---|---|
 | `NODE_ENV` | Web/API | No | Always | development/test/production |
 | `APP_ENV` | API/workers | No | Always | local/staging/production |
-| `APP_BASE_URL` | API | No | Auth/email links | Canonical public URL |
+| `APP_BASE_URL` | API | No | Planned integrations | Canonical public URL |
+| `WEB_ORIGIN` | API | No | Account email links and browser CORS | Required in production; exact public web origin |
 | `WEB_BASE_URL` | API | No | Auth/email links | Frontend origin |
 | `API_BASE_URL` | Web | No | API integration | Public API origin; never contains credentials |
 | `PORT` | API | No | API runtime | Hosting platform may supply this |

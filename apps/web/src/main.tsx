@@ -47,6 +47,8 @@ type PaperPosition = { symbol: string; name: string; quantity: string; averageEn
 type PaperOrder = { id: string; symbol: string; side: string; quantity: string; quotePriceUsd: string; executionPriceUsd: string; notionalUsd: string; feeUsd: string; realizedPnlUsd: string; spreadBps: number; slippageBps: number; quoteSource: string; quoteAsOf: string; createdAt: string }
 type PaperPortfolio = { accountType: string; isRealMoney: false; cashBalanceUsd: string; positionsValueUsd: string; equityUsd: string; positions: PaperPosition[]; recentOrders: PaperOrder[] }
 type PaperMarket = { marketData: string; isSynthetic: true; asOf: string; instruments: PaperInstrument[] }
+type VirtualMiningLedgerEntry = { id: string; amount: string; balanceAfter: string; periodStart: string; periodEnd: string; createdAt: string }
+type VirtualMiningState = { simulationOnly: true; realMining: false; tokenIssued: false; outputUnit: string; outputRatePerHour: string; totalSimulatedCredits: string; activeSession: { id: string; status: string; simulatedHashRateHps: number; outputRatePerHour: string; accruedCredits: string; startedAt: string; lastAccruedAt: string } | null; recentLedgerEntries: VirtualMiningLedgerEntry[] }
 type UserProfile = { id: string; email: string; displayName: string; role: string; status: string; emailVerifiedAt: string | null; createdAt: string }
 
 function App() {
@@ -83,6 +85,11 @@ function App() {
   const [paperPendingKey, setPaperPendingKey] = useState('')
   const [paperError, setPaperError] = useState('')
   const [paperNotice, setPaperNotice] = useState('')
+  const [miningState, setMiningState] = useState<VirtualMiningState | null>(null)
+  const [miningLoading, setMiningLoading] = useState(false)
+  const [miningBusy, setMiningBusy] = useState(false)
+  const [miningError, setMiningError] = useState('')
+  const [miningNotice, setMiningNotice] = useState('')
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [profileName, setProfileName] = useState('')
   const [profileLoading, setProfileLoading] = useState(false)
@@ -227,6 +234,48 @@ function App() {
       await loadPaperTrading()
     } catch (error) { if (activeSessionToken.current === requestToken) setPaperError(error instanceof Error ? error.message : 'Paper order failed.') }
     finally { if (activeSessionToken.current === requestToken) setPaperBusy(false) }
+  }
+  const loadVirtualMining = async () => {
+    if (!session) return
+    const requestToken = session.accessToken
+    setMiningLoading(true); setMiningError('')
+    try {
+      const response = await fetch(apiBase + '/virtual-mining/me', { headers: { Authorization: 'Bearer ' + requestToken } })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) throw new Error(data.message || 'Unable to load virtual mining status.')
+      setMiningState(data as VirtualMiningState)
+    } catch (error) {
+      if (activeSessionToken.current === requestToken) setMiningError(error instanceof Error ? error.message : 'Unable to load virtual mining status.')
+    } finally {
+      if (activeSessionToken.current === requestToken) setMiningLoading(false)
+    }
+  }
+  useEffect(() => {
+    setMiningState(null); setMiningError(''); setMiningNotice('')
+  }, [session?.accessToken])
+  useEffect(() => {
+    if (tab !== 'Mining' || !session) return
+    void loadVirtualMining()
+    const refresh = window.setInterval(() => { void loadVirtualMining() }, 30_000)
+    return () => window.clearInterval(refresh)
+  }, [tab, session?.accessToken])
+  const runMiningAction = async (action: 'start' | 'stop') => {
+    if (!session) return
+    const requestToken = session.accessToken
+    setMiningBusy(true); setMiningError(''); setMiningNotice('')
+    try {
+      const response = await fetch(apiBase + '/virtual-mining/' + action, { method: 'POST', headers: { Authorization: 'Bearer ' + requestToken } })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) throw new Error(data.message || 'Unable to ' + action + ' virtual mining.')
+      setMiningNotice(data.message || (action === 'start' ? 'Simulation started.' : 'Simulation stopped.'))
+      await loadVirtualMining()
+    } catch (error) {
+      if (activeSessionToken.current === requestToken) setMiningError(error instanceof Error ? error.message : 'Virtual mining action failed.')
+    } finally {
+      if (activeSessionToken.current === requestToken) setMiningBusy(false)
+    }
   }
   const loadProfile = async () => {
     if (!session) return
@@ -408,6 +457,29 @@ function App() {
               {paperPortfolio.recentOrders.map(order => <div className="paper-order-row" key={order.id}><div><strong className={order.side === 'BUY' ? 'positive-value' : 'negative-value'}>{order.side} {order.symbol}</strong><span>{order.quantity} · {new Date(order.createdAt).toLocaleString()}</span></div><div><b>$</b>{order.notionalUsd}<span>Exec $ {order.executionPriceUsd} · fee $ {order.feeUsd} · spread {order.spreadBps}bps · slippage {order.slippageBps}bps</span></div></div>)}
             </div>
           </div>}
+        </section> : tab === 'Mining' ? <section className="virtual-mining-page">
+          <div className="rewards-summary panel"><div><div className="panel-kicker">MINING SIMULATOR</div><h2>Virtual mining studio</h2><p>Run a server-tracked simulation and watch virtual credits accrue over time.</p></div><div className="rewards-summary-icon"><Pickaxe size={30}/></div></div>
+          <div className="mining-simulation-warning"><ShieldCheck size={17}/><div><strong>Simulation only — no real mining or token issuance</strong><span>Hashrate and output are illustrative. No blockchain network, mining hardware, APKYA token, cash balance or withdrawable asset is connected.</span></div></div>
+          {miningError && <div className="auth-error" role="alert">{miningError}</div>}
+          {miningNotice && <div className="notice"><CheckCircle2 size={16}/><span>{miningNotice}</span><button onClick={() => setMiningNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
+          {miningLoading && !miningState && <div className="panel rewards-state">Loading virtual mining status…</div>}
+          {miningState && <>
+            <div className="mining-sim-grid">
+              <div className="panel mining-balance-card"><div className="panel-kicker">TOTAL SIMULATED CREDITS</div><strong>{Number(miningState.totalSimulatedCredits).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:6})}</strong><span>{miningState.outputUnit} · not redeemable</span></div>
+              <div className="panel mining-balance-card"><div className="panel-kicker">SIMULATED OUTPUT RATE</div><strong>{Number(miningState.outputRatePerHour).toLocaleString(undefined,{maximumFractionDigits:4})}</strong><span>{miningState.outputUnit} per hour while active</span></div>
+              <div className="panel mining-balance-card"><div className="panel-kicker">SIMULATED HASHRATE</div><strong>{miningState.activeSession ? miningState.activeSession.simulatedHashRateHps.toLocaleString() : '—'}</strong><span>H/s · demonstration value only</span></div>
+            </div>
+            <div className="panel mining-session-panel">
+              <div className="panel-heading"><div><div className="panel-kicker">SESSION CONTROL</div><h3>{miningState.activeSession ? 'Simulation is running' : 'No active session'}</h3></div><span className={miningState.activeSession ? 'status-tag status-live' : 'status-tag'}><i/>{miningState.activeSession ? 'Active' : 'Stopped'}</span></div>
+              {miningState.activeSession && <div className="mining-session-details"><div><span>Session credits</span><strong>{Number(miningState.activeSession.accruedCredits).toLocaleString(undefined,{maximumFractionDigits:6})}</strong></div><div><span>Started</span><strong>{new Date(miningState.activeSession.startedAt).toLocaleString()}</strong></div><div><span>Last server accrual</span><strong>{new Date(miningState.activeSession.lastAccruedAt).toLocaleString()}</strong></div></div>}
+              <div className="mining-controls"><p>Credits are calculated by the API from elapsed server time. Refreshing the page does not reset or accelerate accrual. Only one active session is allowed per account.</p>
+                {miningState.activeSession ? <button className="outline-button" disabled={miningBusy} onClick={() => void runMiningAction('stop')}>{miningBusy ? 'Processing…' : 'Stop simulation'} <Pause size={15}/></button> : <button className="primary-button" disabled={miningBusy} onClick={() => void runMiningAction('start')}>{miningBusy ? 'Starting…' : 'Start simulation'} <Play size={15}/></button>}
+              </div>
+            </div>
+            <div className="panel mining-ledger-panel"><div className="panel-heading"><div><div className="panel-kicker">ACCOUNT ACTIVITY</div><h3>Virtual mining ledger</h3></div><button className="subtle-button" onClick={() => void loadVirtualMining()} disabled={miningLoading}><RefreshCw size={14}/> Refresh</button></div>
+              {miningState.recentLedgerEntries.length ? <div className="mining-ledger-list">{miningState.recentLedgerEntries.map(entry => <div className="mining-ledger-row" key={entry.id}><div><strong>Simulation accrual</strong><span>{new Date(entry.periodStart).toLocaleString()} – {new Date(entry.periodEnd).toLocaleString()}</span></div><div><strong>+{Number(entry.amount).toLocaleString(undefined,{maximumFractionDigits:6})}</strong><span>{new Date(entry.createdAt).toLocaleString()}</span></div></div>)}</div> : <div className="rewards-state">No simulated credits have accrued yet. Start a session to begin.</div>}
+            </div>
+          </>}
         </section> : tab === 'Settings' ? <section className="settings-page">
           <div className="rewards-summary panel"><div><div className="panel-kicker">ACCOUNT SETTINGS</div><h2>Your profile</h2><p>Manage the basic profile information attached to your ApkayA Rewards account.</p></div><div className="rewards-summary-icon"><Settings size={30}/></div></div>
           {profileError && <div className="auth-error" role="alert">{profileError}</div>}

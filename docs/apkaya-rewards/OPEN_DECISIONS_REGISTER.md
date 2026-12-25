@@ -128,6 +128,8 @@ This register is the authority for product decisions. The product owner has conf
 | D-086 | Subscription and game purchase strategy/pricing | Open | Store billing, consumer terms and revenue | Product + finance |
 | D-087 | First-year operating budget, spend limits and runway target | Open | Controls cloud, provider, legal and staffing commitments | Founder + finance |
 | D-088 | Operating cash, reward reserves and any customer/partner funds segregation | Open | Prevents commingling and liquidity risk | Finance + counsel |
+| D-089 | Production SMTP vendor, sender domain and deliverability setup | Open | Needed before account verification and recovery can send production mail | Engineering + operations |
+| D-090 | Require verified email before public sign-in | Implemented as a safe MVP default; product approval pending | Affects account access and onboarding friction | Product owner |
 
 ## 10. Immediate next decisions, in priority order
 
@@ -149,6 +151,3 @@ A decision becomes **Approved for release** only when it includes the chosen opt
 ## Related business model specification
 
 See [International Business and Financial Model](INTERNATIONAL_BUSINESS_AND_FINANCIAL_MODEL.md) for revenue lines, reward funding and reserves, wallet/ledger economics, mining unit economics, token financial boundaries, advertising margins, operating costs, international market-entry checks and approval gates.
-
-| D-089 | Production SMTP vendor, sender domain and deliverability setup | Open | Needed before account verification and recovery can send production mail | Engineering + operations |
-| D-090 | Require verified email before public sign-in | Implemented as a safe MVP default; product approval pending | Affects account access and onboarding friction | Product owner |

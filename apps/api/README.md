@@ -109,7 +109,7 @@ These credits are not APKYA tokens, blockchain assets, redeemable rewards, money
 - `POST /api/v1/auth/forgot-password` requests a password reset link. The response is generic to avoid revealing whether an email is registered.
 - `POST /api/v1/auth/reset-password` consumes a one-time reset token and updates the password.
 
-Verification tokens expire after 24 hours; password-reset tokens expire after 60 minutes. Only SHA-256 token hashes are stored in PostgreSQL. Tokens are single-use and previous unused tokens are invalidated when a new link is requested. Password reset increments the user's token version, immediately invalidating previously issued access tokens on their next request.
+Verification tokens expire after 24 hours; password-reset tokens expire after 60 minutes. New and reset passwords must be at least 12 characters and no more than 72 UTF-8 bytes, matching bcrypt's input limit. Only SHA-256 token hashes are stored in PostgreSQL. Tokens are single-use and previous unused tokens are invalidated when a new link is requested. Password reset increments the user's token version, immediately invalidating previously issued access tokens on their next request.
 
 ### Outbound email configuration
 

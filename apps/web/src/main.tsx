@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  Activity, ArrowDownLeft, ArrowUpRight, Award, Bell, BookOpen, ChevronDown,
+  Activity, ArrowDownLeft, ArrowUpRight, Award, Bell, BookOpen, CheckCircle2, ChevronDown,
   ChevronRight, CircleHelp, Coins, Compass, Cpu, CreditCard, Crown, Gem,
   Gift, Globe2, Home, LayoutDashboard, Menu, MoreHorizontal, Pickaxe,
-  Play, Plus, Search, Settings, ShieldCheck, Sparkles, Swords, Wallet,
+  Pause, Play, Plus, RefreshCw, Search, Settings, ShieldCheck, Sparkles, Swords, Wallet,
   X, Zap, LogOut
 } from 'lucide-react'
 import './styles.css'

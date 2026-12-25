@@ -12,11 +12,16 @@ export class EmailService {
     const port = this.config.get<number>('SMTP_PORT', 587);
     const user = this.config.get<string>('SMTP_USER');
     const pass = this.config.get<string>('SMTP_PASS');
+    const secure = this.config.get<string>('SMTP_SECURE', 'false') === 'true';
     this.transporter = host
       ? nodemailer.createTransport({
           host,
           port,
-          secure: this.config.get<string>('SMTP_SECURE', 'false') === 'true',
+          secure,
+          requireTLS: !secure,
+          connectionTimeout: 10_000,
+          greetingTimeout: 10_000,
+          socketTimeout: 20_000,
           auth: user && pass ? { user, pass } : undefined,
         })
       : null;

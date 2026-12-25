@@ -102,6 +102,6 @@ Authenticated endpoints:
 - `POST /api/v1/virtual-mining/start` — starts one active simulation session for the account.
 - `POST /api/v1/virtual-mining/stop` — accrues elapsed output and stops the active session.
 
-The simulation accrues one `SIMULATED_CREDIT` per hour at a fixed demonstration rate. Accrual is calculated by the API from elapsed UTC server time and recorded in an append-only ledger using integer micro-units. A partial unique PostgreSQL index prevents more than one active session per user. Requests are authenticated and rate-limited.
+The simulation accrues one `SIMULATED_CREDIT` per hour at a fixed demonstration rate. Accrual is calculated by the API from elapsed UTC server time and recorded in an append-only ledger using integer micro-units. A partial unique PostgreSQL index prevents more than one active session per user. Start and stop are safe to retry: repeated start returns the active session, and repeated stop returns the already-stopped session. Requests are authenticated and rate-limited.
 
 These credits are not APKYA tokens, blockchain assets, redeemable rewards, money or proof of real mining. Hashrate is a demonstration label only. There is no mining hardware, blockchain RPC, pool, token contract, wallet or payout integration.

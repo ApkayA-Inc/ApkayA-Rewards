@@ -28,6 +28,7 @@ model User {
   status          UserStatus @default(ACTIVE)
   role            UserRole   @default(USER)
   emailVerifiedAt DateTime?
+  passwordChangedAt DateTime?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
   lastLoginAt     DateTime?
@@ -40,6 +41,8 @@ model User {
   paperCashEntries PaperCashLedgerEntry[]
   virtualMiningSessions VirtualMiningSession[]
   virtualMiningLedgerEntries VirtualMiningLedgerEntry[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens PasswordResetToken[]
 
   @@index([createdAt])
   @@index([status, role])
@@ -322,4 +325,31 @@ model VirtualMiningLedgerEntry {
 
   @@index([userId, createdAt])
   @@index([sessionId, createdAt])
+}
+
+
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
 }

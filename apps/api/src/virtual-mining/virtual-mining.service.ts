@@ -216,7 +216,26 @@ export class VirtualMiningService {
       where: { id: active.id, userId, status: 'ACTIVE' },
       data: { status: 'STOPPED', stoppedAt },
     });
-    if (result.count !== 1) throw new ConflictException('The virtual mining session has already been stopped.');
+    if (result.count !== 1) {
+      const concurrentResult = await this.prisma.virtualMiningSession.findUnique({
+        where: { id: active.id },
+      });
+      if (concurrentResult?.status === 'STOPPED') {
+        return {
+          simulationOnly: true,
+          alreadyStopped: true,
+          message: 'The virtual mining session is already stopped.',
+          session: {
+            id: concurrentResult.id,
+            status: concurrentResult.status,
+            accruedCredits: this.formatMicros(concurrentResult.accruedMicrounits),
+            startedAt: concurrentResult.startedAt,
+            stoppedAt: concurrentResult.stoppedAt,
+          },
+        };
+      }
+      throw new ConflictException('The virtual mining session could not be stopped. Refresh and try again.');
+    }
 
     const session = await this.prisma.virtualMiningSession.findUniqueOrThrow({ where: { id: active.id } });
     return {

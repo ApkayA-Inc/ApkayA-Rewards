@@ -125,7 +125,20 @@ export class VirtualMiningService {
     const existing = await this.prisma.virtualMiningSession.findFirst({
       where: { userId, status: 'ACTIVE' },
     });
-    if (existing) throw new ConflictException('A virtual mining session is already active.');
+    if (existing) {
+      return {
+        simulationOnly: true,
+        alreadyActive: true,
+        message: 'A virtual mining session is already active.',
+        session: {
+          id: existing.id,
+          status: existing.status,
+          simulatedHashRateHps: existing.hashRateHps,
+          outputRatePerHour: this.formatMicros(existing.outputRateMicrounitsPerHour),
+          startedAt: existing.startedAt,
+        },
+      };
+    }
 
     try {
       const session = await this.prisma.virtualMiningSession.create({
@@ -149,7 +162,23 @@ export class VirtualMiningService {
       };
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException('A virtual mining session is already active.');
+        const concurrentSession = await this.prisma.virtualMiningSession.findFirst({
+          where: { userId, status: 'ACTIVE' },
+        });
+        if (concurrentSession) {
+          return {
+            simulationOnly: true,
+            alreadyActive: true,
+            message: 'A virtual mining session is already active.',
+            session: {
+              id: concurrentSession.id,
+              status: concurrentSession.status,
+              simulatedHashRateHps: concurrentSession.hashRateHps,
+              outputRatePerHour: this.formatMicros(concurrentSession.outputRateMicrounitsPerHour),
+              startedAt: concurrentSession.startedAt,
+            },
+          };
+        }
       }
       throw error;
     }
@@ -160,7 +189,27 @@ export class VirtualMiningService {
     const active = await this.prisma.virtualMiningSession.findFirst({
       where: { userId, status: 'ACTIVE' },
     });
-    if (!active) throw new NotFoundException('There is no active virtual mining session.');
+    if (!active) {
+      const latest = await this.prisma.virtualMiningSession.findFirst({
+        where: { userId },
+        orderBy: { stoppedAt: 'desc' },
+      });
+      if (latest?.status === 'STOPPED') {
+        return {
+          simulationOnly: true,
+          alreadyStopped: true,
+          message: 'The virtual mining session is already stopped.',
+          session: {
+            id: latest.id,
+            status: latest.status,
+            accruedCredits: this.formatMicros(latest.accruedMicrounits),
+            startedAt: latest.startedAt,
+            stoppedAt: latest.stoppedAt,
+          },
+        };
+      }
+      throw new NotFoundException('There is no active virtual mining session.');
+    }
 
     const stoppedAt = new Date();
     const result = await this.prisma.virtualMiningSession.updateMany({

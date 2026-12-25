@@ -93,3 +93,15 @@ The endpoint derives the user ID from the verified access token. Users cannot ch
 - `PATCH /api/v1/users/me` — updates the authenticated user's display name only.
 
 The endpoint derives the user ID from the verified access token. Users cannot change their email, role, account status or verification state through this API. Email changes, password recovery, email verification and MFA remain separate identity workflows and are not enabled yet.
+
+## Virtual mining simulation
+
+Authenticated endpoints:
+
+- `GET /api/v1/virtual-mining/me` — returns the current account's simulated balance, active session and recent accrual ledger.
+- `POST /api/v1/virtual-mining/start` — starts one active simulation session for the account.
+- `POST /api/v1/virtual-mining/stop` — accrues elapsed output and stops the active session.
+
+The simulation accrues one `SIMULATED_CREDIT` per hour at a fixed demonstration rate. Accrual is calculated by the API from elapsed UTC server time and recorded in an append-only ledger using integer micro-units. A partial unique PostgreSQL index prevents more than one active session per user. Requests are authenticated and rate-limited.
+
+These credits are not APKYA tokens, blockchain assets, redeemable rewards, money or proof of real mining. Hashrate is a demonstration label only. There is no mining hardware, blockchain RPC, pool, token contract, wallet or payout integration.

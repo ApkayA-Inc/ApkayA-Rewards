@@ -53,6 +53,7 @@ export class AuthService {
     const { raw, tokenHash } = this.createRawToken();
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
       await tx.emailVerificationToken.updateMany({
         where: { userId, usedAt: null },
         data: { usedAt: now },
@@ -72,6 +73,7 @@ export class AuthService {
     const { raw, tokenHash } = this.createRawToken();
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
       await tx.passwordResetToken.updateMany({
         where: { userId, usedAt: null },
         data: { usedAt: now },

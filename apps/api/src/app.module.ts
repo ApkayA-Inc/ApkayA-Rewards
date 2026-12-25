@@ -27,6 +27,12 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   EMAIL_FROM: z.string().min(3).default('ApkayA Rewards <no-reply@example.com>'),
+}).superRefine((env, context) => {
+  if (env.NODE_ENV === 'production') {
+    if (!env.SMTP_HOST?.trim()) context.addIssue({ code: 'custom', path: ['SMTP_HOST'], message: 'SMTP_HOST is required in production.' });
+    if (!env.SMTP_USER?.trim()) context.addIssue({ code: 'custom', path: ['SMTP_USER'], message: 'SMTP_USER is required in production.' });
+    if (!env.SMTP_PASS?.trim()) context.addIssue({ code: 'custom', path: ['SMTP_PASS'], message: 'SMTP_PASS is required in production.' });
+  }
 });
 
 @Module({

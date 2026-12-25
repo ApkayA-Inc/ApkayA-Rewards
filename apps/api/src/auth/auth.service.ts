@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -27,6 +28,8 @@ const publicUser = (user: User) => ({
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
@@ -100,11 +103,19 @@ export class AuthService {
     }
 
     const token = await this.createVerificationToken(user.id);
-    await this.email.sendVerification(
-      user.email,
-      user.displayName,
-      this.createFrontendUrl('verifyEmail', token),
-    );
+    try {
+      try {
+        await this.email.sendVerification(
+          user.email,
+          user.displayName,
+          this.createFrontendUrl('verifyEmail', token),
+        );
+      } catch {
+        this.logger.error('Verification email delivery failed.');
+      }
+    } catch {
+      this.logger.error('Verification email delivery failed after account creation.');
+    }
 
     return {
       user: publicUser(user),
@@ -178,11 +189,15 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (user && user.status === 'ACTIVE') {
       const token = await this.createPasswordResetToken(user.id);
-      await this.email.sendPasswordReset(
-        user.email,
-        user.displayName,
-        this.createFrontendUrl('resetPassword', token),
-      );
+      try {
+        await this.email.sendPasswordReset(
+          user.email,
+          user.displayName,
+          this.createFrontendUrl('resetPassword', token),
+        );
+      } catch {
+        this.logger.error('Password reset email delivery failed.');
+      }
     }
     return { message: 'If an active account exists for that email, password reset instructions have been sent.' };
   }

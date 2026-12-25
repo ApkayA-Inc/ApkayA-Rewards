@@ -112,3 +112,16 @@ POSTHOG_PROJECT_TOKEN=
 ```
 
 Do not copy this example into production unchanged. Never commit a populated `.env` file. The API must reject missing production secrets and unsafe origins at startup.
+
+## Account email delivery variables
+
+| Variable | Purpose | Production requirement |
+|---|---|---|
+| `SMTP_HOST` | SMTP server hostname | Required |
+| `SMTP_PORT` | SMTP server port (default 587) | Required |
+| `SMTP_SECURE` | Use TLS-secure SMTP connection | Set according to provider |
+| `SMTP_USER` | SMTP authentication username | Required |
+| `SMTP_PASS` | SMTP authentication password | Required; secret |
+| `EMAIL_FROM` | Verified sender address/name | Required |
+
+The API logs one-time verification and reset links only when running in development with no SMTP host configured. Production startup requires SMTP credentials and sender configuration. Keep SMTP credentials in the deployment secret manager, never in Git.

@@ -113,4 +113,4 @@ Verification tokens expire after 24 hours; password-reset tokens expire after 60
 
 ### Outbound email configuration
 
-Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` and `EMAIL_FROM`. Production startup refuses to proceed without SMTP host, username, password and sender address. In development only, when SMTP is not configured, the API writes verification/reset links to its server log; it never returns raw tokens in API responses. Do not use development email logging in production.
+Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` and `EMAIL_FROM`. Production startup refuses to proceed without a production `WEB_ORIGIN`, SMTP host, username, password and sender address. In development only, when SMTP is not configured, the API writes verification/reset links to its server log; it never returns raw tokens in API responses. Do not use development email logging in production.

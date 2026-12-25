@@ -149,3 +149,6 @@ A decision becomes **Approved for release** only when it includes the chosen opt
 ## Related business model specification
 
 See [International Business and Financial Model](INTERNATIONAL_BUSINESS_AND_FINANCIAL_MODEL.md) for revenue lines, reward funding and reserves, wallet/ledger economics, mining unit economics, token financial boundaries, advertising margins, operating costs, international market-entry checks and approval gates.
+
+| D-089 | Production SMTP vendor, sender domain and deliverability setup | Open | Needed before account verification and recovery can send production mail | Engineering + operations |
+| D-090 | Require verified email before public sign-in | Implemented as a safe MVP default; product approval pending | Affects account access and onboarding friction | Product owner |

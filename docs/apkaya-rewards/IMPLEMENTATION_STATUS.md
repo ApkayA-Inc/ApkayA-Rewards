@@ -75,3 +75,15 @@ No exchange API, live market data, real funds, deposits, withdrawals, transfers,
 - Clears profile data on account changes and ignores responses from stale sessions.
 
 Email verification, password recovery, email changes, MFA and session revocation remain outstanding identity work.
+
+## Virtual mining simulation foundation delivered on this branch
+
+- Adds per-user virtual mining sessions with a database-enforced one-active-session limit.
+- Adds server-time accrual at a fixed demonstration rate of one simulated credit per hour.
+- Uses integer micro-units and an immutable, idempotency-keyed accrual ledger.
+- Adds authenticated start, stop and status endpoints with endpoint-specific rate limits.
+- Adds a Mining workspace showing simulated balance, output rate, session state and accrual history.
+- Refreshes active session status periodically; the API, not the browser, calculates elapsed output.
+- Labels output as non-redeemable simulated credits and explicitly states that no real mining, token issuance or blockchain integration exists.
+
+The simulation is not an APKYA token ledger, real mining service, proof-of-work implementation, mining pool client, investment product or cash-equivalent balance. Its rate and hashrate are fixed demonstration parameters and are not production economic settings.

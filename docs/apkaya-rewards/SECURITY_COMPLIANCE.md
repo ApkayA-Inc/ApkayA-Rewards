@@ -45,3 +45,14 @@ Maintain threat models, secure SDLC, code review, SAST/DAST, dependency and cont
 
 ## Release gates
 Do not enable any real-value capability until legal approval, provider written approval, production reconciliation, operational monitoring, external security assessment, user disclosures, customer support and rollback/kill-switch procedures are signed off.
+## Account identity hardening implemented in the API foundation
+
+- Registration creates an unverified account; login is blocked until email verification succeeds.
+- Verification tokens and password-reset tokens are cryptographically random, single-use, expire, and are stored only as SHA-256 hashes.
+- Resending a verification or reset link invalidates previous unused tokens for that user.
+- Password reset increments a per-user token version; JWT authentication checks this version so previously issued access tokens are rejected after the password changes.
+- Forgot-password responses are generic and do not disclose whether an email is registered.
+- Registration, login, verification, resend and reset endpoints have explicit rate limits in addition to the global API throttle.
+- Production API startup requires SMTP host, credentials and sender configuration. Development can log one-time links to the API process output only.
+
+Remaining identity/security work includes refresh-token rotation and revocation, MFA, device/session management, suspicious-login notifications, abuse monitoring, CAPTCHA/risk controls, and scheduled deletion of expired token records. Email verification does not replace KYC/AML or payment-provider onboarding where those are legally required.

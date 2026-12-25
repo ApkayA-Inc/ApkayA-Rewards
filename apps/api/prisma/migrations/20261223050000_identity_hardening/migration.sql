@@ -1,5 +1,8 @@
 ALTER TABLE "User" ADD COLUMN "passwordChangedAt" TIMESTAMP(3);
 
+-- Preserve access for accounts created before verification was introduced.
+UPDATE "User" SET "emailVerifiedAt" = "createdAt" WHERE "emailVerifiedAt" IS NULL;
+
 CREATE TABLE "EmailVerificationToken" (
   "id" TEXT NOT NULL,
   "userId" TEXT NOT NULL,

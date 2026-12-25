@@ -23,13 +23,16 @@ export class EmailService {
   }
 
   private escapeHtml(value: string): string {
-    return value.replace(/[&<>"']/g, (char) => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
-    })[char] ?? char);
+    return value.replace(/[&<>"']/g, (char) => {
+      switch (char) {
+        case '&': return '&amp;';
+        case '<': return '&lt;';
+        case '>': return '&gt;';
+        case '"': return '&quot;';
+        case "'": return '&#39;';
+        default: return char;
+      }
+    });
   }
 
   private async send(to: string, subject: string, text: string, html: string): Promise<void> {

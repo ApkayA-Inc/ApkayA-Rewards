@@ -1,5 +1,6 @@
 name: Web and API CI
 on:
+  workflow_dispatch:
   push:
     paths:
       - 'apps/**'
@@ -12,15 +13,33 @@ on:
       - 'package.json'
       - 'docker-compose.yml'
       - '.github/workflows/web-ci.yml'
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: apkaya
+          POSTGRES_PASSWORD: apkaya_local_only
+          POSTGRES_DB: apkaya_rewards
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U apkaya -d apkaya_rewards"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://apkaya:apkaya_local_only@localhost:5432/apkaya_rewards?schema=public
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - run: npm install
+      - run: npx prisma validate --schema apps/api/prisma/schema.prisma
       - run: npx prisma generate --schema apps/api/prisma/schema.prisma
+      - run: npm run prisma:deploy --workspace apps/api
       - run: npm run build

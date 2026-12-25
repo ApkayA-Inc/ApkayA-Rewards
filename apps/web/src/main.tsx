@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Award, Bell, BookOpen, ChevronDown,
@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import './styles.css'
 
-type Tab = 'Overview' | 'Rewards' | 'Wallet' | 'Mining' | 'Game Hub' | 'Marketplace'
+type Tab = 'Overview' | 'Rewards' | 'Wallet' | 'Mining' | 'Game Hub' | 'Marketplace' | 'Admin'
 
 const nav: { label: Tab; icon: React.ElementType }[] = [
   { label: 'Overview', icon: LayoutDashboard },
@@ -18,13 +18,13 @@ const nav: { label: Tab; icon: React.ElementType }[] = [
   { label: 'Mining', icon: Pickaxe },
   { label: 'Game Hub', icon: Swords },
   { label: 'Marketplace', icon: Gem },
+  { label: 'Admin', icon: ShieldCheck },
 ]
 
 const assets = [
   { ticker: 'BTC', name: 'Bitcoin', amount: '0.012450', value: '$842.16', color: 'orange', mark: '₿' },
   { ticker: 'ETH', name: 'Ethereum', amount: '0.248300', value: '$681.20', color: 'blue', mark: '◆' },
   { ticker: 'USDT', name: 'Tether USD', amount: '120.0000', value: '$120.00', color: 'green', mark: '₮' },
-  { ticker: 'APKYA', name: 'ApkayA Coin', amount: '2,450.00', value: 'Demo points', color: 'gold', mark: 'A' },
 ]
 
 const characters = [
@@ -36,6 +36,10 @@ const characters = [
 
 type PublicUser = { id: string; email: string; displayName: string; role: string; status: string }
 type AuthSession = { accessToken: string; tokenType: string; expiresIn: string; user: PublicUser }
+type RewardMission = { id: string; slug: string; title: string; description: string | null; cadence: string; trigger: string; targetCount: number; rewardAmount: string; periodKey: string; progress: number; completedAt: string | null; claimedAt: string | null; canClaim: boolean }
+type RewardsOverview = { economy: 'NON_REDEEMABLE_POINTS'; pointsBalance: string; missions: RewardMission[]; recentEntries: { id: string; type: string; amount: string; balanceAfter: string; description: string; createdAt: string }[] }
+type AdminMission = { id: string; slug: string; title: string; description: string | null; status: string; cadence: string; trigger: string; targetCount: number; rewardAmount: string; startsAt: string | null; endsAt: string | null }
+type AdminAuditEntry = { id: string; actor: { displayName: string; email: string }; action: string; entityType: string; entityId: string; reason: string; createdAt: string }
 
 function App() {
   const [session, setSession] = useState<AuthSession | null>(null)
@@ -45,11 +49,113 @@ function App() {
   const [authName, setAuthName] = useState('')
   const [authError, setAuthError] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
+  const activeSessionToken = useRef<string | null>(null)
+  activeSessionToken.current = session?.accessToken ?? null
+  const [rewards, setRewards] = useState<RewardsOverview | null>(null)
+  const [rewardsLoading, setRewardsLoading] = useState(false)
+  const [rewardsError, setRewardsError] = useState('')
+  const [rewardActionBusy, setRewardActionBusy] = useState(false)
+  const [adminMissions, setAdminMissions] = useState<AdminMission[]>([])
+  const [adminAudit, setAdminAudit] = useState<AdminAuditEntry[]>([])
+  const [adminLoading, setAdminLoading] = useState(false)
+  const [adminBusy, setAdminBusy] = useState(false)
+  const [adminError, setAdminError] = useState('')
+  const [adminSlug, setAdminSlug] = useState('')
+  const [adminTitle, setAdminTitle] = useState('')
+  const [adminDescription, setAdminDescription] = useState('')
+  const [adminReward, setAdminReward] = useState('10')
+  const [adminReason, setAdminReason] = useState('')
   const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1'
   const [tab, setTab] = useState<Tab>('Overview')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const choose = (next: Tab) => { setTab(next); setMobileOpen(false) }
+  const loadRewards = async () => {
+    if (!session) return
+    const requestToken = session.accessToken
+    setRewardsLoading(true); setRewardsError('')
+    try {
+      const response = await fetch(apiBase + '/rewards/me', { headers: { Authorization: 'Bearer ' + requestToken } })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) throw new Error(data.message || 'Unable to load rewards.')
+      setRewards(data as RewardsOverview)
+    } catch (error) {
+      if (activeSessionToken.current === requestToken) setRewardsError(error instanceof Error ? error.message : 'Unable to load rewards.')
+    } finally {
+      if (activeSessionToken.current === requestToken) setRewardsLoading(false)
+    }
+  }
+  useEffect(() => {
+    setRewards(null); setRewardsError('')
+    if (session) void loadRewards()
+    else setRewardsLoading(false)
+  }, [tab, session?.accessToken])
+  const runRewardAction = async (action: 'check-in' | 'claim', missionId?: string) => {
+    if (!session) return
+    setRewardActionBusy(true); setRewardsError('')
+    try {
+      const endpoint = action === 'check-in' ? '/rewards/check-in' : '/rewards/missions/' + missionId + '/claim'
+      const response = await fetch(apiBase + endpoint, { method: 'POST', headers: { Authorization: 'Bearer ' + session.accessToken, 'Content-Type': 'application/json' } })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message || 'Reward action failed.')
+      setNotice(data.message || (data.alreadyClaimed ? 'This reward was already claimed.' : 'Reward action completed.'))
+      await loadRewards()
+    } catch (error) { setRewardsError(error instanceof Error ? error.message : 'Reward action failed.') }
+    finally { setRewardActionBusy(false) }
+  }
+  const loadAdmin = async () => {
+    if (!session || !['ADMIN', 'SUPER_ADMIN'].includes(session.user.role)) return
+    const requestToken = session.accessToken
+    setAdminLoading(true); setAdminError('')
+    try {
+      const headers = { Authorization: 'Bearer ' + requestToken }
+      const [missionsResponse, auditResponse] = await Promise.all([
+        fetch(apiBase + '/admin/missions', { headers }),
+        fetch(apiBase + '/admin/audit?limit=20', { headers }),
+      ])
+      const [missionsData, auditData] = await Promise.all([missionsResponse.json(), auditResponse.json()])
+      if (activeSessionToken.current !== requestToken) return
+      if (!missionsResponse.ok) throw new Error(missionsData.message || 'Unable to load mission configuration.')
+      if (!auditResponse.ok) throw new Error(auditData.message || 'Unable to load admin audit history.')
+      setAdminMissions(missionsData as AdminMission[]); setAdminAudit(auditData.items as AdminAuditEntry[])
+    } catch (error) {
+      if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to load admin data.')
+    } finally {
+      if (activeSessionToken.current === requestToken) setAdminLoading(false)
+    }
+  }
+  useEffect(() => {
+    if (tab === 'Admin' && session) void loadAdmin()
+    else if (!session) { setAdminMissions([]); setAdminAudit([]); setAdminError('') }
+  }, [tab, session?.accessToken])
+  const createAdminMission = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); if (!session) return
+    const requestToken = session.accessToken
+    setAdminBusy(true); setAdminError('')
+    try {
+      const response = await fetch(apiBase + '/admin/missions', { method: 'POST', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: adminSlug, title: adminTitle, description: adminDescription, cadence: 'DAILY', trigger: 'DAILY_CHECK_IN', targetCount: 1, rewardAmount: adminReward, reason: adminReason }) })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) throw new Error(data.message || 'Unable to create mission.')
+      setAdminSlug(''); setAdminTitle(''); setAdminDescription(''); setAdminReason('')
+      await loadAdmin(); setNotice('Mission created and audit record saved.')
+    } catch (error) { if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to create mission.') }
+    finally { if (activeSessionToken.current === requestToken) setAdminBusy(false) }
+  }
+  const changeMissionStatus = async (mission: AdminMission, status: 'ACTIVE' | 'PAUSED' | 'ENDED') => {
+    if (!session || !adminReason.trim()) { setAdminError('Enter an operator reason before changing mission status.'); return }
+    const requestToken = session.accessToken
+    setAdminBusy(true); setAdminError('')
+    try {
+      const response = await fetch(apiBase + '/admin/missions/' + mission.id, { method: 'PATCH', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ status, reason: adminReason }) })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) throw new Error(data.message || 'Unable to update mission.')
+      setAdminReason(''); await loadAdmin(); setNotice('Mission status updated and audited.')
+    } catch (error) { if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to update mission.') }
+    finally { if (activeSessionToken.current === requestToken) setAdminBusy(false) }
+  }
   const demoAction = (label: string) => setNotice(`${label} is a preview action. Connect approved services before enabling real transactions.`)
   const submitAuth = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setAuthBusy(true); setAuthError('')
@@ -88,7 +194,7 @@ function App() {
         <button className="icon-button close-menu" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18}/></button>
       </div>
       <div className="workspace-label">WORKSPACE</div>
-      <nav className="side-nav">{nav.map(item => { const Icon = item.icon; return <button key={item.label} className={`nav-item ${tab === item.label ? 'active' : ''}`} onClick={() => choose(item.label)}><Icon size={18}/><span>{item.label}</span>{item.label === 'Rewards' && <b className="nav-dot"/>}</button> })}</nav>
+      <nav className="side-nav">{nav.filter(item => item.label !== 'Admin' || ['ADMIN', 'SUPER_ADMIN'].includes(session.user.role)).map(item => { const Icon = item.icon; return <button key={item.label} className={`nav-item ${tab === item.label ? 'active' : ''}`} onClick={() => choose(item.label)}><Icon size={18}/><span>{item.label}</span>{item.label === 'Rewards' && <b className="nav-dot"/>}</button> })}</nav>
       <div className="sidebar-divider"/>
       <div className="workspace-label">YOUR WORLD</div>
       <button className="nav-item" onClick={() => demoAction('Quests')}><Compass size={18}/><span>Quests & Events</span></button>
@@ -97,7 +203,7 @@ function App() {
       <div className="sidebar-spacer"/>
       <div className="sidebar-promo"><div className="promo-orb"><Sparkles size={20}/></div><strong>Your next adventure awaits</strong><p>Complete missions and grow your collection.</p><button onClick={() => choose('Game Hub')}>Explore Game Hub <ChevronRight size={14}/></button></div>
       <button className="nav-item muted" onClick={() => demoAction('Settings')}><Settings size={18}/><span>Settings</span></button>
-      <div className="profile-mini"><div className="avatar">AM</div><div className="profile-copy"><strong>{session.user.displayName}</strong><span>{session.user.email}</span></div><button className="icon-button profile-logout" title="Sign out" aria-label="Sign out" onClick={() => { setSession(null); setTab("Overview") }}><LogOut size={16}/></button></div>
+      <div className="profile-mini"><div className="avatar">AM</div><div className="profile-copy"><strong>{session.user.displayName}</strong><span>{session.user.email}</span></div><button className="icon-button profile-logout" title="Sign out" aria-label="Sign out" onClick={() => { setSession(null); setRewards(null); setTab("Overview") }}><LogOut size={16}/></button></div>
     </aside>
 
     <main className="main-area">
@@ -117,10 +223,10 @@ function App() {
           </section>
 
           <section className="stats-grid">
-            <div className="stat-card"><div className="stat-top"><span>REWARD POINTS</span><div className="stat-icon gold-bg"><Coins size={17}/></div></div><div className="stat-value">2,450.00 <small>APKYA*</small></div><div className="stat-foot"><span className="trend"><ArrowUpRight size={13}/> 8.4%</span><span>vs. last month</span></div><div className="stat-line gold-line"/></div>
-            <div className="stat-card"><div className="stat-top"><span>MISSIONS COMPLETED</span><div className="stat-icon green-bg"><Award size={17}/></div></div><div className="stat-value">38 <small>/ 50</small></div><div className="stat-foot"><span className="trend"><ArrowUpRight size={13}/> 12.2%</span><span>this season</span></div><div className="stat-line green-line"/></div>
-            <div className="stat-card"><div className="stat-top"><span>COLLECTION POWER</span><div className="stat-icon violet-bg"><Zap size={17}/></div></div><div className="stat-value">12,850 <small>CP</small></div><div className="stat-foot"><span className="trend"><ArrowUpRight size={13}/> 4.6%</span><span>team rating</span></div><div className="stat-line violet-line"/></div>
-            <div className="stat-card"><div className="stat-top"><span>STREAK</span><div className="stat-icon blue-bg"><Sparkles size={17}/></div></div><div className="stat-value">12 <small>days</small></div><div className="stat-foot"><span className="streak">✦ Keep it going</span><span>daily activity</span></div><div className="stat-line blue-line"/></div>
+            <div className="stat-card"><div className="stat-top"><span>REWARD POINTS</span><div className="stat-icon gold-bg"><Coins size={17}/></div></div><div className="stat-value">{rewards ? BigInt(rewards.pointsBalance).toLocaleString() : '—'} <small>POINTS</small></div><div className="stat-foot"><span className="trend">Live balance</span><span>from rewards API</span></div><div className="stat-line gold-line"/></div>
+            <div className="stat-card"><div className="stat-top"><span>ACTIVE MISSIONS</span><div className="stat-icon green-bg"><Award size={17}/></div></div><div className="stat-value">{rewards ? rewards.missions.length : '—'} <small>available</small></div><div className="stat-foot"><span className="trend">Live configuration</span><span>from rewards API</span></div><div className="stat-line green-line"/></div>
+            <div className="stat-card"><div className="stat-top"><span>COLLECTION POWER</span><div className="stat-icon violet-bg"><Zap size={17}/></div></div><div className="stat-value">— <small>not connected</small></div><div className="stat-foot"><span className="streak">Preview only</span><span>game service pending</span></div><div className="stat-line violet-line"/></div>
+            <div className="stat-card"><div className="stat-top"><span>STREAK</span><div className="stat-icon blue-bg"><Sparkles size={17}/></div></div><div className="stat-value">— <small>not connected</small></div><div className="stat-foot"><span className="streak">Coming later</span><span>check-in streak tracking</span></div><div className="stat-line blue-line"/></div>
           </section>
 
           <section className="dashboard-grid">
@@ -128,8 +234,58 @@ function App() {
             <div className="panel mining-panel"><div className="panel-heading"><div><div className="panel-kicker">MINING STUDIO</div><h3>Mining overview</h3></div><span className="status-tag"><i/> Preview</span></div><div className="mining-visual"><div className="mine-ring ring-one"/><div className="mine-ring ring-two"/><div className="mine-core"><Cpu size={34}/><span>HASH</span></div><div className="mine-particle p-one"/><div className="mine-particle p-two"/><div className="mine-particle p-three"/></div><div className="mining-metrics"><div><span>ACTIVE CONTRACTS</span><strong>02</strong></div><div><span>HASHRATE</span><strong>850 <small>TH/s*</small></strong></div></div><div className="mining-disclaimer">*Illustrative UI data only. No live mining contract or payout is connected.</div><button className="outline-button full" onClick={() => choose('Mining')}>Open mining studio <ChevronRight size={15}/></button></div>
           </section>
 
-          <section className="lower-grid"><div className="panel game-panel"><div className="panel-heading"><div><div className="panel-kicker">YOUR COLLECTION</div><h3>Featured characters</h3></div><button className="subtle-button" onClick={() => choose('Game Hub')}>View collection <ChevronRight size={14}/></button></div><div className="character-grid">{characters.map(c => <div className={`character-card ${c.type}`} key={c.name}><div className="character-art"><span>{c.art}</span><small>{c.level}</small></div><div className="character-info"><strong>{c.name}</strong><span>{c.role}</span><div className="stars">{'★'.repeat(c.stars)}<i>{'★'.repeat(5-c.stars)}</i></div></div></div>)}</div></div><div className="panel mission-panel"><div className="panel-heading"><div><div className="panel-kicker">DAILY OBJECTIVES</div><h3>Today's missions</h3></div><button className="icon-button" onClick={() => choose('Rewards')}><MoreHorizontal size={18}/></button></div><div className="mission-item"><div className="mission-icon"><BookOpen size={17}/></div><div className="mission-copy"><strong>Explore the archive</strong><span>Visit 3 pages · 2/3</span><div className="progress"><i style={{width:'66%'}}/></div></div><b>+25</b></div><div className="mission-item"><div className="mission-icon"><Gift size={17}/></div><div className="mission-copy"><strong>Claim daily welcome</strong><span>Daily check-in · Complete</span><div className="progress"><i style={{width:'100%'}}/></div></div><b>+10</b></div><div className="mission-item"><div className="mission-icon"><Swords size={17}/></div><div className="mission-copy"><strong>Win an arena match</strong><span>Battle once · 0/1</span><div className="progress"><i style={{width:'0%'}}/></div></div><b>+50</b></div><button className="outline-button full" onClick={() => choose('Rewards')}>Go to rewards hub <ChevronRight size={15}/></button></div></section>
-        </> : <section className="tab-placeholder panel"><div className="placeholder-icon">{tab === 'Wallet' ? <Wallet/> : tab === 'Mining' ? <Pickaxe/> : tab === 'Game Hub' ? <Swords/> : tab === 'Rewards' ? <Gift/> : <Gem/>}</div><div className="panel-kicker">APKAYA {tab.toUpperCase()}</div><h2>{tab} experience</h2><p>This area is part of the product prototype. Connect approved services and complete the required security, legal and operational reviews before enabling live features.</p><div className="placeholder-cards"><div><ShieldCheck/><strong>Secure by design</strong><span>Server-authoritative actions and audited changes.</span></div><div><Settings/><strong>Admin configurable</strong><span>Country, provider and feature availability.</span></div><div><Globe2/><strong>Built to expand</strong><span>Multi-region and multi-currency ready architecture.</span></div></div><button className="primary-button" onClick={() => choose('Overview')}>Back to overview <ChevronRight size={16}/></button></section>}
+          <section className="lower-grid"><div className="panel game-panel"><div className="panel-heading"><div><div className="panel-kicker">YOUR COLLECTION</div><h3>Featured characters</h3></div><button className="subtle-button" onClick={() => choose('Game Hub')}>View collection <ChevronRight size={14}/></button></div><div className="character-grid">{characters.map(c => <div className={`character-card ${c.type}`} key={c.name}><div className="character-art"><span>{c.art}</span><small>{c.level}</small></div><div className="character-info"><strong>{c.name}</strong><span>{c.role}</span><div className="stars">{'★'.repeat(c.stars)}<i>{'★'.repeat(5-c.stars)}</i></div></div></div>)}</div></div><div className="panel mission-panel">
+  <div className="panel-heading"><div><div className="panel-kicker">REWARDS API</div><h3>Available missions</h3></div><button className="icon-button" onClick={() => choose('Rewards')}><MoreHorizontal size={18}/></button></div>
+  {!rewards?.missions.length && <p className="rewards-empty">Sign in and load active missions to see your objectives.</p>}
+  {rewards?.missions.slice(0,3).map(mission => <div className="mission-item" key={mission.id}><div className="mission-icon"><Gift size={17}/></div><div className="mission-copy"><strong>{mission.title}</strong><span>{mission.progress}/{mission.targetCount} · {mission.cadence.toLowerCase()}</span><div className="progress"><i style={{width:Math.min(100,Math.round(mission.progress / mission.targetCount * 100)) + "%"}}/></div></div><b>+{BigInt(mission.rewardAmount).toLocaleString()}</b></div>)}
+  <button className="outline-button full" onClick={() => choose('Rewards')}>Go to rewards hub <ChevronRight size={15}/></button>
+</div></section>
+        </> : tab === 'Rewards' ? <section className="rewards-page">
+          <div className="rewards-summary panel"><div><div className="panel-kicker">NON-REDEEMABLE REWARD ECONOMY</div><h2>{rewards ? BigInt(rewards.pointsBalance).toLocaleString() : '—'} <small>POINTS</small></h2><p>These are in-platform loyalty points, not cash, crypto, or withdrawable value.</p></div><div className="rewards-summary-icon"><Gift size={30}/></div></div>
+          {rewardsError && <div className="auth-error" role="alert">{rewardsError}</div>}
+          {rewardsLoading && <div className="panel rewards-state">Loading your rewards securely…</div>}
+          {!rewardsLoading && !rewardsError && !rewards && <div className="panel rewards-state">Your rewards could not be loaded. Try again.</div>}
+          {!rewardsLoading && rewards && <div className="rewards-layout">
+            <div className="panel rewards-missions"><div className="panel-heading"><div><div className="panel-kicker">EARN POINTS</div><h3>Available missions</h3></div><button className="subtle-button" onClick={() => void loadRewards()}>Refresh <Activity size={14}/></button></div>
+              {rewards.missions.length === 0 && <p className="rewards-empty">There are no active missions right now.</p>}
+              {rewards.missions.map(mission => <article className="reward-mission-card" key={mission.id}>
+                <div className="reward-mission-icon"><Award size={20}/></div><div className="reward-mission-copy"><strong>{mission.title}</strong><p>{mission.description || 'Complete this mission to earn points.'}</p><span>{mission.cadence === 'DAILY' ? 'Resets daily · UTC' : mission.cadence}</span></div>
+                <div className="reward-mission-action"><b>+{BigInt(mission.rewardAmount).toLocaleString()}</b>
+                  {mission.canClaim ? <button className="primary-button" disabled={rewardActionBusy} onClick={() => void runRewardAction('claim', mission.id)}>Claim</button>
+                    : mission.claimedAt ? <span className="claimed-label"><ShieldCheck size={13}/> Claimed</span>
+                    : mission.trigger === 'DAILY_CHECK_IN' ? <button className="outline-button" disabled={rewardActionBusy || Boolean(mission.completedAt)} onClick={() => void runRewardAction('check-in')}>{mission.completedAt ? 'Completed' : 'Check in'}</button>
+                    : <span className="claimed-label">Awaiting activity</span>}
+                </div>
+              </article>)}
+            </div>
+            <div className="panel rewards-history"><div className="panel-kicker">ACCOUNT ACTIVITY</div><h3>Reward history</h3>
+              {rewards.recentEntries.length === 0 && <p className="rewards-empty">Your claimed rewards will appear here.</p>}
+              {rewards.recentEntries.map(entry => <div className="reward-history-row" key={entry.id}><div><strong>{entry.description}</strong><span>{new Date(entry.createdAt).toLocaleString()}</span></div><b>+{BigInt(entry.amount).toLocaleString()}</b></div>)}
+            </div>
+          </div>}
+        </section> : tab === 'Admin' ? <section className="admin-page">
+          <div className="rewards-summary panel"><div><div className="panel-kicker">ADMIN CONTROL PLANE</div><h2>Mission management</h2><p>Changes are role-protected and written to the immutable audit log.</p></div><div className="rewards-summary-icon"><ShieldCheck size={30}/></div></div>
+          {adminError && <div className="auth-error" role="alert">{adminError}</div>}
+          <div className="panel admin-create"><div className="panel-kicker">NEW MISSION</div><h3>Create daily check-in mission</h3><p className="admin-note">Only the verified daily check-in trigger is enabled. Additional triggers remain disabled until their trusted event verifiers are implemented.</p>
+            <form className="admin-mission-form" onSubmit={createAdminMission}>
+              <label>Mission slug<input value={adminSlug} onChange={e => setAdminSlug(e.target.value)} pattern="[a-z0-9]+(-[a-z0-9]+)*" minLength={2} maxLength={80} required placeholder="daily-check-in-bonus" /></label>
+              <label>Mission title<input value={adminTitle} onChange={e => setAdminTitle(e.target.value)} minLength={2} maxLength={120} required placeholder="Daily check-in bonus" /></label>
+              <label>Description<input value={adminDescription} onChange={e => setAdminDescription(e.target.value)} maxLength={500} placeholder="What the user needs to do" /></label>
+              <label>Points reward<input type="number" inputMode="numeric" min="1" step="1" value={adminReward} onChange={e => setAdminReward(e.target.value)} required /></label>
+              <label className="admin-reason">Operator reason<input value={adminReason} onChange={e => setAdminReason(e.target.value)} minLength={5} maxLength={500} required placeholder="Why is this mission being created?" /></label>
+              <button className="primary-button" type="submit" disabled={adminBusy}>Create mission <ChevronRight size={15}/></button>
+            </form>
+          </div>
+          <div className="panel admin-mission-list"><div className="panel-heading"><div><div className="panel-kicker">CONFIGURATION</div><h3>Mission catalogue</h3></div><button className="subtle-button" onClick={() => void loadAdmin()}>Refresh <Activity size={14}/></button></div>
+            {adminLoading && <p className="rewards-empty">Loading administrator data…</p>}
+            {!adminLoading && adminMissions.length === 0 && <p className="rewards-empty">No missions configured.</p>}
+            {adminMissions.map(mission => <div className="admin-mission-row" key={mission.id}><div><strong>{mission.title}</strong><span>{mission.slug} · {mission.cadence} · {mission.trigger}</span><small>{mission.rewardAmount} points · {mission.targetCount} action</small></div><div className="admin-mission-controls"><span className={'admin-status ' + mission.status.toLowerCase()}>{mission.status}</span>{mission.status === 'ACTIVE' ? <button className="outline-button" disabled={adminBusy} onClick={() => void changeMissionStatus(mission, 'PAUSED')}>Pause</button> : <button className="outline-button" disabled={adminBusy} onClick={() => void changeMissionStatus(mission, 'ACTIVE')}>Activate</button>}<button className="text-button" disabled={adminBusy || mission.status === 'ENDED'} onClick={() => void changeMissionStatus(mission, 'ENDED')}>End</button></div></div>)}
+          </div>
+          <div className="panel admin-audit"><div className="panel-kicker">IMMUTABLE HISTORY</div><h3>Recent administrator actions</h3>
+            {adminAudit.length === 0 && <p className="rewards-empty">Admin changes will appear here.</p>}
+            {adminAudit.map(entry => <div className="reward-history-row" key={entry.id}><div><strong>{entry.action} · {entry.entityType}</strong><span>{entry.actor.displayName} · {entry.reason} · {new Date(entry.createdAt).toLocaleString()}</span></div></div>)}
+          </div>
+        </section> : <section className="tab-placeholder panel"><div className="placeholder-icon">{tab === 'Wallet' ? <Wallet/> : tab === 'Mining' ? <Pickaxe/> : tab === 'Game Hub' ? <Swords/> : tab === 'Rewards' ? <Gift/> : <Gem/>}</div><div className="panel-kicker">APKAYA {tab.toUpperCase()}</div><h2>{tab} experience</h2><p>This area is part of the product prototype. Connect approved services and complete the required security, legal and operational reviews before enabling live features.</p><div className="placeholder-cards"><div><ShieldCheck/><strong>Secure by design</strong><span>Server-authoritative actions and audited changes.</span></div><div><Settings/><strong>Admin configurable</strong><span>Country, provider and feature availability.</span></div><div><Globe2/><strong>Built to expand</strong><span>Multi-region and multi-currency ready architecture.</span></div></div><button className="primary-button" onClick={() => choose('Overview')}>Back to overview <ChevronRight size={16}/></button></section>}
         <footer className="footer"><span>© 2026 APKAYA. All rights reserved.</span><span>Preview environment · No real assets, mining or payouts connected.</span><span><ShieldCheck size={13}/> Built with security in mind</span></footer>
       </div>
     </main>

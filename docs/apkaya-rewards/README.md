@@ -31,6 +31,7 @@ For a new developer or AI coding agent, read [AI Developer Handoff](AI_DEVELOPER
 - [External Integrations and Provider Catalog](INTEGRATIONS_AND_PROVIDER_CATALOG.md)
 - [Wallet, Ledger and Reconciliation](WALLET_LEDGER_AND_RECONCILIATION.md)
 - [Wallet Connectivity and Credentials](WALLET_CONNECTIVITY_AND_CREDENTIALS.md)
+- [Rewards Engine and Non-Redeemable Points Ledger](REWARDS_ENGINE_AND_POINTS_LEDGER.md)
 - [Rewards, Advertising and Fraud Controls](REWARDS_ADVERTISING_AND_FRAUD.md)
 - [Advertising and Reward Network Policy](ADS_AND_REWARD_NETWORK_POLICY.md)
 - [Data Privacy and Retention](DATA_PRIVACY_AND_RETENTION.md)

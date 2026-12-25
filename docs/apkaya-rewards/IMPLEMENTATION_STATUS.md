@@ -1,7 +1,7 @@
 # Implementation Status
 
-**Current milestone:** Rewards engine foundation  
-**Branch:** `feat/rewards-engine-foundation`  
+**Current milestone:** Rewards engine and synthetic paper-trading foundations  
+**Branch:** `feat/paper-trading-foundation` (stacked on `feat/rewards-engine-foundation`)  
 **Status:** code committed to feature branch; awaiting automated and local verification.
 
 ## Merged foundations
@@ -47,3 +47,31 @@
 ## Verification status
 
 No local installation, Prisma generation/migration application, TypeScript build, automated tests, concurrency tests or browser smoke tests have been performed in this environment. The implementation is not build-verified or production-ready. The owner plans to run local verification after the coding milestones are complete; until then, all commits must be reviewed carefully and verification claims must remain explicit.
+
+## Paper-trading foundation delivered on this branch
+
+- Prisma models and migration for isolated paper accounts, synthetic instruments, positions, orders and cash ledger entries.
+- Seeds BTC/USD, ETH/USD and SOL/USD as fixed synthetic demonstration instruments.
+- Creates an auditable virtual starting cash allocation of 10,000 USD per user.
+- Adds authenticated market, portfolio and market-order endpoints.
+- Implements integer micro-USD and quantity-unit calculations, fee-inclusive position cost basis and realized/unrealized simulated P&L.
+- Applies server-side fee, spread and slippage assumptions; no floating-point arithmetic is used for balances or execution calculations.
+- Enforces 1,000 simulated USD maximum order notional, 20 orders per UTC day, non-negative cash and no short selling.
+- Uses atomic daily order slots and conditional position updates to reduce concurrent-order race conditions.
+- Makes order and cash-ledger records immutable and binds idempotency keys to the original order payload.
+- Adds the authenticated Paper Trading web workspace with synthetic-data warning, order form, portfolio and order history.
+
+## Paper-trading boundaries
+
+No exchange API, live market data, real funds, deposits, withdrawals, transfers, partial fills, limit/stop orders, backtesting or AI execution is connected. All prices and performance are synthetic demonstration data.
+
+## Account profile foundation delivered on this branch
+
+- Adds authenticated `GET /api/v1/users/me` and `PATCH /api/v1/users/me` endpoints.
+- Allows the signed-in user to update only their display name.
+- Adds a Settings screen showing account email, role, status, verification state and account creation date.
+- Updates the dashboard profile label after a successful profile change.
+- Prevents email, role, account status and verification-state changes through this endpoint.
+- Clears profile data on account changes and ignores responses from stale sessions.
+
+Email verification, password recovery, email changes, MFA and session revocation remain outstanding identity work.

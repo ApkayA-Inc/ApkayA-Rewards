@@ -1,6 +1,6 @@
 # Trading Integration and Paper-Trading Plan
 
-**Status:** Release A includes a constrained, non-financial paper-trading simulator only. User-connected exchange accounts and live execution remain future capabilities requiring separate legal, provider, security and risk approval. This document does not authorize ApkayA to provide brokerage, investment management, portfolio management, exchange, custody or investment advice.
+**Status:** A constrained synthetic paper-trading simulator is implemented on the feature branch for development review. User-connected exchange accounts and live execution remain future capabilities requiring separate legal, provider, security and risk approval. This document does not authorize ApkayA to provide brokerage, investment management, portfolio management, exchange, custody or investment advice.
 
 ## Product boundary
 
@@ -70,6 +70,27 @@ Reference: https://developers.binance.com/en/docs/products/spot/rest-api
 - Kill switch and no trading when data is stale or provider health is degraded.
 - Backtest results include fees/slippage assumptions and avoid survivorship/look-ahead bias.
 - Clearly label simulated P&L and virtual assets in every view/export.
+
+
+## Implemented synthetic simulator (development)
+
+The current API provides:
+- An isolated virtual USD account with a synthetic 10,000 USD starting allocation and an auditable initial-cash ledger entry.
+- Three fixed synthetic instruments: BTC/USD, ETH/USD and SOL/USD. These are demonstration reference prices, not live quotes.
+- Market buy/sell orders, no leverage and no short selling.
+- Integer micro-USD accounting and 8-decimal quantity units; no floating-point arithmetic for server-side balances.
+- Server-calculated spread (10 bps), slippage (5 bps) and fee (10 bps).
+- A 1,000 simulated USD maximum order notional and 20 orders per UTC day, enforced with an atomic account counter.
+- Per-user cash accounts, positions, fee-inclusive cost basis, realized/unrealized simulated P&L, order history and immutable cash/order records.
+- Idempotent order submission with a key bound to the original instrument, side and quantity. The web client retains the key after a network failure so a retry cannot create a second fill.
+- Buy cash checks and sell position checks; users cannot spend negative cash or sell more than their position.
+
+API routes:
+- `GET /api/v1/paper-trading/market`
+- `GET /api/v1/paper-trading/me`
+- `POST /api/v1/paper-trading/orders`
+
+The UI explicitly labels the environment synthetic. The simulator currently uses fixed demonstration prices and immediate full fills. It does not yet support partial fills, rejected-order history, market closures, live market data, backtesting, strategy bots or external exchange testnet execution. A future market-data adapter must enforce freshness and provider health before any live-data-based simulation is enabled.
 
 ## AI trading bot boundary
 

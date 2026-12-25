@@ -57,3 +57,39 @@ These routes require a valid access token whose current database role is `ADMIN`
 The React Admin tab exposes the currently supported daily check-in mission workflow. The API rejects other trigger types until a trusted event verifier exists.
 
 There is intentionally no public role-elevation or default administrator account. A trusted repository/database operator must provision the first administrator out of band after verifying ownership. Never add a self-service role change endpoint. Mission deletion is not exposed; pause or end missions so historical records remain referentially intact.
+
+## Paper-trading endpoints
+
+All routes require an authenticated user access token.
+
+- `GET /api/v1/paper-trading/market` — lists enabled synthetic demonstration instruments and their reference prices.
+- `GET /api/v1/paper-trading/me` — creates/returns the user's isolated simulated USD account, positions and recent fills.
+- `POST /api/v1/paper-trading/orders` — submits a simulated market buy or sell.
+
+Order body:
+```json
+{
+  "idempotencyKey": "client-generated-unique-key",
+  "instrumentId": "paper_btc_usd",
+  "side": "BUY",
+  "quantity": "0.001"
+}
+```
+
+The simulator allocates 10,000 virtual USD per user. It supports BTC/USD, ETH/USD and SOL/USD using fixed synthetic reference prices, market orders only, no leverage and no short selling. Risk limits are 1,000 simulated USD per order and 20 orders per UTC day. Simulation assumptions are 10 bps fee, 10 bps spread and 5 bps slippage. Prices, fills, balances and P&L are synthetic and have no real monetary value. The order and cash ledger records are immutable; order idempotency keys are bound to the original order payload.
+
+The current simulator does not connect to an exchange, does not use live market data, does not support partial fills, limit/stop orders or AI execution, and cannot deposit, withdraw or transfer funds.
+
+## User profile endpoints
+
+- `GET /api/v1/users/me` — returns the authenticated user's profile.
+- `PATCH /api/v1/users/me` — updates the authenticated user's display name only.
+
+The endpoint derives the user ID from the verified access token. Users cannot change their email, role, account status or verification state through this API. Email changes, password recovery, email verification and MFA remain separate identity workflows and are not enabled yet.
+
+## User profile endpoints
+
+- `GET /api/v1/users/me` — returns the authenticated user's profile.
+- `PATCH /api/v1/users/me` — updates the authenticated user's display name only.
+
+The endpoint derives the user ID from the verified access token. Users cannot change their email, role, account status or verification state through this API. Email changes, password recovery, email verification and MFA remain separate identity workflows and are not enabled yet.

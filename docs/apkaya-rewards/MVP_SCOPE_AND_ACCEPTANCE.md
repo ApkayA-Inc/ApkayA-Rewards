@@ -42,10 +42,12 @@
 
 ### Paper trading (simulation only)
 - Internal paper-trading simulator with synthetic virtual balances; no deposits, withdrawals or customer funds.
-- Simulated orders and fills record the market-data source and timestamp, spread, fees, slippage, partial fills and rejected-order behavior.
+- Simulated market orders record the synthetic data source and timestamp, spread, fees and slippage assumptions.
+- Server-enforced limits reject orders that exceed the per-order cap, daily order cap, available virtual cash or sellable position. The initial simulator uses immediate full fills; partial-fill simulation is a later extension.
 - Strategy/AI output is a proposal only; deterministic policy and risk checks govern simulated order acceptance.
 - Clearly label virtual assets and simulated P&L in every screen and export.
-- Stale market data, unsupported instruments or breached simulation limits must block new simulated orders.
+- The current synthetic-price mode is explicitly labelled and timestamped; unsupported instruments or breached simulation limits block orders.
+- Any future live market-data adapter must block stale quotes or degraded provider health before accepting simulated orders.
 - No user-connected exchange accounts, live execution, investment advice or guaranteed-return claims in Release A.
 
 ### Game Hub foundation

@@ -127,7 +127,7 @@ The following routes exist in the current implementation. The runtime prefix is 
 | GET/POST | `/api/v1/virtual-mining/*` | Bearer access token | Virtual mining status and session controls |
 | GET/POST/PATCH | `/api/v1/admin/*` | Admin bearer token | Mission configuration and audit operations |
 
-The API currently uses short-lived bearer access tokens. Refresh-token rotation, HttpOnly browser sessions, MFA and device/session management are not yet implemented.
+The API uses short-lived bearer access tokens plus HttpOnly browser refresh cookies. Refresh-token rotation and device-session management are implemented on the secure-session branch; MFA and email-change workflows remain future work.
 
 ## Secure authentication session routes
 

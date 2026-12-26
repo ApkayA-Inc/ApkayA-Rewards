@@ -9,7 +9,7 @@ This document is the entry point for any AI coding agent, contractor or develope
 - Main branch: `main`.
 - Primary product docs: `docs/apkaya-rewards/`.
 - Separate creative IP: `docs/b-unbound-beyond-the-known-world/`. It is not the product's default game canon.
-- Current repository state: frontend prototype and planning documents; not a production app.
+- Current repository state: React web app plus NestJS/PostgreSQL development API foundations for rewards, paper trading, virtual mining, verified accounts and secure browser sessions; still not a production app.
 
 ## 2. Mandatory first reads
 

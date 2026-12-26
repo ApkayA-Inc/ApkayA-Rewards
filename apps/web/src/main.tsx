@@ -893,6 +893,7 @@ function App() {
                   const isSuperAdmin = session?.user.role === 'SUPER_ADMIN'
                   const isCreator = version.createdBy.id === session?.user.id
                   const isApprover = version.approvedBy?.id === session?.user.id
+                  const versionConfig = version.config
                   return <Card key={version.id} className="admin-config-version" variant="muted" padding={3}>
                     <AstryxStack gap={2}>
                       <div className="admin-config-version-top">
@@ -902,7 +903,7 @@ function App() {
                       <p>{version.reason}</p>
                       {version.approvalReason && <small>Approval: {version.approvalReason}</small>}
                       {version.rejectionReason && <small>Rejection: {version.rejectionReason}</small>}
-                      {version.config && <button className="text-button" type="button" onClick={() => setAdminConfigText(JSON.stringify(version.config, null, 2))}>Load this version into editor</button>}
+                      {versionConfig && <button className="text-button" type="button" onClick={() => setAdminConfigText(JSON.stringify(versionConfig, null, 2))}>Load this version into editor</button>}
                       {isSuperAdmin && version.status === 'DRAFT' && !isCreator && <div className="admin-config-review-actions"><AstryxButton label="Approve" variant="secondary" isDisabled={adminConfigBusy || adminConfigReason.trim().length < 5} onClick={() => void runAdminConfigDecision(version.version, 'approve')}/><AstryxButton label="Reject" variant="destructive" isDisabled={adminConfigBusy || adminConfigReason.trim().length < 5} onClick={() => void runAdminConfigDecision(version.version, 'reject')}/></div>}
                       {isSuperAdmin && version.status === 'APPROVED' && isApprover && <AstryxButton label="Publish approved version" variant="primary" isDisabled={adminConfigBusy || adminConfigReason.trim().length < 5} onClick={() => void runAdminConfigDecision(version.version, 'publish')}/>}
                     </AstryxStack>

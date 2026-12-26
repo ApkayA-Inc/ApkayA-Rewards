@@ -67,6 +67,7 @@ test('a country cannot be enabled without recorded compliance approval', () => {
     name: 'Philippines',
     enabled: true,
     complianceApproved: false,
+    complianceEvidenceReference: null,
     defaultCurrencyCode: 'PHP',
     supportedLocales: ['en-PH'],
   });

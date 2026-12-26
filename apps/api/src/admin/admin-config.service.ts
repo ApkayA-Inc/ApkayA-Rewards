@@ -47,7 +47,7 @@ export class AdminConfigService {
         createdBy: item.createdBy,
         approvedBy: item.approvedBy,
         publishedBy: item.publishedBy,
-        config: item.status === PlatformConfigStatus.DRAFT ? platformConfigSchema.parse(item.config) : undefined,
+        config: [PlatformConfigStatus.DRAFT, PlatformConfigStatus.APPROVED].includes(item.status) ? platformConfigSchema.parse(item.config) : undefined,
       })),
     };
   }

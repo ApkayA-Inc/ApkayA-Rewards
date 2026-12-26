@@ -86,6 +86,7 @@ export class AuthController {
   ) {
     const result = await this.auth.login(dto, request.get('user-agent'));
     const { refreshToken, refreshExpiresAt, ...publicResult } = result;
+    response.setHeader('Cache-Control', 'no-store');
     this.setRefreshCookie(response, refreshToken, refreshExpiresAt);
     return publicResult;
   }
@@ -97,6 +98,7 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ) {
     this.assertTrustedOrigin(request);
+    response.setHeader('Cache-Control', 'no-store');
     const result = await this.auth.refresh(this.readRefreshCookie(request), request.get('user-agent'));
     const { refreshToken, refreshExpiresAt, ...publicResult } = result;
     this.setRefreshCookie(response, refreshToken, refreshExpiresAt);
@@ -110,6 +112,7 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ) {
     this.assertTrustedOrigin(request);
+    response.setHeader('Cache-Control', 'no-store');
     const result = await this.auth.logout(this.readRefreshCookie(request));
     this.clearRefreshCookie(response);
     return result;

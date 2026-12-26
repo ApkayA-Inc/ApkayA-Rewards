@@ -67,3 +67,12 @@ Each browser session has a proposed fixed 30-day absolute lifetime. The implemen
 ## Administrator account controls
 
 The current admin user-management implementation applies server-side role checks, reason-required mutations, self-modification protection, no API path for granting SUPER_ADMIN, session invalidation on role/status changes, and transactionally recorded before/after audit snapshots. A PostgreSQL trigger rejects UPDATE and DELETE against the audit table. This does not protect against a database owner or infrastructure administrator disabling the trigger or rewriting storage; production must export audit events to independently controlled immutable storage. Privileged MFA/passkeys, maker-checker approvals, break-glass access, admin anomaly monitoring and a documented first-super-admin bootstrap process remain mandatory release gates.
+
+
+## Versioned platform configuration controls
+
+The Admin Configuration Center validates configuration against a strict schema, rejects unknown keys and raw provider credential values, and stores only secret-manager references. The public snapshot removes those references. Country enablement requires an explicit compliance approval marker and evidence reference. Payment/ad provider registry entries are limited to disabled or sandbox modes in this release.
+
+Configuration drafts require independent SUPER_ADMIN approval. The draft creator cannot approve or reject the draft, and only the recorded approver can publish. Publishing checks the base version, supersedes the old version atomically and records each transition in the append-only audit log. A partial unique index enforces one published version. This is an application/database workflow, not a substitute for independent audit export or privileged MFA.
+
+The current schema blocks production payment, deposit, withdrawal, real-mining, token-transfer, live-trading and rewarded-ad feature flags. Provider secret-manager connectivity, signed public snapshots, automated credential validation, staged rollout and independent audit export remain production gates.

@@ -380,17 +380,31 @@ function App() {
     if (tab === 'Admin' && session) void loadAdmin()
   }, [tab, session?.accessToken])
   const parsedAdminConfig = (() => {
-    try { return JSON.parse(adminConfigText) as PlatformConfig }
-    catch { return null }
+    try {
+      const parsed = JSON.parse(adminConfigText) as PlatformConfig
+      if (!parsed || parsed.schemaVersion !== 1
+        || !Array.isArray(parsed.countries) || !Array.isArray(parsed.currencies)
+        || !Array.isArray(parsed.networks) || !Array.isArray(parsed.paymentProviders)
+        || !Array.isArray(parsed.adProviders) || !parsed.featureFlags) return null
+      const validCurrencies = parsed.currencies.every(item => item && typeof item.code === 'string'
+        && typeof item.name === 'string' && typeof item.symbol === 'string'
+        && typeof item.decimals === 'number' && typeof item.enabled === 'boolean'
+        && ['FIAT', 'CRYPTO', 'POINTS'].includes(item.kind))
+      const validCountries = parsed.countries.every(item => item && typeof item.code === 'string'
+        && typeof item.name === 'string' && typeof item.enabled === 'boolean'
+        && typeof item.complianceApproved === 'boolean' && Array.isArray(item.supportedLocales)
+        && (item.complianceEvidenceReference === null || typeof item.complianceEvidenceReference === 'string')
+        && (item.defaultCurrencyCode === null || typeof item.defaultCurrencyCode === 'string'))
+      return validCurrencies && validCountries ? parsed : null
+    } catch { return null }
   })()
   const updateAdminConfig = (updater: (config: PlatformConfig) => PlatformConfig) => {
-    try {
-      const current = JSON.parse(adminConfigText) as PlatformConfig
-      setAdminConfigText(JSON.stringify(updater(current), null, 2))
-      setAdminError('')
-    } catch {
-      setAdminError('The advanced JSON contains a syntax error. Correct it before using the structured editors.')
+    if (!parsedAdminConfig) {
+      setAdminError('The advanced JSON is invalid or incomplete. Correct it before using the structured editors.')
+      return
     }
+    setAdminConfigText(JSON.stringify(updater(parsedAdminConfig), null, 2))
+    setAdminError('')
   }
   const addAdminCurrency = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -990,7 +1004,7 @@ function App() {
                   <label>Locales<input value={newCountry.supportedLocales} onChange={event => setNewCountry(value => ({ ...value, supportedLocales: event.target.value }))} placeholder="en, fil"/></label>
                   <label>Compliance evidence reference<input value={newCountry.complianceEvidenceReference} onChange={event => setNewCountry(value => ({ ...value, complianceEvidenceReference: event.target.value }))} maxLength={250} placeholder="evidence://approval-record"/></label>
                   <label className="admin-config-check"><input type="checkbox" checked={newCountry.complianceApproved} onChange={event => setNewCountry(value => ({ ...value, complianceApproved: event.target.checked }))}/> Compliance approved</label>
-                  <AstryxButton label="Add country (disabled)" variant="secondary" type="submit" isDisabled={!parsedAdminConfig || adminConfigBusy}/>
+                  <AstryxButton label="Add country" variant="secondary" type="submit" isDisabled={!parsedAdminConfig || adminConfigBusy}/>
                 </form>
                 <div className="admin-config-entry-list">
                   {(parsedAdminConfig?.countries ?? []).map(country => {

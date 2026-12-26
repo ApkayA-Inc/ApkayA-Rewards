@@ -2,7 +2,7 @@
 
 **A multi-currency rewards, cloud-mining services and fantasy RPG ecosystem.**
 
-This repository contains the product foundation for ApkayA Rewards: product specifications, architecture and a responsive web experience concept. It is not a live financial product and does not currently process payments, hold customer funds, mine cryptocurrency, issue tokens, or award redeemable balances.
+This repository contains the product foundation and an actively developed MVP implementation for ApkayA Rewards: a React/Vite web app, NestJS API, PostgreSQL/Prisma data layer, rewards ledger, synthetic paper trading, virtual-mining simulation, account verification and secure browser sessions. It is not a production financial product and does not process payments, hold customer funds, mine cryptocurrency, issue tokens, or award redeemable balances.
 
 ## Product direction
 
@@ -15,7 +15,8 @@ This repository contains the product foundation for ApkayA Rewards: product spec
 
 ## Repository structure
 
-- `apps/web/` — responsive React/Vite product website and UI prototype.
+- `apps/web/` — responsive React/Vite product web app and dashboard.
+- `apps/api/` — NestJS API, Prisma schema and PostgreSQL migrations.
 - `docs/apkaya-rewards/` — primary ApkayA Rewards product documentation.
 - `docs/b-unbound-beyond-the-known-world/` — separate creative universe reference: **B:UNBOUND — Beyond the Known World**.
 - `gitbook-docs.yaml` — GitBook site configuration and space-to-directory mappings.
@@ -24,7 +25,7 @@ This repository contains the product foundation for ApkayA Rewards: product spec
 
 ### ApkayA Rewards — primary project
 
-Start with the [ApkayA Rewards documentation home](docs/apkaya-rewards/README.md). New developers and AI coding agents should begin with the [AI Developer Handoff](docs/apkaya-rewards/AI_DEVELOPER_HANDOFF.md), then follow the [Repository Audit](docs/apkaya-rewards/REPOSITORY_AUDIT.md), [Delivery Master Plan](docs/apkaya-rewards/DELIVERY_MASTER_PLAN.md), and [MVP Acceptance Criteria](docs/apkaya-rewards/MVP_SCOPE_AND_ACCEPTANCE.md). The current execution plan is documented; the app itself remains a prototype.
+Start with the [ApkayA Rewards documentation home](docs/apkaya-rewards/README.md). New developers and AI coding agents should begin with the [AI Developer Handoff](docs/apkaya-rewards/AI_DEVELOPER_HANDOFF.md), then follow the [Repository Audit](docs/apkaya-rewards/REPOSITORY_AUDIT.md), [Delivery Master Plan](docs/apkaya-rewards/DELIVERY_MASTER_PLAN.md), and [MVP Acceptance Criteria](docs/apkaya-rewards/MVP_SCOPE_AND_ACCEPTANCE.md). The current execution plan and implementation status are documented. The web experience still contains preview-only areas, while implemented API modules are development foundations pending automated and local verification.
 
 Existing product references:
 
@@ -43,16 +44,28 @@ Existing product references:
 
 The original anime, novel and RPG universe reference is maintained as a separate creative project. Begin with the [B:UNBOUND universe guide](docs/b-unbound-beyond-the-known-world/README.md) and its [table of contents](docs/b-unbound-beyond-the-known-world/SUMMARY.md).
 
-## Run the web concept
+## Run the development app
+
+From the repository root:
 
 ```bash
 npm install
+docker compose up -d postgres
+cp apps/api/.env.example apps/api/.env
+npm run db:generate
+npm run prisma:deploy --workspace apps/api
+npm run dev:api
+```
+
+In a second terminal, start the web app:
+
+```bash
 npm run dev
 ```
 
-To build the web app, run `npm run build` from the repository root. The app source lives in `apps/web/`.
+To build both workspaces, run `npm run build` from the repository root. The API setup and current route coverage are documented in [apps/api/README.md](apps/api/README.md).
 
-The prototype uses sample display data only. Never interpret sample balances, mining output, token prices, rewards or player stats as real account data.
+Some dashboard areas still use preview data or placeholder actions. Never interpret sample balances, mining output, token prices, rewards or player stats as real account data.
 
 ## Non-negotiable launch gates
 

@@ -140,7 +140,11 @@ Run these in an isolated test environment after SMTP and database configuration 
 - [ ] SMTP failures do not disclose whether an account exists; delivery failures are logged without logging raw tokens in production.
 - [ ] Development-only email links appear in API logs and are never returned in API JSON responses.
 
-## 12. Secure session and refresh-token test cases
+## 12. Automated API security unit tests
+
+The API workspace includes Node's built-in test runner coverage for session creation, refresh-token rotation, refresh-token replay detection and password-reset session revocation. CI runs these tests after the monorepo build with `npm test --workspace apps/api`. These unit tests complement, but do not replace, PostgreSQL-backed integration tests and browser-level CSRF/cookie tests.
+
+## 13. Secure session and refresh-token test cases
 
 - [ ] Login sets an HttpOnly refresh cookie and never includes a refresh token in the JSON response.
 - [ ] Production refresh cookies are Secure, HttpOnly, SameSite=None and scoped to the auth route; development cookies remain usable on localhost.

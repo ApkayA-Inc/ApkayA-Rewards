@@ -45,7 +45,9 @@ export class AuthController {
     if (!header) return undefined;
     const prefix = `${REFRESH_COOKIE}=`;
     const item = header.split(';').map((part) => part.trim()).find((part) => part.startsWith(prefix));
-    return item ? decodeURIComponent(item.slice(prefix.length)) : undefined;
+    if (!item) return undefined;
+    try { return decodeURIComponent(item.slice(prefix.length)); }
+    catch { return undefined; }
   }
 
   private setRefreshCookie(response: Response, token: string, expiresAt: Date) {
@@ -124,6 +126,7 @@ export class AuthController {
     @CurrentUser() user: AuthenticatedUser,
     @Res({ passthrough: true }) response: Response,
   ) {
+    response.setHeader('Cache-Control', 'no-store');
     const result = await this.auth.logoutAll(user.userId);
     this.clearRefreshCookie(response);
     return result;
@@ -131,7 +134,8 @@ export class AuthController {
 
   @Get('sessions')
   @UseGuards(AuthGuard('jwt'))
-  sessions(@CurrentUser() user: AuthenticatedUser) {
+  sessions(@CurrentUser() user: AuthenticatedUser, @Res({ passthrough: true }) response: Response) {
+    response.setHeader('Cache-Control', 'no-store');
     return this.auth.listSessions(user.userId, user.sessionId);
   }
 
@@ -142,6 +146,7 @@ export class AuthController {
     @Param('sessionId') sessionId: string,
     @Res({ passthrough: true }) response: Response,
   ) {
+    response.setHeader('Cache-Control', 'no-store');
     const result = await this.auth.revokeSession(user.userId, sessionId);
     if (sessionId === user.sessionId) this.clearRefreshCookie(response);
     return result;

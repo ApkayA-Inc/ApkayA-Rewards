@@ -140,3 +140,8 @@ The API uses short-lived bearer access tokens plus HttpOnly browser refresh cook
 | DELETE | `/api/v1/auth/sessions/:sessionId` | Bearer access JWT bound to active session | Revoke one caller-owned device session |
 
 The refresh token is sent only as an HttpOnly cookie and never in JSON. Access JWTs are short-lived and checked against the active session record on every protected request. Production refresh/logout requests must originate from the exact configured `WEB_ORIGIN`.
+
+
+## Implemented administrator user-management API
+
+The current NestJS API implements the user-management routes and permission matrix in [Admin User Management](ADMIN_USER_MANAGEMENT.md). The API enforces roles server-side, requires a reason for every account mutation, writes before/after audit snapshots in the same transaction, and invalidates existing sessions when account status or role changes. Privileged MFA, maker-checker approval and production audit export remain release gates; the current implementation must not be interpreted as satisfying those controls.

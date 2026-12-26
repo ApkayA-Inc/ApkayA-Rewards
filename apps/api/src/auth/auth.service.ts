@@ -129,7 +129,7 @@ export class AuthService {
     };
   }
 
-  async login(dto: LoginDto) {
+  async login(dto: LoginDto, userAgent?: string) {
     const email = dto.email.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({ where: { email } });
     const valid = user ? await compare(dto.password, user.passwordHash) : false;
@@ -141,7 +141,13 @@ export class AuthService {
     }
 
     await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
-    return { user: publicUser(user), ...(await this.issueToken(user)) };
+    const session = await this.createSession(user.id, userAgent);
+    return {
+      user: publicUser(user),
+      ...(await this.issueToken(user, session.id)),
+      refreshToken: session.refreshToken,
+      refreshExpiresAt: session.expiresAt,
+    };
   }
 
   async profile(userId: string) {
@@ -242,12 +248,160 @@ export class AuthService {
     return { reset: true, message: 'Password updated. Sign in with your new password.' };
   }
 
-  private async issueToken(user: User) {
+  private async createSession(userId: string, userAgent?: string) {
+    const { raw, tokenHash } = this.createRawToken();
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const session = await this.prisma.authSession.create({
+      data: {
+        userId,
+        userAgent: userAgent?.slice(0, 500) || null,
+        createdAt: now,
+        lastUsedAt: now,
+        expiresAt,
+        refreshTokens: { create: { tokenHash, expiresAt } },
+      },
+    });
+    return { id: session.id, refreshToken: raw, expiresAt };
+  }
+
+  private async revokeSessionById(sessionId: string, reason: string) {
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.authSession.updateMany({
+        where: { id: sessionId, revokedAt: null },
+        data: { revokedAt: now, revokeReason: reason },
+      });
+      await tx.refreshToken.updateMany({
+        where: { sessionId, revokedAt: null },
+        data: { revokedAt: now },
+      });
+    });
+  }
+
+  async refresh(rawToken: string | undefined, userAgent?: string) {
+    if (!rawToken) throw new UnauthorizedException('Your session has expired. Sign in again.');
+    const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+    const existing = await this.prisma.refreshToken.findUnique({
+      where: { tokenHash },
+      include: { session: { include: { user: true } } },
+    });
+    if (!existing) throw new UnauthorizedException('Your session has expired. Sign in again.');
+
+    const session = existing.session;
+    const user = session.user;
+    if (existing.usedAt) {
+      await this.revokeSessionById(session.id, 'REFRESH_TOKEN_REUSE');
+      throw new UnauthorizedException('Session security check failed. Sign in again.');
+    }
+    const now = new Date();
+    if (existing.revokedAt || session.revokedAt || session.expiresAt <= now || existing.expiresAt <= now ||
+      user.status !== 'ACTIVE' || !user.emailVerifiedAt) {
+      throw new UnauthorizedException('Your session has expired. Sign in again.');
+    }
+
+    const next = this.createRawToken();
+    const rotation = await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.refreshToken.updateMany({
+        where: { id: existing.id, usedAt: null, revokedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now },
+      });
+      if (claimed.count !== 1) {
+        await tx.authSession.updateMany({
+          where: { id: session.id, revokedAt: null },
+          data: { revokedAt: now, revokeReason: 'REFRESH_TOKEN_REUSE' },
+        });
+        await tx.refreshToken.updateMany({
+          where: { sessionId: session.id, revokedAt: null },
+          data: { revokedAt: now },
+        });
+        return { reuseDetected: true };
+      }
+      await tx.refreshToken.create({
+        data: { sessionId: session.id, tokenHash: next.tokenHash, expiresAt: session.expiresAt },
+      });
+      await tx.authSession.update({
+        where: { id: session.id },
+        data: { lastUsedAt: now, userAgent: userAgent?.slice(0, 500) || session.userAgent },
+      });
+      return { reuseDetected: false };
+    });
+    if (rotation.reuseDetected) {
+      throw new UnauthorizedException('Session security check failed. Sign in again.');
+    }
+
+    return {
+      user: publicUser(user),
+      ...(await this.issueToken(user, session.id)),
+      refreshToken: next.raw,
+      refreshExpiresAt: session.expiresAt,
+    };
+  }
+
+  async logout(rawToken?: string) {
+    if (rawToken) {
+      const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+      const token = await this.prisma.refreshToken.findUnique({ where: { tokenHash } });
+      if (token) await this.revokeSessionById(token.sessionId, 'USER_LOGOUT');
+    }
+    return { loggedOut: true };
+  }
+
+  async logoutAll(userId: string) {
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.authSession.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: now, revokeReason: 'USER_LOGOUT_ALL' },
+      });
+      await tx.refreshToken.updateMany({
+        where: { session: { userId }, revokedAt: null },
+        data: { revokedAt: now },
+      });
+    });
+    return { loggedOut: true, allSessionsRevoked: true };
+  }
+
+  async listSessions(userId: string, currentSessionId: string) {
+    const sessions = await this.prisma.authSession.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { lastUsedAt: 'desc' },
+      select: { id: true, userAgent: true, createdAt: true, lastUsedAt: true, expiresAt: true },
+    });
+    return {
+      sessions: sessions.map((session) => ({
+        ...session,
+        isCurrent: session.id === currentSessionId,
+        device: session.userAgent || 'Unknown device',
+      })),
+    };
+  }
+
+  async revokeSession(userId: string, sessionId: string) {
+    const now = new Date();
+    const result = await this.prisma.$transaction(async (tx) => {
+      const revoked = await tx.authSession.updateMany({
+        where: { id: sessionId, userId, revokedAt: null },
+        data: { revokedAt: now, revokeReason: 'USER_REVOKED' },
+      });
+      if (revoked.count > 0) {
+        await tx.refreshToken.updateMany({
+          where: { sessionId, revokedAt: null },
+          data: { revokedAt: now },
+        });
+      }
+      return revoked.count > 0;
+    });
+    return { revoked: result };
+  }
+
+  private async issueToken(user: User, sessionId: string) {
     const accessToken = await this.jwt.signAsync({
       sub: user.id,
       email: user.email,
       role: user.role,
       tokenVersion: user.tokenVersion,
+      sid: sessionId,
     });
     return {
       accessToken,

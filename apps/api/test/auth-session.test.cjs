@@ -123,7 +123,7 @@ test('replaying a consumed refresh token revokes its complete session family', a
 
   await assert.rejects(
     () => makeService(prisma, user).refresh(oldRaw),
-    (error) => error.status === 401,
+    (error) => typeof error.getStatus === 'function' && error.getStatus() === 401,
   );
   assert.equal(sessionRevocation.where.id, 'session_1');
   assert.equal(sessionRevocation.data.revokeReason, 'REFRESH_TOKEN_REUSE');

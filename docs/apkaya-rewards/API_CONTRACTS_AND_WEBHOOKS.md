@@ -128,3 +128,15 @@ The following routes exist in the current implementation. The runtime prefix is 
 | GET/POST/PATCH | `/api/v1/admin/*` | Admin bearer token | Mission configuration and audit operations |
 
 The API currently uses short-lived bearer access tokens. Refresh-token rotation, HttpOnly browser sessions, MFA and device/session management are not yet implemented.
+
+## Secure authentication session routes
+
+| Method | Route | Authentication | Purpose |
+|---|---|---|---|
+| POST | `/api/v1/auth/refresh` | HttpOnly refresh cookie + trusted browser Origin | Rotate refresh token and issue a new access JWT |
+| POST | `/api/v1/auth/logout` | HttpOnly refresh cookie + trusted browser Origin | Revoke the current device session |
+| POST | `/api/v1/auth/logout-all` | Bearer access JWT bound to active session | Revoke all account sessions |
+| GET | `/api/v1/auth/sessions` | Bearer access JWT bound to active session | List the caller's active device sessions |
+| DELETE | `/api/v1/auth/sessions/:sessionId` | Bearer access JWT bound to active session | Revoke one caller-owned device session |
+
+The refresh token is sent only as an HttpOnly cookie and never in JSON. Access JWTs are short-lived and checked against the active session record on every protected request. Production refresh/logout requests must originate from the exact configured `WEB_ORIGIN`.

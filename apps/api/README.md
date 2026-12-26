@@ -18,18 +18,29 @@ NestJS API foundation for the ApkayA Rewards monorepo.
 
 Health: `GET http://localhost:4000/api/v1/health`.
 
-## Authentication endpoints
-- `POST /api/v1/auth/register` — create a development account.
-- `POST /api/v1/auth/login` — issue a short-lived access token.
+## Identity and session endpoints
+
+- `POST /api/v1/auth/register` — creates an unverified account and sends an email verification link; does not issue an access token.
+- `POST /api/v1/auth/verify-email` — consumes a single-use verification token.
+- `POST /api/v1/auth/resend-verification` — requests a new verification link with a generic response.
+- `POST /api/v1/auth/login` — signs in verified users, returns a short-lived access token and sets an HttpOnly refresh cookie.
+- `POST /api/v1/auth/refresh` — rotates the HttpOnly refresh cookie and returns a new access token.
+- `POST /api/v1/auth/logout` — revokes the current device session and clears its cookie.
+- `POST /api/v1/auth/logout-all` — revokes all active device sessions.
+- `GET /api/v1/auth/sessions` — lists active device sessions for the authenticated account.
+- `DELETE /api/v1/auth/sessions/:sessionId` — revokes one account-owned device session.
+- `POST /api/v1/auth/forgot-password` and `POST /api/v1/auth/reset-password` — request and consume one-time password reset links.
 - `GET /api/v1/auth/me` — authenticated profile; requires `Authorization: Bearer <token>`.
 
 Example registration body:
+
 ```json
 {"email":"demo@example.com","password":"ChangeThisPassword123!","displayName":"Demo Explorer"}
 ```
 
 ## Security boundary
-This is a development foundation, not production-ready identity. Email verification, password recovery, refresh-token rotation/revocation, MFA, session/device management, admin bootstrap, durable audit events, production CORS/rate limits and automated security tests remain required. Never use real customer data or production secrets in local development.
+
+This is a development implementation foundation, not production-ready identity. Access JWTs are short-lived and stored in React memory; refresh tokens are opaque, single-use, stored only as SHA-256 hashes and delivered to browsers only through HttpOnly cookies. Password reset revokes all device sessions. Remaining work includes MFA, email-change verification, native mobile Keychain/Keystore token transport, expired-session cleanup, security monitoring, admin bootstrap procedures and automated security/integration tests. Never use real customer data or production secrets in local development.
 
 ## Rewards endpoints
 

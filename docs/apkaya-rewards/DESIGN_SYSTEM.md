@@ -43,3 +43,9 @@ Target WCAG 2.2 AA contrast. Do not use color alone to communicate status. Respe
 
 ## Status
 This is the initial codebase design direction, not a final approved identity system. Final logo artwork, component library, responsive screen set and investor-grade visual assets require the Figma/graphic-design review and explicit brand approval.
+
+## Component system direction
+
+Astryx is adopted incrementally as the shared React component system. The first implementation is in the Admin Configuration Center using Card, Button, Badge, Heading and Stack. The package and theme versions are pinned together at 0.7.37; Astryx is currently beta and requires React 19+.
+
+ApkayA keeps ownership of its midnight/gold/cyan brand identity, navigation shell, game presentation and product-specific visual language. Neutral is a semantic foundation for accessible shared controls, not a replacement for the ApkayA brand. See [Astryx UI Integration](ASTRYX_UI_INTEGRATION.md) for package, Vite, theming, adoption and verification rules.

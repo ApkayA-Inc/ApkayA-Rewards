@@ -155,3 +155,14 @@ A decision becomes **Approved for release** only when it includes the chosen opt
 ## Related business model specification
 
 See [International Business and Financial Model](INTERNATIONAL_BUSINESS_AND_FINANCIAL_MODEL.md) for revenue lines, reward funding and reserves, wallet/ledger economics, mining unit economics, token financial boundaries, advertising margins, operating costs, international market-entry checks and approval gates.
+
+
+## 11. Administrator operations decisions added 26 December 2026
+
+| ID | Decision | Status | Why it matters | Owner |
+|---|---|---|---|---|
+| D-094 | First SUPER_ADMIN bootstrap, recovery and break-glass process | Open | Public registration must never grant privileged roles; privileged access needs a controlled recovery path | Founder + security |
+| D-095 | Account closure, data retention, appeal and reinstatement policy | Open | Determines what CLOSED means operationally and how privacy/legal retention duties are met | Product + legal/privacy |
+| D-096 | Maker-checker approval thresholds for staff role changes and account closure | Open | Prevents one operator from unilaterally making high-impact administrative changes | Operations + security |
+| D-097 | Privileged staff MFA/passkey enforcement and recovery policy | Open; required before production admin access | Protects high-impact administrative accounts from password/session compromise | Security |
+| D-098 | Independent audit-log export, retention and monitoring destination | Open; required before production | The database trigger is not protection against privileged database owners or infrastructure compromise | Security + operations |

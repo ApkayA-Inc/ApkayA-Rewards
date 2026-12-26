@@ -151,3 +151,18 @@ Engineering rules:
 - Password reset must continue to increment `User.tokenVersion` so older JWTs are rejected.
 - Preserve generic forgot-password and resend-verification responses.
 - Do not treat email verification as KYC/AML or payment-provider approval.
+
+## Latest implementation branch: secure session management
+
+The `feat/secure-session-management` branch builds on email verification and password recovery. It adds database-backed sessions, rotating opaque refresh tokens, reuse detection, session revocation, HttpOnly browser cookies, refresh-aware frontend API requests and device management in Settings.
+
+Preserve these rules:
+- Never return refresh-token values from API JSON or expose them to browser JavaScript.
+- Store only SHA-256 hashes of refresh tokens.
+- Keep refresh tokens single-use and revoke the session family on reuse.
+- Bind access JWTs to a session ID and check session revocation on every protected API request.
+- Require the exact configured browser Origin for cookie-based refresh/logout operations.
+- Keep access tokens in memory only; do not add localStorage/sessionStorage persistence.
+- Keep the fixed 30-day absolute session lifetime unless a separately reviewed product/security decision changes it.
+- Native mobile clients need a separate secure-storage flow; do not return refresh tokens to web clients as a shortcut.
+- Do not add real wallet custody, fiat payments, cash-outs, token issuance or live trading to this identity milestone.

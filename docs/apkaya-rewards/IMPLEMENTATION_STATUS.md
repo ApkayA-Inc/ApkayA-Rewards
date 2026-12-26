@@ -87,3 +87,32 @@ Email verification, password recovery, email changes, MFA and session revocation
 - Labels output as non-redeemable simulated credits and explicitly states that no real mining, token issuance or blockchain integration exists.
 
 The simulation is not an APKYA token ledger, real mining service, proof-of-work implementation, mining pool client, investment product or cash-equivalent balance. Its rate and hashrate are fixed demonstration parameters and are not production economic settings.
+
+## Account verification and recovery foundation delivered on this branch
+
+- Registration creates an unverified account and no longer issues an access token before verification.
+- Adds single-use email verification links with a 24-hour expiry.
+- Blocks login and protected API access until the account email is verified.
+- Adds resend-verification and forgot-password endpoints with generic responses and endpoint rate limits.
+- Adds single-use password reset links with a 60-minute expiry.
+- Stores only SHA-256 hashes of random one-time tokens.
+- Adds a per-user token version; resetting a password increments it and invalidates previously issued access tokens.
+- Adds SMTP delivery configuration and production startup validation. Development may log one-time links to API process output when SMTP is not configured.
+- Adds frontend registration, verification-link handling, resend verification, forgot-password and reset-password screens.
+- Backfills accounts that existed before this migration as email-verified to avoid locking out existing development accounts.
+
+MFA, email-change verification, suspicious-login notifications, CAPTCHA/risk controls and scheduled cleanup of expired session/token records remain outstanding.
+
+## Secure session management implemented on `feat/secure-session-management`
+
+- Adds server-side `AuthSession` and `RefreshToken` persistence.
+- Login creates a 30-day device session and issues a short-lived access JWT bound to that session.
+- Refresh tokens are opaque random values stored only as SHA-256 hashes and rotated on every refresh.
+- Refresh-token reuse revokes the affected session family; session revocation invalidates access JWTs on the next protected API request.
+- Password reset revokes every active device session and refresh token as part of the password-change transaction.
+- Web refresh tokens are delivered only through an HttpOnly cookie; production cookies are Secure and SameSite=None, and refresh/logout endpoints validate the browser Origin against `WEB_ORIGIN`.
+- Adds logout, logout-all, list-sessions and revoke-session endpoints.
+- Web app restores sessions on startup, retries protected API requests after a 401 by refreshing, and exposes active-device revocation in Settings.
+- Access tokens remain in application memory; refresh tokens are not exposed to browser JavaScript or browser storage.
+
+Not yet implemented: native iOS/Android secure-storage token transport, MFA, email change, device trust/risk scoring, session expiration cleanup, security-event notifications, and a formal cross-browser/cross-tab concurrency test suite. These changes have not been locally built or tested; CI status must be checked before merge.

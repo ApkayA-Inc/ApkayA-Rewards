@@ -53,7 +53,7 @@ type AdminUser = { id: string; email: string; displayName: string; role: string;
 type AdminUserDetail = AdminUser & { recentSessions: { id: string; userAgent: string | null; createdAt: string; lastUsedAt: string; expiresAt: string; revokedAt: string | null; revokeReason: string | null }[] }
 type PlatformConfig = {
   schemaVersion: 1
-  countries: { code: string; name: string; enabled: boolean; complianceApproved: boolean; defaultCurrencyCode: string | null; supportedLocales: string[] }[]
+  countries: { code: string; name: string; enabled: boolean; complianceApproved: boolean; complianceEvidenceReference: string | null; defaultCurrencyCode: string | null; supportedLocales: string[] }[]
   currencies: { code: string; name: string; symbol: string; decimals: number; kind: 'FIAT' | 'CRYPTO' | 'POINTS'; enabled: boolean }[]
   networks: { code: string; name: string; family: string; chainId: string | null; nativeCurrencyCode: string | null; explorerUrl: string | null; confirmationsRequired: number; enabled: boolean }[]
   paymentProviders: { code: string; displayName: string; mode: 'DISABLED' | 'SANDBOX'; countries: string[]; currencies: string[]; methods: string[]; credentialReference: string | null; webhookSecretReference: string | null }[]

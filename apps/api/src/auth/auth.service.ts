@@ -239,6 +239,14 @@ export class AuthService {
         where: { id: token.userId },
         data: { passwordHash, tokenVersion: { increment: 1 } },
       });
+      await tx.authSession.updateMany({
+        where: { userId: token.userId, revokedAt: null },
+        data: { revokedAt: now, revokeReason: 'PASSWORD_RESET' },
+      });
+      await tx.refreshToken.updateMany({
+        where: { session: { is: { userId: token.userId } }, revokedAt: null },
+        data: { revokedAt: now },
+      });
       await tx.passwordResetToken.updateMany({
         where: { userId: token.userId, usedAt: null },
         data: { usedAt: now },

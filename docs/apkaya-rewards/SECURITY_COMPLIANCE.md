@@ -56,3 +56,9 @@ Do not enable any real-value capability until legal approval, provider written a
 - Production API startup requires SMTP host, credentials and sender configuration. Development can log one-time links to the API process output only.
 
 Remaining identity/security work includes refresh-token rotation and revocation, MFA, device/session management, suspicious-login notifications, abuse monitoring, CAPTCHA/risk controls, and scheduled deletion of expired token records. Email verification does not replace KYC/AML or payment-provider onboarding where those are legally required.
+
+## Server-managed account sessions
+
+The current API foundation uses opaque refresh tokens stored as SHA-256 hashes and short-lived access JWTs bound to server-side session records. Browser refresh tokens are held in HttpOnly cookies and never exposed to JavaScript. Production cookies are Secure and SameSite=None; cookie-based refresh and logout requests validate the exact configured browser Origin. Protected API requests verify both the JWT and the active server-side session, allowing logout, logout-all and per-device revocation to invalidate access tokens immediately.
+
+Each browser session has a proposed fixed 30-day absolute lifetime. The implementation records a truncated User-Agent string for device visibility and does not store IP addresses. Expired session/token cleanup and a formal metadata retention period are not yet implemented; this is tracked as an open privacy/security decision. Native mobile clients must use platform secure storage and a separately designed token transport, not the browser cookie flow.

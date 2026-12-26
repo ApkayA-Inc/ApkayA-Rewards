@@ -14,7 +14,10 @@
     "typescript": "latest",
     "react": "latest",
     "react-dom": "latest",
-    "lucide-react": "latest"
+    "lucide-react": "latest",
+    "@astryxdesign/core": "0.7.37",
+    "@astryxdesign/theme-neutral": "0.7.37",
+    "@stylexjs/stylex": "^0.19.0"
   },
   "devDependencies": {
     "@types/react": "latest",

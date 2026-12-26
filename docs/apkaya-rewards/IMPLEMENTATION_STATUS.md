@@ -102,3 +102,16 @@ The simulation is not an APKYA token ledger, real mining service, proof-of-work 
 - Backfills accounts that existed before this migration as email-verified to avoid locking out existing development accounts.
 
 Refresh-token rotation, MFA, device/session management, email change, suspicious-login notifications, CAPTCHA/risk controls and scheduled token-record cleanup remain outstanding.
+
+## Secure session management implemented on `feat/secure-session-management`
+
+- Adds server-side `AuthSession` and `RefreshToken` persistence.
+- Login creates a 30-day device session and issues a short-lived access JWT bound to that session.
+- Refresh tokens are opaque random values stored only as SHA-256 hashes and rotated on every refresh.
+- Refresh-token reuse revokes the affected session family; session revocation invalidates access JWTs on the next protected API request.
+- Web refresh tokens are delivered only through an HttpOnly cookie; production cookies are Secure and SameSite=None, and refresh/logout endpoints validate the browser Origin against `WEB_ORIGIN`.
+- Adds logout, logout-all, list-sessions and revoke-session endpoints.
+- Web app restores sessions on startup, retries protected API requests after a 401 by refreshing, and exposes active-device revocation in Settings.
+- Access tokens remain in application memory; refresh tokens are not exposed to browser JavaScript or browser storage.
+
+Not yet implemented: native iOS/Android secure-storage token transport, MFA, email change, device trust/risk scoring, session expiration cleanup, security-event notifications, and a formal cross-browser/cross-tab concurrency test suite. These changes have not been locally built or tested; CI status must be checked before merge.

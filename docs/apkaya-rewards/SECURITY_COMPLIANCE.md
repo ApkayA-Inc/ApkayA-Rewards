@@ -6,7 +6,7 @@ Security is a continuous engineering and operational program, not a claim that a
 ## Application controls
 - MFA/passkeys for users and mandatory phishing-resistant MFA for privileged staff.
 - RBAC/ABAC with least privilege, scoped admin roles, separation of duties and time-limited privileged access.
-- Argon2id password hashing, secure session rotation, device/session revocation and breached-password checks.
+- Password hashing with the current bcrypt implementation (12 rounds; migration to Argon2id remains a production security review item), secure refresh-token rotation and device/session revocation.
 - TLS in transit, envelope encryption at rest, KMS-managed keys and documented rotation.
 - Secrets manager for API keys; never send secrets to browsers, mobile bundles, logs, analytics or public config.
 - CSRF protection where cookie sessions are used; strict CORS, CSP, HSTS, secure cookies and output encoding.
@@ -45,3 +45,20 @@ Maintain threat models, secure SDLC, code review, SAST/DAST, dependency and cont
 
 ## Release gates
 Do not enable any real-value capability until legal approval, provider written approval, production reconciliation, operational monitoring, external security assessment, user disclosures, customer support and rollback/kill-switch procedures are signed off.
+## Account identity hardening implemented in the API foundation
+
+- Registration creates an unverified account; login is blocked until email verification succeeds.
+- Verification tokens and password-reset tokens are cryptographically random, single-use, expire, and are stored only as SHA-256 hashes.
+- Resending a verification or reset link invalidates previous unused tokens for that user.
+- Password reset increments a per-user token version; JWT authentication checks this version so previously issued access tokens are rejected after the password changes.
+- Forgot-password responses are generic and do not disclose whether an email is registered.
+- Registration, login, verification, resend and reset endpoints have explicit rate limits in addition to the global API throttle.
+- Production API startup requires SMTP host, credentials and sender configuration. Development can log one-time links to the API process output only.
+
+Remaining identity/security work includes MFA, email-change verification, suspicious-login notifications, abuse monitoring, CAPTCHA/risk controls, and scheduled deletion of expired session and token records. Email verification does not replace KYC/AML or payment-provider onboarding where those are legally required.
+
+## Server-managed account sessions
+
+The current API foundation uses opaque refresh tokens stored as SHA-256 hashes and short-lived access JWTs bound to server-side session records. Browser refresh tokens are held in HttpOnly cookies and never exposed to JavaScript. Production cookies are Secure and SameSite=None; cookie-based refresh and logout requests validate the exact configured browser Origin. Protected API requests verify both the JWT and the active server-side session, allowing logout, logout-all and per-device revocation to invalidate access tokens immediately.
+
+Each browser session has a proposed fixed 30-day absolute lifetime. The implementation records a truncated User-Agent string for device visibility and does not store IP addresses. Expired session/token cleanup and a formal metadata retention period are not yet implemented; this is tracked as an open privacy/security decision. Native mobile clients must use platform secure storage and a separately designed token transport, not the browser cookie flow.

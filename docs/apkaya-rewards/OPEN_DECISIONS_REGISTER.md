@@ -128,6 +128,12 @@ This register is the authority for product decisions. The product owner has conf
 | D-086 | Subscription and game purchase strategy/pricing | Open | Store billing, consumer terms and revenue | Product + finance |
 | D-087 | First-year operating budget, spend limits and runway target | Open | Controls cloud, provider, legal and staffing commitments | Founder + finance |
 | D-088 | Operating cash, reward reserves and any customer/partner funds segregation | Open | Prevents commingling and liquidity risk | Finance + counsel |
+| D-089 | Production SMTP vendor, sender domain and deliverability setup | Open | Needed before account verification and recovery can send production mail | Engineering + operations |
+| D-090 | Require verified email before public sign-in | Implemented as a safe MVP default; product approval pending | Affects account access and onboarding friction | Product owner |
+
+| D-091 | Browser session absolute lifetime and maximum concurrent devices | Proposed safe default: 30-day absolute lifetime; no hard device cap yet | Product/security approval and retention policy required | Product + security |
+| D-092 | Native mobile refresh-token transport and secure storage | Open; must use iOS Keychain / Android Keystore-backed storage, not browser cookies | Required before native mobile authentication ships | Mobile engineering + security |
+| D-093 | Device metadata retention and expired-session cleanup schedule | Open | User-Agent data is retained until cleanup policy/job is implemented | Privacy + security |
 
 ## 10. Immediate next decisions, in priority order
 

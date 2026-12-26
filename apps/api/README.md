@@ -18,18 +18,29 @@ NestJS API foundation for the ApkayA Rewards monorepo.
 
 Health: `GET http://localhost:4000/api/v1/health`.
 
-## Authentication endpoints
-- `POST /api/v1/auth/register` — create a development account.
-- `POST /api/v1/auth/login` — issue a short-lived access token.
+## Identity and session endpoints
+
+- `POST /api/v1/auth/register` — creates an unverified account and sends an email verification link; does not issue an access token.
+- `POST /api/v1/auth/verify-email` — consumes a single-use verification token.
+- `POST /api/v1/auth/resend-verification` — requests a new verification link with a generic response.
+- `POST /api/v1/auth/login` — signs in verified users, returns a short-lived access token and sets an HttpOnly refresh cookie.
+- `POST /api/v1/auth/refresh` — rotates the HttpOnly refresh cookie and returns a new access token.
+- `POST /api/v1/auth/logout` — revokes the current device session and clears its cookie.
+- `POST /api/v1/auth/logout-all` — revokes all active device sessions.
+- `GET /api/v1/auth/sessions` — lists active device sessions for the authenticated account.
+- `DELETE /api/v1/auth/sessions/:sessionId` — revokes one account-owned device session.
+- `POST /api/v1/auth/forgot-password` and `POST /api/v1/auth/reset-password` — request and consume one-time password reset links.
 - `GET /api/v1/auth/me` — authenticated profile; requires `Authorization: Bearer <token>`.
 
 Example registration body:
+
 ```json
 {"email":"demo@example.com","password":"ChangeThisPassword123!","displayName":"Demo Explorer"}
 ```
 
 ## Security boundary
-This is a development foundation, not production-ready identity. Email verification, password recovery, refresh-token rotation/revocation, MFA, session/device management, admin bootstrap, durable audit events, production CORS/rate limits and automated security tests remain required. Never use real customer data or production secrets in local development.
+
+This is a development implementation foundation, not production-ready identity. Access JWTs are short-lived and stored in React memory; refresh tokens are opaque, single-use, stored only as SHA-256 hashes and delivered to browsers only through HttpOnly cookies. Password reset revokes all device sessions. Remaining work includes MFA, email-change verification, native mobile Keychain/Keystore token transport, expired-session cleanup, security monitoring, admin bootstrap procedures and automated security/integration tests. Never use real customer data or production secrets in local development.
 
 ## Rewards endpoints
 
@@ -85,14 +96,8 @@ The current simulator does not connect to an exchange, does not use live market 
 - `GET /api/v1/users/me` — returns the authenticated user's profile.
 - `PATCH /api/v1/users/me` — updates the authenticated user's display name only.
 
-The endpoint derives the user ID from the verified access token. Users cannot change their email, role, account status or verification state through this API. Email changes, password recovery, email verification and MFA remain separate identity workflows and are not enabled yet.
+The endpoint derives the user ID from the verified access token. Users cannot change their email, role, account status or verification state through this API. Email changes and multi-factor authentication remain separate identity workflows and are not enabled yet.
 
-## User profile endpoints
-
-- `GET /api/v1/users/me` — returns the authenticated user's profile.
-- `PATCH /api/v1/users/me` — updates the authenticated user's display name only.
-
-The endpoint derives the user ID from the verified access token. Users cannot change their email, role, account status or verification state through this API. Email changes, password recovery, email verification and MFA remain separate identity workflows and are not enabled yet.
 
 ## Virtual mining simulation
 
@@ -105,3 +110,42 @@ Authenticated endpoints:
 The simulation accrues one `SIMULATED_CREDIT` per hour at a fixed demonstration rate. Accrual is calculated by the API from elapsed UTC server time and recorded in an append-only ledger using integer micro-units. A partial unique PostgreSQL index prevents more than one active session per user. Start and stop are safe to retry: repeated start returns the active session, and repeated stop returns the already-stopped session. Requests are authenticated and rate-limited.
 
 These credits are not APKYA tokens, blockchain assets, redeemable rewards, money or proof of real mining. Hashrate is a demonstration label only. There is no mining hardware, blockchain RPC, pool, token contract, wallet or payout integration.
+
+## Account verification and password recovery
+
+- `POST /api/v1/auth/register` creates an unverified account and sends a verification link. Registration does not issue an access token.
+- `POST /api/v1/auth/verify-email` consumes a one-time verification token.
+- `POST /api/v1/auth/resend-verification` requests a new verification email.
+- `POST /api/v1/auth/login` requires a verified email address.
+- `POST /api/v1/auth/forgot-password` requests a password reset link. The response is generic to avoid revealing whether an email is registered.
+- `POST /api/v1/auth/reset-password` consumes a one-time reset token and updates the password.
+
+Verification tokens expire after 24 hours; password-reset tokens expire after 60 minutes. New and reset passwords must be at least 12 characters and no more than 72 UTF-8 bytes, matching bcrypt's input limit. Only SHA-256 token hashes are stored in PostgreSQL. Tokens are single-use and previous unused tokens are invalidated when a new link is requested. Password reset increments the user's token version and revokes every active device session and refresh token, immediately invalidating previously issued access tokens on their next request.
+
+### Outbound email configuration
+
+Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` and `EMAIL_FROM`. Production startup refuses to proceed without a production `WEB_ORIGIN`, SMTP host, username, password and sender address. In development only, when SMTP is not configured, the API writes verification/reset links to its server log; it never returns raw tokens in API responses. Do not use development email logging in production.
+
+## Secure sessions and refresh-token rotation
+
+Successful sign-in creates a server-side device session and returns a short-lived access token. The refresh token is never returned in JSON: it is set as an HttpOnly cookie named `apkaya_refresh` scoped to `/api/v1/auth`. In production the cookie is `Secure; HttpOnly; SameSite=None`; browser refresh and logout requests must include the configured `Origin`, which is checked against `WEB_ORIGIN`. Use HTTPS in production. Deploy the web app and API on the same site where possible; cross-site cookie policies may block third-party cookies even when `SameSite=None` is set.
+
+- `POST /api/v1/auth/refresh` — rotates the refresh token and returns a new short-lived access token.
+- `POST /api/v1/auth/logout` — revokes the session represented by the refresh cookie.
+- `POST /api/v1/auth/logout-all` — revokes all active sessions for the authenticated user.
+- `GET /api/v1/auth/sessions` — lists active device sessions for the authenticated user.
+- `DELETE /api/v1/auth/sessions/:sessionId` — revokes one of the authenticated user's sessions.
+
+Refresh tokens are random, opaque values; only SHA-256 hashes are stored. Each refresh token is single-use. Reuse of a consumed token revokes the entire device session and all its refresh tokens. Access JWTs contain a session identifier, and the JWT strategy checks that the session remains active on every protected request. Password reset increments the user token version and revokes all active session and refresh-token records in the same transaction. The browser keeps access tokens in React memory only; startup restoration and 401 retries use the HttpOnly refresh cookie. The frontend serializes refresh requests within a tab and across tabs where the Web Locks API is available.
+
+The current browser session model has a fixed 30-day absolute lifetime. Refresh rotation does not extend that expiry. Device metadata is based on the User-Agent header; IP addresses are not stored. Expired session/token cleanup and native mobile secure-storage flows are future work. Do not expose refresh tokens to browser JavaScript or place them in localStorage/sessionStorage.
+
+## Automated API unit tests
+
+After building the monorepo from the repository root, run the API security unit tests with:
+
+```bash
+npm test --workspace apps/api
+```
+
+The current Node test-runner suite covers server-side session creation, refresh-token rotation, replay detection and password-reset session revocation. PostgreSQL integration tests, browser cookie/CSRF tests and full end-to-end tests remain required before production release.

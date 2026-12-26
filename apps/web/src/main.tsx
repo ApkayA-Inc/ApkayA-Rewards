@@ -50,14 +50,20 @@ type PaperMarket = { marketData: string; isSynthetic: true; asOf: string; instru
 type VirtualMiningLedgerEntry = { id: string; amount: string; balanceAfter: string; periodStart: string; periodEnd: string; createdAt: string }
 type VirtualMiningState = { simulationOnly: true; realMining: false; tokenIssued: false; outputUnit: string; outputRatePerHour: string; totalSimulatedCredits: string; activeSession: { id: string; status: string; simulatedHashRateHps: number; outputRatePerHour: string; accruedCredits: string; startedAt: string; lastAccruedAt: string } | null; recentLedgerEntries: VirtualMiningLedgerEntry[] }
 type UserProfile = { id: string; email: string; displayName: string; role: string; status: string; emailVerifiedAt: string | null; createdAt: string }
+type DeviceSession = { id: string; userAgent: string | null; createdAt: string; lastUsedAt: string; expiresAt: string; isCurrent: boolean; device: string }
+type DeviceSession = { id: string; userAgent: string | null; createdAt: string; lastUsedAt: string; expiresAt: string; isCurrent: boolean; device: string }
 
 function App() {
   const [session, setSession] = useState<AuthSession | null>(null)
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
+  const [authBootstrapping, setAuthBootstrapping] = useState(true)
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot' | 'reset' | 'verify'>('login')
   const [authEmail, setAuthEmail] = useState('')
   const [authPassword, setAuthPassword] = useState('')
   const [authName, setAuthName] = useState('')
   const [authError, setAuthError] = useState('')
+  const [authNotice, setAuthNotice] = useState('')
+  const [resetToken, setResetToken] = useState('')
+  const [verificationToken, setVerificationToken] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
   const activeSessionToken = useRef<string | null>(null)
   activeSessionToken.current = session?.accessToken ?? null
@@ -96,7 +102,67 @@ function App() {
   const [profileBusy, setProfileBusy] = useState(false)
   const [profileError, setProfileError] = useState('')
   const [profileNotice, setProfileNotice] = useState('')
+  const [deviceSessions, setDeviceSessions] = useState<DeviceSession[]>([])
+  const [sessionsLoading, setSessionsLoading] = useState(false)
+  const [sessionsBusy, setSessionsBusy] = useState(false)
+  const [sessionsError, setSessionsError] = useState('')
+  const [sessionsNotice, setSessionsNotice] = useState('')
   const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1'
+  const refreshInFlight = useRef<Promise<AuthSession | null> | null>(null)
+  const refreshAccessSession = async (): Promise<AuthSession | null> => {
+    if (refreshInFlight.current) return refreshInFlight.current
+    const performRefresh = async (): Promise<AuthSession | null> => {
+      try {
+        const response = await fetch(apiBase + '/auth/refresh', { method: 'POST', credentials: 'include' })
+        if (!response.ok) {
+          if (response.status === 401 || response.status === 403) {
+            activeSessionToken.current = null
+            setSession(null)
+          }
+          return null
+        }
+        const data = await response.json() as AuthSession
+        activeSessionToken.current = data.accessToken
+        setSession(data)
+        return data
+      } catch {
+        return null
+      }
+    }
+    const pending = typeof navigator !== 'undefined' && navigator.locks
+      ? navigator.locks.request('apkaya-refresh-token', performRefresh)
+      : performRefresh()
+    refreshInFlight.current = pending
+    try { return await pending }
+    finally { if (refreshInFlight.current === pending) refreshInFlight.current = null }
+  }
+  const apiFetch = async (url: string, init: RequestInit = {}) => {
+    const first = await fetch(url, { ...init, credentials: 'include' })
+    if (first.status !== 401 || !activeSessionToken.current) return first
+    const refreshed = await refreshAccessSession()
+    if (!refreshed) return first
+    const headers = new Headers(init.headers)
+    headers.set('Authorization', 'Bearer ' + refreshed.accessToken)
+    return fetch(url, { ...init, headers, credentials: 'include' })
+  }
+  useEffect(() => {
+    void refreshAccessSession().finally(() => setAuthBootstrapping(false))
+  }, [])
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const verification = params.get('verifyEmail')
+    const passwordToken = params.get('resetPassword')
+    if (verification) {
+      window.history.replaceState({}, document.title, window.location.pathname)
+      setVerificationToken(verification); setAuthMode('verify')
+      setAuthNotice('Confirm your email address to activate your account.')
+    } else if (passwordToken) {
+      window.history.replaceState({}, document.title, window.location.pathname)
+      setResetToken(passwordToken); setAuthMode('reset')
+      setAuthNotice('Choose a new password. The reset link can only be used once.')
+    }
+  }, [])
+
   const [tab, setTab] = useState<Tab>('Overview')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [notice, setNotice] = useState('')
@@ -106,7 +172,7 @@ function App() {
     const requestToken = session.accessToken
     setRewardsLoading(true); setRewardsError('')
     try {
-      const response = await fetch(apiBase + '/rewards/me', { headers: { Authorization: 'Bearer ' + requestToken } })
+      const response = await apiFetch(apiBase + '/rewards/me', { headers: { Authorization: 'Bearer ' + requestToken } })
       const data = await response.json()
       if (activeSessionToken.current !== requestToken) return
       if (!response.ok) throw new Error(data.message || 'Unable to load rewards.')
@@ -127,7 +193,7 @@ function App() {
     setRewardActionBusy(true); setRewardsError('')
     try {
       const endpoint = action === 'check-in' ? '/rewards/check-in' : '/rewards/missions/' + missionId + '/claim'
-      const response = await fetch(apiBase + endpoint, { method: 'POST', headers: { Authorization: 'Bearer ' + session.accessToken, 'Content-Type': 'application/json' } })
+      const response = await apiFetch(apiBase + endpoint, { method: 'POST', headers: { Authorization: 'Bearer ' + session.accessToken, 'Content-Type': 'application/json' } })
       const data = await response.json()
       if (!response.ok) throw new Error(data.message || 'Reward action failed.')
       setNotice(data.message || (data.alreadyClaimed ? 'This reward was already claimed.' : 'Reward action completed.'))
@@ -142,8 +208,8 @@ function App() {
     try {
       const headers = { Authorization: 'Bearer ' + requestToken }
       const [missionsResponse, auditResponse] = await Promise.all([
-        fetch(apiBase + '/admin/missions', { headers }),
-        fetch(apiBase + '/admin/audit?limit=20', { headers }),
+        apiFetch(apiBase + '/admin/missions', { headers }),
+        apiFetch(apiBase + '/admin/audit?limit=20', { headers }),
       ])
       const [missionsData, auditData] = await Promise.all([missionsResponse.json(), auditResponse.json()])
       if (activeSessionToken.current !== requestToken) return
@@ -167,7 +233,7 @@ function App() {
     const requestToken = session.accessToken
     setAdminBusy(true); setAdminError('')
     try {
-      const response = await fetch(apiBase + '/admin/missions', { method: 'POST', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: adminSlug, title: adminTitle, description: adminDescription, cadence: 'DAILY', trigger: 'DAILY_CHECK_IN', targetCount: 1, rewardAmount: adminReward, reason: adminReason }) })
+      const response = await apiFetch(apiBase + '/admin/missions', { method: 'POST', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: adminSlug, title: adminTitle, description: adminDescription, cadence: 'DAILY', trigger: 'DAILY_CHECK_IN', targetCount: 1, rewardAmount: adminReward, reason: adminReason }) })
       const data = await response.json()
       if (activeSessionToken.current !== requestToken) return
       if (!response.ok) throw new Error(data.message || 'Unable to create mission.')
@@ -181,7 +247,7 @@ function App() {
     const requestToken = session.accessToken
     setAdminBusy(true); setAdminError('')
     try {
-      const response = await fetch(apiBase + '/admin/missions/' + mission.id, { method: 'PATCH', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ status, reason: adminReason }) })
+      const response = await apiFetch(apiBase + '/admin/missions/' + mission.id, { method: 'PATCH', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ status, reason: adminReason }) })
       const data = await response.json()
       if (activeSessionToken.current !== requestToken) return
       if (!response.ok) throw new Error(data.message || 'Unable to update mission.')
@@ -196,8 +262,8 @@ function App() {
     try {
       const headers = { Authorization: 'Bearer ' + requestToken }
       const [marketResponse, portfolioResponse] = await Promise.all([
-        fetch(apiBase + '/paper-trading/market', { headers }),
-        fetch(apiBase + '/paper-trading/me', { headers }),
+        apiFetch(apiBase + '/paper-trading/market', { headers }),
+        apiFetch(apiBase + '/paper-trading/me', { headers }),
       ])
       const [marketData, portfolioData] = await Promise.all([marketResponse.json(), portfolioResponse.json()])
       if (activeSessionToken.current !== requestToken) return
@@ -224,7 +290,7 @@ function App() {
     setPaperPendingKey(requestKey)
     setPaperBusy(true); setPaperError(''); setPaperNotice('')
     try {
-      const response = await fetch(apiBase + '/paper-trading/orders', { method: 'POST', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ idempotencyKey: requestKey, instrumentId: paperInstrumentId, side: paperSide, quantity: paperQuantity }) })
+      const response = await apiFetch(apiBase + '/paper-trading/orders', { method: 'POST', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ idempotencyKey: requestKey, instrumentId: paperInstrumentId, side: paperSide, quantity: paperQuantity }) })
       const data = await response.json()
       if (activeSessionToken.current !== requestToken) return
       if (!response.ok) { setPaperPendingKey(''); throw new Error(data.message || 'Paper order was rejected.') }
@@ -240,7 +306,7 @@ function App() {
     const requestToken = session.accessToken
     setMiningLoading(true); setMiningError('')
     try {
-      const response = await fetch(apiBase + '/virtual-mining/me', { headers: { Authorization: 'Bearer ' + requestToken } })
+      const response = await apiFetch(apiBase + '/virtual-mining/me', { headers: { Authorization: 'Bearer ' + requestToken } })
       const data = await response.json()
       if (activeSessionToken.current !== requestToken) return
       if (!response.ok) throw new Error(data.message || 'Unable to load virtual mining status.')
@@ -265,7 +331,7 @@ function App() {
     const requestToken = session.accessToken
     setMiningBusy(true); setMiningError(''); setMiningNotice('')
     try {
-      const response = await fetch(apiBase + '/virtual-mining/' + action, { method: 'POST', headers: { Authorization: 'Bearer ' + requestToken } })
+      const response = await apiFetch(apiBase + '/virtual-mining/' + action, { method: 'POST', headers: { Authorization: 'Bearer ' + requestToken } })
       const data = await response.json()
       if (activeSessionToken.current !== requestToken) return
       if (!response.ok) throw new Error(data.message || 'Unable to ' + action + ' virtual mining.')
@@ -282,7 +348,7 @@ function App() {
     const requestToken = session.accessToken
     setProfileLoading(true); setProfileError('')
     try {
-      const response = await fetch(apiBase + '/users/me', { headers: { Authorization: 'Bearer ' + requestToken } })
+      const response = await apiFetch(apiBase + '/users/me', { headers: { Authorization: 'Bearer ' + requestToken } })
       const data = await response.json()
       if (activeSessionToken.current !== requestToken) return
       if (!response.ok) throw new Error(data.message || 'Unable to load account profile.')
@@ -296,13 +362,13 @@ function App() {
   useEffect(() => {
     setProfile(null); setProfileName(''); setProfileError(''); setProfileNotice('')
   }, [session?.accessToken])
-  useEffect(() => { if (tab === 'Settings' && session) void loadProfile() }, [tab, session?.accessToken])
+  useEffect(() => { if (tab === 'Settings' && session) { void loadProfile(); void loadDeviceSessions() } }, [tab, session?.accessToken])
   const saveProfile = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); if (!session) return
     const requestToken = session.accessToken
     setProfileBusy(true); setProfileError(''); setProfileNotice('')
     try {
-      const response = await fetch(apiBase + '/users/me', { method: 'PATCH', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ displayName: profileName }) })
+      const response = await apiFetch(apiBase + '/users/me', { method: 'PATCH', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ displayName: profileName }) })
       const data = await response.json()
       if (activeSessionToken.current !== requestToken) return
       if (!response.ok) throw new Error(data.message || 'Unable to save profile.')
@@ -315,34 +381,129 @@ function App() {
       if (activeSessionToken.current === requestToken) setProfileBusy(false)
     }
   }
-  const demoAction = (label: string) => setNotice(`${label} is a preview action. Connect approved services before enabling real transactions.`)
-  const submitAuth = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); setAuthBusy(true); setAuthError('')
+  const signOut = async () => {
     try {
-      const endpoint = authMode === 'register' ? 'register' : 'login'
-      const payload = authMode === 'register' ? { email: authEmail, password: authPassword, displayName: authName } : { email: authEmail, password: authPassword }
-      const response = await fetch(apiBase + '/auth/' + endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      await fetch(apiBase + '/auth/logout', { method: 'POST', credentials: 'include' })
+    } catch {
+      // Local sign-out still clears the in-memory session when the API is unreachable.
+    } finally {
+      activeSessionToken.current = null
+      setSession(null); setRewards(null); setPaperPortfolio(null); setPaperMarket(null); setPaperPendingKey(''); setTab('Overview')
+    }
+  }
+  const loadDeviceSessions = async () => {
+    if (!session) return
+    setSessionsLoading(true); setSessionsError('')
+    try {
+      const response = await apiFetch(apiBase + '/auth/sessions', { headers: { Authorization: 'Bearer ' + session.accessToken } })
       const data = await response.json()
-      if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join(' ') : data.message || 'Unable to authenticate.')
-      setSession(data as AuthSession); setAuthPassword('')
-    } catch (error) { setAuthError(error instanceof Error ? error.message : 'Unable to reach the API. Check that the backend is running.') }
-    finally { setAuthBusy(false) }
+      if (!response.ok) throw new Error(data.message || 'Unable to load active sessions.')
+      setDeviceSessions(data.sessions as DeviceSession[])
+    } catch (error) {
+      setSessionsError(error instanceof Error ? error.message : 'Unable to load active sessions.')
+    } finally { setSessionsLoading(false) }
+  }
+  const revokeDeviceSession = async (sessionId: string) => {
+    if (!session) return
+    setSessionsBusy(true); setSessionsError(''); setSessionsNotice('')
+    try {
+      const response = await apiFetch(apiBase + '/auth/sessions/' + encodeURIComponent(sessionId), {
+        method: 'DELETE', headers: { Authorization: 'Bearer ' + session.accessToken },
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message || 'Unable to revoke this session.')
+      if (deviceSessions.find(item => item.id === sessionId)?.isCurrent) {
+        activeSessionToken.current = null
+        setSession(null); setRewards(null); setPaperPortfolio(null); setPaperMarket(null); setPaperPendingKey(''); setTab('Overview')
+      } else {
+        setSessionsNotice('The selected device session has been revoked.')
+        await loadDeviceSessions()
+      }
+    } catch (error) {
+      setSessionsError(error instanceof Error ? error.message : 'Unable to revoke this session.')
+    } finally { setSessionsBusy(false) }
+  }
+  const revokeAllDeviceSessions = async () => {
+    if (!session) return
+    setSessionsBusy(true); setSessionsError(''); setSessionsNotice('')
+    try {
+      const response = await apiFetch(apiBase + '/auth/logout-all', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + session.accessToken },
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message || 'Unable to revoke sessions.')
+      activeSessionToken.current = null
+      setSession(null); setDeviceSessions([])
+    } catch (error) {
+      setSessionsError(error instanceof Error ? error.message : 'Unable to revoke sessions.')
+    } finally { setSessionsBusy(false) }
+  }
+    const demoAction = (label: string) => setNotice(`${label} is a preview action. Connect approved services before enabling real transactions.`)
+  const submitAuth = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); setAuthBusy(true); setAuthError(''); setAuthNotice('')
+    try {
+      let endpoint = 'login'
+      let payload: Record<string, string> = { email: authEmail, password: authPassword }
+      if (authMode === 'register') {
+        endpoint = 'register'
+        payload = { email: authEmail, password: authPassword, displayName: authName }
+      } else if (authMode === 'forgot') {
+        endpoint = 'forgot-password'
+        payload = { email: authEmail }
+      } else if (authMode === 'reset') {
+        endpoint = 'reset-password'
+        payload = { token: resetToken, password: authPassword }
+      } else if (authMode === 'verify') {
+        endpoint = 'verify-email'
+        payload = { token: verificationToken }
+      }
+      const response = await fetch(apiBase + '/auth/' + endpoint, { method: 'POST', credentials: authMode === 'login' ? 'include' : 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      const data = await response.json()
+      if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join(' ') : data.message || 'Unable to complete the request.')
+      setAuthPassword('')
+      if (authMode === 'login') {
+        setSession(data as AuthSession)
+      } else {
+        setAuthNotice(data.message || 'Request completed.')
+        setAuthMode('login'); setResetToken(''); setVerificationToken('')
+      }
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Unable to reach the API. Check that the backend is running.')
+    } finally {
+      setAuthBusy(false)
+    }
+  }
+  const resendVerification = async () => {
+    setAuthBusy(true); setAuthError(''); setAuthNotice('')
+    try {
+      const response = await fetch(apiBase + '/auth/resend-verification', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: authEmail }) })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message || 'Unable to request a verification email.')
+      setAuthNotice(data.message)
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Unable to request a verification email.')
+    } finally {
+      setAuthBusy(false)
+    }
   }
 
+  if (authBootstrapping && !session) return <div className="auth-screen"><div className="auth-card"><div className="brand-mark">A</div><h1>Restoring your secure session</h1><p>Checking your signed-in devices…</p></div></div>
   if (!session) return <div className="auth-screen"><div className="auth-card">
     <div className="auth-brand"><div className="brand-mark"><span>A</span><i /></div><div><div className="brand-name">APKAYA</div><div className="brand-tag">PLAY • EARN • ENHANCE • WIN</div></div></div>
     <div className="auth-eyebrow">YOUR UNIVERSE, CONNECTED</div>
-    <h1>{authMode === 'login' ? 'Welcome back.' : 'Create your account.'}</h1>
-    <p className="auth-intro">{authMode === 'login' ? 'Sign in to continue to your ApkayA Rewards workspace.' : 'Start your ApkayA Rewards journey with a new account.'}</p>
+    <h1>{authMode === 'login' ? 'Welcome back.' : authMode === 'register' ? 'Create your account.' : authMode === 'forgot' ? 'Reset your password.' : authMode === 'reset' ? 'Choose a new password.' : 'Verify your email.'}</h1>
+    <p className="auth-intro">{authMode === 'login' ? 'Sign in to continue to your ApkayA Rewards workspace.' : authMode === 'register' ? 'Create your account. You will need to verify your email before signing in.' : authMode === 'forgot' ? 'Enter your account email. If it exists, we will send reset instructions.' : authMode === 'reset' ? 'Your reset link is valid for a limited time and can only be used once.' : 'Confirm your email address to complete registration. This action happens only when you press the button below.'}</p>
     <form className="auth-form" onSubmit={submitAuth}>
       {authMode === 'register' && <label>Display name<input value={authName} onChange={e => setAuthName(e.target.value)} minLength={2} maxLength={60} required autoComplete="name" placeholder="Your display name" /></label>}
-      <label>Email address<input type="email" value={authEmail} onChange={e => setAuthEmail(e.target.value)} maxLength={254} required autoComplete="email" placeholder="you@example.com" /></label>
-      <label>Password<input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} minLength={authMode === 'register' ? 12 : 1} maxLength={128} required autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} placeholder={authMode === 'register' ? 'At least 12 characters' : 'Your password'} /></label>
+      {authMode !== 'reset' && authMode !== 'verify' && <label>Email address<input type="email" value={authEmail} onChange={e => setAuthEmail(e.target.value)} maxLength={254} required autoComplete="email" placeholder="you@example.com" /></label>}
+      {authMode !== 'forgot' && authMode !== 'verify' && <label>{authMode === 'reset' ? 'New password' : 'Password'}<input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} minLength={authMode === 'login' ? 1 : 12} maxLength={128} required autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} placeholder={authMode === 'login' ? 'Your password' : '12+ characters · max 72 UTF-8 bytes'} /></label>}
       {authError && <div className="auth-error" role="alert">{authError}</div>}
-      <button className="primary-button auth-submit" type="submit" disabled={authBusy}>{authBusy ? 'Please wait…' : authMode === 'login' ? 'Sign in' : 'Create account'} <ChevronRight size={16}/></button>
+      {authNotice && <div className="auth-notice" role="status">{authNotice}</div>}
+      <button className="primary-button auth-submit" type="submit" disabled={authBusy}>{authBusy ? 'Please wait…' : authMode === 'login' ? 'Sign in' : authMode === 'register' ? 'Create account' : authMode === 'forgot' ? 'Send reset instructions' : authMode === 'reset' ? 'Update password' : 'Verify email address'} <ChevronRight size={16}/></button>
     </form>
-    <div className="auth-switch">{authMode === 'login' ? 'New to ApkayA?' : 'Already have an account?'} <button onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthError('') }}>{authMode === 'login' ? 'Create an account' : 'Sign in'}</button></div>
-    <div className="auth-foot"><ShieldCheck size={14}/> Development authentication · No financial services are enabled</div>
+    {authMode === 'login' && <div className="auth-links"><button onClick={() => { setAuthMode('forgot'); setAuthError(''); setAuthNotice('') }}>Forgot password?</button>{authError.toLowerCase().includes('verify your email') && <button onClick={() => void resendVerification()} disabled={authBusy}>Resend verification email</button>}</div>}
+    <div className="auth-switch">{authMode === 'login' ? 'New to ApkayA?' : authMode === 'register' ? 'Already have an account?' : 'Return to sign in?'} <button onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthError(''); setAuthNotice('') }}>{authMode === 'login' ? 'Create an account' : 'Sign in'}</button></div>
+    <div className="auth-foot"><ShieldCheck size={14}/> Verified email required · Account recovery enabled</div>
   </div></div>
 
   return <div className="app-shell">
@@ -362,7 +523,7 @@ function App() {
       <div className="sidebar-spacer"/>
       <div className="sidebar-promo"><div className="promo-orb"><Sparkles size={20}/></div><strong>Your next adventure awaits</strong><p>Complete missions and grow your collection.</p><button onClick={() => choose('Game Hub')}>Explore Game Hub <ChevronRight size={14}/></button></div>
       <button className="nav-item muted" onClick={() => demoAction('Settings')}><Settings size={18}/><span>Settings</span></button>
-      <div className="profile-mini"><div className="avatar">AM</div><div className="profile-copy"><strong>{session.user.displayName}</strong><span>{session.user.email}</span></div><button className="icon-button profile-logout" title="Sign out" aria-label="Sign out" onClick={() => { setSession(null); setRewards(null); setPaperPortfolio(null); setPaperMarket(null); setPaperPendingKey(''); setTab("Overview") }}><LogOut size={16}/></button></div>
+      <div className="profile-mini"><div className="avatar">AM</div><div className="profile-copy"><strong>{session.user.displayName}</strong><span>{session.user.email}</span></div><button className="icon-button profile-logout" title="Sign out" aria-label="Sign out" onClick={() => void signOut()}><LogOut size={16}/></button></div>
     </aside>
 
     <main className="main-area">
@@ -497,7 +658,21 @@ function App() {
               <div><span>Email verification</span><strong>{profile.emailVerifiedAt ? 'Verified' : 'Not verified'}</strong></div>
               <div><span>Account created</span><strong>{new Date(profile.createdAt).toLocaleDateString()}</strong></div>
             </div>
-            <p className="settings-note">Email changes, password recovery, email verification and multi-factor authentication are not enabled in this development milestone. Account role and status cannot be changed from this screen.</p>
+            <p className="settings-note">Email verification and password recovery are enabled. Multi-factor authentication and email changes are planned security features. Account role and status cannot be changed from this screen.</p>
+          </div>}
+          <div className="panel profile-settings-panel">
+            <div className="panel-kicker">SECURITY</div><h3>Active device sessions</h3>
+            <p className="settings-note">Review browsers and devices currently signed in to your account. Revoking a session immediately blocks its access tokens and refresh tokens.</p>
+            {sessionsError && <div className="auth-error" role="alert">{sessionsError}</div>}
+            {sessionsNotice && <div className="notice"><ShieldCheck size={16}/><span>{sessionsNotice}</span><button onClick={() => setSessionsNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
+            {sessionsLoading ? <div className="rewards-state">Loading device sessions…</div> : deviceSessions.length === 0 ? <div className="rewards-state">No active device sessions were found.</div> : <div className="profile-details">
+              {deviceSessions.map(device => <div key={device.id} className="session-row">
+                <span>{device.isCurrent ? 'This device · current session' : 'Signed-in device'}<small>{device.device}</small><small>Last active {new Date(device.lastUsedAt).toLocaleString()}</small><small>Expires {new Date(device.expiresAt).toLocaleDateString()}</small></span>
+                <button className="outline-button" disabled={sessionsBusy} onClick={() => void revokeDeviceSession(device.id)}>Revoke</button>
+              </div>)}
+            </div>}
+            <button className="outline-button" disabled={sessionsBusy || deviceSessions.length === 0} onClick={() => void revokeAllDeviceSessions()}>Sign out all devices</button>
+          </div>
           </div>}
         </section> : tab === 'Admin' ? <section className="admin-page">
           <div className="rewards-summary panel"><div><div className="panel-kicker">ADMIN CONTROL PLANE</div><h2>Mission management</h2><p>Changes are role-protected and written to the immutable audit log.</p></div><div className="rewards-summary-icon"><ShieldCheck size={30}/></div></div>

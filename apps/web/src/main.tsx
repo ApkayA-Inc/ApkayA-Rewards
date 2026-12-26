@@ -396,9 +396,28 @@ function App() {
       const validCountries = parsed.countries.every(item => item && typeof item.code === 'string'
         && typeof item.name === 'string' && typeof item.enabled === 'boolean'
         && typeof item.complianceApproved === 'boolean' && Array.isArray(item.supportedLocales)
+        && item.supportedLocales.every(locale => typeof locale === 'string')
         && (item.complianceEvidenceReference === null || typeof item.complianceEvidenceReference === 'string')
         && (item.defaultCurrencyCode === null || typeof item.defaultCurrencyCode === 'string'))
-      return validCurrencies && validCountries ? parsed : null
+      const validNetworks = parsed.networks.every(item => item && typeof item.code === 'string'
+        && typeof item.name === 'string' && ['EVM', 'SOLANA', 'TON', 'BITCOIN', 'OTHER'].includes(item.family)
+        && (item.chainId === null || typeof item.chainId === 'string')
+        && (item.nativeCurrencyCode === null || typeof item.nativeCurrencyCode === 'string')
+        && (item.explorerUrl === null || typeof item.explorerUrl === 'string')
+        && typeof item.confirmationsRequired === 'number' && typeof item.enabled === 'boolean')
+      const validPaymentProviders = parsed.paymentProviders.every(item => item && typeof item.code === 'string'
+        && typeof item.displayName === 'string' && ['DISABLED', 'SANDBOX'].includes(item.mode)
+        && Array.isArray(item.countries) && item.countries.every(value => typeof value === 'string')
+        && Array.isArray(item.currencies) && item.currencies.every(value => typeof value === 'string')
+        && Array.isArray(item.methods) && item.methods.every(value => typeof value === 'string')
+        && (item.credentialReference === null || typeof item.credentialReference === 'string')
+        && (item.webhookSecretReference === null || typeof item.webhookSecretReference === 'string'))
+      const validAdProviders = parsed.adProviders.every(item => item && typeof item.code === 'string'
+        && typeof item.displayName === 'string' && ['DISABLED', 'SANDBOX'].includes(item.mode)
+        && Array.isArray(item.placements) && item.placements.every(value => typeof value === 'string')
+        && Array.isArray(item.countries) && item.countries.every(value => typeof value === 'string')
+        && typeof item.rewarded === 'boolean')
+      return validCurrencies && validCountries && validNetworks && validPaymentProviders && validAdProviders ? parsed : null
     } catch { return null }
   })()
   const updateAdminConfig = (updater: (config: PlatformConfig) => PlatformConfig) => {
@@ -454,6 +473,7 @@ function App() {
     updateAdminConfig(config => ({ ...config, countries: config.countries.filter(country => country.code !== code) }))
   }
   const splitAdminCodes = (value: string) => value.split(',').map(item => item.trim().toUpperCase()).filter(Boolean)
+  const adminSecretReferencePattern = /^(vault|aws-secrets-manager|gcp-secret-manager):\\/\\//
   const validAdminCode = (value: string) => /^[A-Z0-9][A-Z0-9_-]{1,23}$/.test(value)
   const addAdminNetwork = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -484,7 +504,7 @@ function App() {
     if (parsedAdminConfig.paymentProviders.some(item => item.code === code)) { setAdminError('That payment provider code already exists.'); return }
     if (countries.some(item => !parsedAdminConfig.countries.some(country => country.code === item))) { setAdminError('Every provider country must already exist in the country registry.'); return }
     if (currencies.some(item => !parsedAdminConfig.currencies.some(currency => currency.code === item))) { setAdminError('Every provider currency must already exist in the currency registry.'); return }
-    if ([newPaymentProvider.credentialReference, newPaymentProvider.webhookSecretReference].some(value => value.trim() && !secretRefPattern.test(value.trim()))) {
+    if ([newPaymentProvider.credentialReference, newPaymentProvider.webhookSecretReference].some(value => value.trim() && !adminSecretReferencePattern.test(value.trim()))) {
       setAdminError('Provider credentials must be secret-manager reference URIs, never raw keys or secrets.')
       return
     }
@@ -1135,8 +1155,8 @@ function App() {
                       <label>Countries<input value={provider.countries.join(', ')} onChange={event => updateAdminConfig(config => ({ ...config, paymentProviders: config.paymentProviders.map(item => item.code === provider.code ? { ...item, countries: splitAdminCodes(event.target.value) } : item) }))}/></label>
                       <label>Currencies<input value={provider.currencies.join(', ')} onChange={event => updateAdminConfig(config => ({ ...config, paymentProviders: config.paymentProviders.map(item => item.code === provider.code ? { ...item, currencies: splitAdminCodes(event.target.value) } : item) }))}/></label>
                       <label>Methods<input value={provider.methods.join(', ')} onChange={event => updateAdminConfig(config => ({ ...config, paymentProviders: config.paymentProviders.map(item => item.code === provider.code ? { ...item, methods: event.target.value.split(',').map(value => value.trim()).filter(Boolean) } : item) }))}/></label>
-                      <label>Credential reference<input value={provider.credentialReference ?? ''} onChange={event => updateAdminConfig(config => ({ ...config, paymentProviders: config.paymentProviders.map(item => item.code === provider.code ? { ...item, credentialReference: event.target.value || null } : item) }))}/></label>
-                      <label>Webhook secret reference<input value={provider.webhookSecretReference ?? ''} onChange={event => updateAdminConfig(config => ({ ...config, paymentProviders: config.paymentProviders.map(item => item.code === provider.code ? { ...item, webhookSecretReference: event.target.value || null } : item) }))}/></label>
+                      <label>Credential reference<input value={provider.credentialReference ?? ''} onChange={event => { const value = event.target.value; if (value.trim() && !adminSecretReferencePattern.test(value.trim())) { setAdminError('Use a secret-manager reference URI; never enter a raw credential.'); return } updateAdminConfig(config => ({ ...config, paymentProviders: config.paymentProviders.map(item => item.code === provider.code ? { ...item, credentialReference: value || null } : item) })) }}/></label>
+                      <label>Webhook secret reference<input value={provider.webhookSecretReference ?? ''} onChange={event => { const value = event.target.value; if (value.trim() && !adminSecretReferencePattern.test(value.trim())) { setAdminError('Use a secret-manager reference URI; never enter a raw webhook secret.'); return } updateAdminConfig(config => ({ ...config, paymentProviders: config.paymentProviders.map(item => item.code === provider.code ? { ...item, webhookSecretReference: value || null } : item) })) }}/></label>
                     </div>
                   </div>)}
                 </div>

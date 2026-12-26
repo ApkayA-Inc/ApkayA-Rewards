@@ -17,13 +17,14 @@ const target = (overrides = {}) => ({
   ...overrides,
 });
 
-function harness(user = target()) {
+function harness(user = target(), forcedUpdateCount = 1) {
   const calls = { userUpdate: [], sessionUpdate: [], refreshUpdate: [], audits: [] };
   const tx = {
     user: {
       findUnique: async () => ({ ...user }),
       updateMany: async (args) => {
         calls.userUpdate.push(args);
+        if (forcedUpdateCount !== 1) return { count: forcedUpdateCount };
         if (args.where.id !== user.id || args.where.role !== user.role || args.where.status !== user.status || args.where.tokenVersion !== user.tokenVersion) return { count: 0 };
         Object.assign(user, { ...args.data, tokenVersion: user.tokenVersion + (args.data.tokenVersion?.increment || 0) });
         return { count: 1 };
@@ -87,5 +88,35 @@ test('closed accounts cannot be reactivated', async () => {
     (error) => error.getStatus() === 400,
   );
   assert.equal(calls.userUpdate.length, 0);
+  assert.equal(calls.audits.length, 0);
+});
+
+test('an ADMIN cannot suspend another ADMIN account', async () => {
+  const { service } = harness(target({ role: 'ADMIN' }));
+  await assert.rejects(
+    service.suspend(actor('ADMIN'), 'user-1', 'Policy enforcement'),
+    (error) => error.getStatus() === 403,
+  );
+});
+
+test('role changes revoke sessions and write before/after audit snapshots', async () => {
+  const { service, calls } = harness();
+  const result = await service.changeRole(actor(), 'user-1', 'SUPPORT', 'Support team assignment');
+  assert.equal(result.role, 'SUPPORT');
+  assert.equal(calls.userUpdate[0].data.role, 'SUPPORT');
+  assert.equal(calls.sessionUpdate.length, 1);
+  assert.equal(calls.refreshUpdate.length, 1);
+  assert.equal(calls.audits[0].data.action, 'USER_ROLE_CHANGED');
+  assert.equal(calls.audits[0].data.before.role, 'USER');
+  assert.equal(calls.audits[0].data.after.role, 'SUPPORT');
+});
+
+test('a concurrent account update is rejected without writing an audit event', async () => {
+  const { service, calls } = harness(target(), 0);
+  await assert.rejects(
+    service.suspend(actor(), 'user-1', 'Concurrent action test'),
+    (error) => error.getStatus() === 409,
+  );
+  assert.equal(calls.sessionUpdate.length, 0);
   assert.equal(calls.audits.length, 0);
 });

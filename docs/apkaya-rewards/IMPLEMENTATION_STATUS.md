@@ -116,3 +116,9 @@ MFA, email-change verification, suspicious-login notifications, CAPTCHA/risk con
 - Access tokens remain in application memory; refresh tokens are not exposed to browser JavaScript or browser storage.
 
 Not yet implemented: native iOS/Android secure-storage token transport, MFA, email change, device trust/risk scoring, session expiration cleanup, security-event notifications, and a formal cross-browser/cross-tab concurrency test suite. These changes have not been locally built or tested; CI status must be checked before merge.
+
+
+### Automated test coverage added
+
+- Node test-runner unit tests cover session creation, successful refresh-token rotation, replay-triggered session-family revocation and password-reset session revocation.
+- GitHub Actions now runs the API unit tests after the web/API build. CI execution is pending; test code has not been executed locally.

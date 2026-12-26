@@ -134,7 +134,7 @@ Run these in an isolated test environment after SMTP and database configuration 
 - [ ] Resending verification invalidates earlier unused links and returns a generic response for unknown/verified accounts.
 - [ ] Forgot-password returns the same public response for existing and unknown email addresses.
 - [ ] Password reset links expire after 60 minutes, are single-use and cannot be replayed.
-- [ ] Password reset increments the account token version and previously issued access tokens are rejected.
+- [ ] Password reset increments the account token version, revokes every active session and refresh token, and previously issued access tokens are rejected.
 - [ ] Concurrent verification/reset submissions cannot consume the same token twice.
 - [ ] Production startup fails when SMTP host, credentials or sender are missing.
 - [ ] SMTP failures do not disclose whether an account exists; delivery failures are logged without logging raw tokens in production.

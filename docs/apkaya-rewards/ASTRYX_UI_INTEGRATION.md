@@ -11,7 +11,7 @@ Astryx is MIT-licensed and currently published as a beta design system. The web 
 ## Current integration
 
 - Vite + React + TypeScript remains the application framework.
-- `Theme` wraps the React application using the Neutral theme in dark mode.
+- `Theme` wraps the React application using an ApkayA theme extending Astryx Neutral in dark mode; semantic accent tokens are overridden with the approved ApkayA gold palette.
 - The stylesheet imports Astryx reset, component CSS, Neutral theme CSS and Neutral fonts in the documented order before ApkayA product styles.
 - The first integrated components are `Card`, `Button`, `Badge`, `Heading` and `Stack` in the Admin Configuration Center.
 - Existing ApkayA navigation, logo, midnight/gold/cyan visual identity, dashboard layouts and custom game presentation remain owned by the product.

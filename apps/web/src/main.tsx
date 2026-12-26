@@ -71,7 +71,6 @@ type VirtualMiningLedgerEntry = { id: string; amount: string; balanceAfter: stri
 type VirtualMiningState = { simulationOnly: true; realMining: false; tokenIssued: false; outputUnit: string; outputRatePerHour: string; totalSimulatedCredits: string; activeSession: { id: string; status: string; simulatedHashRateHps: number; outputRatePerHour: string; accruedCredits: string; startedAt: string; lastAccruedAt: string } | null; recentLedgerEntries: VirtualMiningLedgerEntry[] }
 type UserProfile = { id: string; email: string; displayName: string; role: string; status: string; emailVerifiedAt: string | null; createdAt: string }
 type DeviceSession = { id: string; userAgent: string | null; createdAt: string; lastUsedAt: string; expiresAt: string; isCurrent: boolean; device: string }
-type DeviceSession = { id: string; userAgent: string | null; createdAt: string; lastUsedAt: string; expiresAt: string; isCurrent: boolean; device: string }
 
 function App() {
   const [session, setSession] = useState<AuthSession | null>(null)

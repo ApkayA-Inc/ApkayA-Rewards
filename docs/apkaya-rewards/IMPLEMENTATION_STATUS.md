@@ -1,8 +1,8 @@
 # Implementation Status
 
-**Current milestone:** Structured Admin Configuration Editors  
-**Branch:** `feat/admin-config-structured-catalogue`  
-**Status:** PR #13, #14 and #15 are merged into `main`. This branch adds structured country and currency editors on top of the versioned configuration center. The current structured-editor changes are in [draft PR #16](https://github.com/ApkayA-Inc/ApkayA-Rewards/pull/16). No GitHub Actions run or status check has been reported for the current PR head.
+**Current milestone:** Rewards-ledger automated safety coverage  
+**Branch:** `test/rewards-ledger-safety-coverage`  
+**Status:** PR #13 through #16 are merged into `main`. PR #16 added structured country, currency, network, payment-provider sandbox and advertising-provider sandbox editors on top of the versioned configuration center. The current branch adds automated service-level tests for the non-redeemable points ledger and claim idempotency; CI verification is pending.
 
 ## Merged foundations
 
@@ -43,6 +43,20 @@
 - Redeemable rewards are a separate future subsystem; points cannot be converted or withdrawn.
 - Dashboard wallet, mining, collection and game metrics still contain illustrative prototype content.
 - Email verification, password recovery and server-managed browser sessions have implementation foundations; MFA, privileged step-up controls, suspicious-login monitoring and production security review remain outstanding.
+
+## Rewards-ledger automated safety coverage
+
+The current test branch adds service-level tests for:
+- BIGINT points serialization without JavaScript precision loss.
+- Empty reward-overview behavior.
+- Server-controlled reward snapshots on daily check-in.
+- Duplicate UTC-day check-in idempotency.
+- Missing active check-in mission handling.
+- Atomic claim behavior, ledger amount/balance consistency and idempotency keys.
+- Unknown and incomplete mission rejection.
+- Repeated-claim replay behavior and concurrent claim loser handling.
+
+These tests exercise service logic with mocked Prisma boundaries. They do not replace PostgreSQL integration tests, real concurrent-transaction tests, API authorization tests or browser tests. The branch has not been locally executed; GitHub Actions must pass before merge.
 
 ## Verification status
 

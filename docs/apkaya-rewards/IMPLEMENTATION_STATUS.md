@@ -2,7 +2,7 @@
 
 **Current milestone:** Admin Configuration Center + incremental Astryx UI adoption  
 **Branch:** `feat/admin-configuration-center-astryx`  
-**Status:** PR #13 and PR #14 are merged into `main`. The configuration center, approval workflow, public-safe snapshot and initial Astryx integration are implemented on this working branch; PR creation and CI verification are pending.
+**Status:** PR #13 and PR #14 are merged into `main`. The configuration center, approval workflow, public-safe snapshot and initial Astryx integration are implemented on this working branch. [PR #15](https://github.com/ApkayA-Inc/ApkayA-Rewards/pull/15) is open as a draft and mergeable; no GitHub Actions run or check result is reported for its current head.
 
 ## Merged foundations
 

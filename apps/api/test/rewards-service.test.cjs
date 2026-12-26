@@ -180,7 +180,7 @@ test('claim rejects incomplete missions without opening a ledger transaction', a
     missionProgress: {
       findFirst: async () => null,
     },
-    rewardLedgerEntry: { findFirst: async () => null },
+    rewardLedgerEntry: { findUnique: async () => null },
   });
   service.prisma.$transaction = async () => { transactions += 1; };
   await assert.rejects(
@@ -202,12 +202,6 @@ test('repeat claim returns the original ledger result without crediting the acco
       })(),
     },
     rewardLedgerEntry: {
-      findFirst: async () => ({
-        id: 'entry-1',
-        amount: 10n,
-        balanceAfter: 110n,
-        createdAt: claimedAt,
-      }),
       findUnique: async () => ({
         amount: 10n,
         balanceAfter: 110n,

@@ -193,7 +193,7 @@ function App() {
     setRewardActionBusy(true); setRewardsError('')
     try {
       const endpoint = action === 'check-in' ? '/rewards/check-in' : '/rewards/missions/' + missionId + '/claim'
-      const response = await fetch(apiBase + endpoint, { method: 'POST', headers: { Authorization: 'Bearer ' + session.accessToken, 'Content-Type': 'application/json' } })
+      const response = await apiFetch(apiBase + endpoint, { method: 'POST', headers: { Authorization: 'Bearer ' + session.accessToken, 'Content-Type': 'application/json' } })
       const data = await response.json()
       if (!response.ok) throw new Error(data.message || 'Reward action failed.')
       setNotice(data.message || (data.alreadyClaimed ? 'This reward was already claimed.' : 'Reward action completed.'))

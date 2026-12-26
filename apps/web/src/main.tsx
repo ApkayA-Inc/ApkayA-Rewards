@@ -473,7 +473,7 @@ function App() {
     updateAdminConfig(config => ({ ...config, countries: config.countries.filter(country => country.code !== code) }))
   }
   const splitAdminCodes = (value: string) => value.split(',').map(item => item.trim().toUpperCase()).filter(Boolean)
-  const adminSecretReferencePattern = /^(vault|aws-secrets-manager|gcp-secret-manager):\\/\\//
+  const adminSecretReferencePattern = /^(vault|aws-secrets-manager|gcp-secret-manager):\/\/
   const validAdminCode = (value: string) => /^[A-Z0-9][A-Z0-9_-]{1,23}$/.test(value)
   const addAdminNetwork = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()

@@ -96,3 +96,16 @@ A new developer is onboarded when they can:
 ## 9. Required updates as code evolves
 
 When backend, database, Docker, mobile or provider integration is implemented, replace planned instructions with exact verified commands and tested versions. Never leave example commands that have not been executed against the repository.
+
+## Development email verification
+
+The API supports local account verification without a paid email service:
+
+1. Leave `SMTP_HOST` empty in `apps/api/.env`.
+2. Start the API as described above.
+3. Register through the web app.
+4. Check the API terminal output for the development verification link.
+5. Open the link in the same web app origin; the frontend submits the one-time token to the API.
+6. Use **Forgot password** to test password recovery; the development reset link is also written to the API terminal.
+
+This development-only logging is disabled in production. Production requires SMTP host, credentials and a verified sender address. Never commit real SMTP credentials.

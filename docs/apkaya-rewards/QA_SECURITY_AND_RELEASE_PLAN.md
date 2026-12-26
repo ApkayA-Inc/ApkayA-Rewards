@@ -122,3 +122,20 @@ Use correlation IDs. Never log passwords, access tokens, seed phrases, private k
 ## 10. Incident response
 
 Maintain playbooks for account takeover, data exposure, provider compromise, ledger mismatch, reward exploit, game economy exploit, smart-contract incident and service outage. Each playbook identifies incident commander, containment actions, evidence preservation, communications, recovery and post-incident review.
+
+## 11. Account verification and recovery test cases
+
+Run these in an isolated test environment after SMTP and database configuration are available:
+
+- [ ] Registration creates an unverified account and does not issue an access token.
+- [ ] Registration sends a 24-hour verification link; only the token hash is stored.
+- [ ] Login is denied before verification and succeeds after verification.
+- [ ] Verification links are single-use; expired, malformed and replayed tokens fail safely.
+- [ ] Resending verification invalidates earlier unused links and returns a generic response for unknown/verified accounts.
+- [ ] Forgot-password returns the same public response for existing and unknown email addresses.
+- [ ] Password reset links expire after 60 minutes, are single-use and cannot be replayed.
+- [ ] Password reset increments the account token version and previously issued access tokens are rejected.
+- [ ] Concurrent verification/reset submissions cannot consume the same token twice.
+- [ ] Production startup fails when SMTP host, credentials or sender are missing.
+- [ ] SMTP failures do not disclose whether an account exists; delivery failures are logged without logging raw tokens in production.
+- [ ] Development-only email links appear in API logs and are never returned in API JSON responses.

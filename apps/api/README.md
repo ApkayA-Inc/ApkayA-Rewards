@@ -85,14 +85,8 @@ The current simulator does not connect to an exchange, does not use live market 
 - `GET /api/v1/users/me` — returns the authenticated user's profile.
 - `PATCH /api/v1/users/me` — updates the authenticated user's display name only.
 
-The endpoint derives the user ID from the verified access token. Users cannot change their email, role, account status or verification state through this API. Email changes, password recovery, email verification and MFA remain separate identity workflows and are not enabled yet.
+The endpoint derives the user ID from the verified access token. Users cannot change their email, role, account status or verification state through this API. Email changes and multi-factor authentication remain separate identity workflows and are not enabled yet.
 
-## User profile endpoints
-
-- `GET /api/v1/users/me` — returns the authenticated user's profile.
-- `PATCH /api/v1/users/me` — updates the authenticated user's display name only.
-
-The endpoint derives the user ID from the verified access token. Users cannot change their email, role, account status or verification state through this API. Email changes, password recovery, email verification and MFA remain separate identity workflows and are not enabled yet.
 
 ## Virtual mining simulation
 
@@ -105,3 +99,18 @@ Authenticated endpoints:
 The simulation accrues one `SIMULATED_CREDIT` per hour at a fixed demonstration rate. Accrual is calculated by the API from elapsed UTC server time and recorded in an append-only ledger using integer micro-units. A partial unique PostgreSQL index prevents more than one active session per user. Start and stop are safe to retry: repeated start returns the active session, and repeated stop returns the already-stopped session. Requests are authenticated and rate-limited.
 
 These credits are not APKYA tokens, blockchain assets, redeemable rewards, money or proof of real mining. Hashrate is a demonstration label only. There is no mining hardware, blockchain RPC, pool, token contract, wallet or payout integration.
+
+## Account verification and password recovery
+
+- `POST /api/v1/auth/register` creates an unverified account and sends a verification link. Registration does not issue an access token.
+- `POST /api/v1/auth/verify-email` consumes a one-time verification token.
+- `POST /api/v1/auth/resend-verification` requests a new verification email.
+- `POST /api/v1/auth/login` requires a verified email address.
+- `POST /api/v1/auth/forgot-password` requests a password reset link. The response is generic to avoid revealing whether an email is registered.
+- `POST /api/v1/auth/reset-password` consumes a one-time reset token and updates the password.
+
+Verification tokens expire after 24 hours; password-reset tokens expire after 60 minutes. New and reset passwords must be at least 12 characters and no more than 72 UTF-8 bytes, matching bcrypt's input limit. Only SHA-256 token hashes are stored in PostgreSQL. Tokens are single-use and previous unused tokens are invalidated when a new link is requested. Password reset increments the user's token version, immediately invalidating previously issued access tokens on their next request.
+
+### Outbound email configuration
+
+Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` and `EMAIL_FROM`. Production startup refuses to proceed without a production `WEB_ORIGIN`, SMTP host, username, password and sender address. In development only, when SMTP is not configured, the API writes verification/reset links to its server log; it never returns raw tokens in API responses. Do not use development email logging in production.

@@ -107,3 +107,24 @@ For state-changing operations:
 - Generate typed clients from OpenAPI where practical.
 - Contract tests run in CI.
 - Record endpoint owner, data classification, rate limit, permission and audit requirement.
+
+## Implemented backend routes (current code branch)
+
+The following routes exist in the current implementation. The runtime prefix is `/api/v1`; the table above remains the broader target API design.
+
+| Method | Route | Authentication | Purpose |
+|---|---|---|---|
+| POST | `/api/v1/auth/register` | Public, rate-limited | Create unverified account and send email verification |
+| POST | `/api/v1/auth/verify-email` | Public, rate-limited | Consume one-time email verification token |
+| POST | `/api/v1/auth/resend-verification` | Public, rate-limited | Resend verification link with generic response |
+| POST | `/api/v1/auth/login` | Public, rate-limited | Sign in after email verification |
+| POST | `/api/v1/auth/forgot-password` | Public, rate-limited | Request a one-time password reset link |
+| POST | `/api/v1/auth/reset-password` | Public, rate-limited | Reset password and increment token version |
+| GET | `/api/v1/auth/me` | Bearer access token | Return authenticated identity |
+| GET/PATCH | `/api/v1/users/me` | Bearer access token | Read profile and update display name |
+| GET/POST | `/api/v1/rewards/me`, `/check-in` | Bearer access token | Read rewards and perform daily check-in |
+| GET/POST | `/api/v1/paper-trading/*` | Bearer access token | Synthetic paper market and simulated orders |
+| GET/POST | `/api/v1/virtual-mining/*` | Bearer access token | Virtual mining status and session controls |
+| GET/POST/PATCH | `/api/v1/admin/*` | Admin bearer token | Mission configuration and audit operations |
+
+The API currently uses short-lived bearer access tokens. Refresh-token rotation, HttpOnly browser sessions, MFA and device/session management are not yet implemented.

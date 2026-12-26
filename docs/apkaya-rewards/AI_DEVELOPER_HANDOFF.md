@@ -137,3 +137,17 @@ For every completed task, report:
 ## 10. Instruction to future AI agents
 
 Treat the documentation as the product's current written specification, but verify implementation against the code. If code and docs disagree, do not silently choose one: document the mismatch, explain its impact and request/record a product decision. Never rewrite product scope or remove a safety gate merely to make a demo appear complete.
+
+## Latest implementation branch: account identity hardening
+
+The `feat/identity-hardening` branch adds email verification and password recovery on top of the Rewards Engine, paper-trading simulator, account profile and virtual-mining work.
+
+Engineering rules:
+- Do not restore automatic access-token issuance at registration.
+- Do not allow login or protected API access before email verification.
+- Keep one-time tokens random, hashed at rest, expiring and single-use.
+- Do not return raw verification or reset tokens from API endpoints.
+- Production must use configured SMTP credentials and a verified sender; development-only link logging must never be enabled in production.
+- Password reset must continue to increment `User.tokenVersion` so older JWTs are rejected.
+- Preserve generic forgot-password and resend-verification responses.
+- Do not treat email verification as KYC/AML or payment-provider approval.

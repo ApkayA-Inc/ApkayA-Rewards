@@ -87,3 +87,18 @@ Email verification, password recovery, email changes, MFA and session revocation
 - Labels output as non-redeemable simulated credits and explicitly states that no real mining, token issuance or blockchain integration exists.
 
 The simulation is not an APKYA token ledger, real mining service, proof-of-work implementation, mining pool client, investment product or cash-equivalent balance. Its rate and hashrate are fixed demonstration parameters and are not production economic settings.
+
+## Account verification and recovery foundation delivered on this branch
+
+- Registration creates an unverified account and no longer issues an access token before verification.
+- Adds single-use email verification links with a 24-hour expiry.
+- Blocks login and protected API access until the account email is verified.
+- Adds resend-verification and forgot-password endpoints with generic responses and endpoint rate limits.
+- Adds single-use password reset links with a 60-minute expiry.
+- Stores only SHA-256 hashes of random one-time tokens.
+- Adds a per-user token version; resetting a password increments it and invalidates previously issued access tokens.
+- Adds SMTP delivery configuration and production startup validation. Development may log one-time links to API process output when SMTP is not configured.
+- Adds frontend registration, verification-link handling, resend verification, forgot-password and reset-password screens.
+- Backfills accounts that existed before this migration as email-verified to avoid locking out existing development accounts.
+
+Refresh-token rotation, MFA, device/session management, email change, suspicious-login notifications, CAPTCHA/risk controls and scheduled token-record cleanup remain outstanding.

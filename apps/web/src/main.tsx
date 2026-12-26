@@ -53,11 +53,14 @@ type UserProfile = { id: string; email: string; displayName: string; role: strin
 
 function App() {
   const [session, setSession] = useState<AuthSession | null>(null)
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot' | 'reset' | 'verify'>('login')
   const [authEmail, setAuthEmail] = useState('')
   const [authPassword, setAuthPassword] = useState('')
   const [authName, setAuthName] = useState('')
   const [authError, setAuthError] = useState('')
+  const [authNotice, setAuthNotice] = useState('')
+  const [resetToken, setResetToken] = useState('')
+  const [verificationToken, setVerificationToken] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
   const activeSessionToken = useRef<string | null>(null)
   activeSessionToken.current = session?.accessToken ?? null
@@ -97,6 +100,21 @@ function App() {
   const [profileError, setProfileError] = useState('')
   const [profileNotice, setProfileNotice] = useState('')
   const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1'
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const verification = params.get('verifyEmail')
+    const passwordToken = params.get('resetPassword')
+    if (verification) {
+      window.history.replaceState({}, document.title, window.location.pathname)
+      setVerificationToken(verification); setAuthMode('verify')
+      setAuthNotice('Confirm your email address to activate your account.')
+    } else if (passwordToken) {
+      window.history.replaceState({}, document.title, window.location.pathname)
+      setResetToken(passwordToken); setAuthMode('reset')
+      setAuthNotice('Choose a new password. The reset link can only be used once.')
+    }
+  }, [])
+
   const [tab, setTab] = useState<Tab>('Overview')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [notice, setNotice] = useState('')
@@ -317,32 +335,69 @@ function App() {
   }
   const demoAction = (label: string) => setNotice(`${label} is a preview action. Connect approved services before enabling real transactions.`)
   const submitAuth = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); setAuthBusy(true); setAuthError('')
+    event.preventDefault(); setAuthBusy(true); setAuthError(''); setAuthNotice('')
     try {
-      const endpoint = authMode === 'register' ? 'register' : 'login'
-      const payload = authMode === 'register' ? { email: authEmail, password: authPassword, displayName: authName } : { email: authEmail, password: authPassword }
+      let endpoint = 'login'
+      let payload: Record<string, string> = { email: authEmail, password: authPassword }
+      if (authMode === 'register') {
+        endpoint = 'register'
+        payload = { email: authEmail, password: authPassword, displayName: authName }
+      } else if (authMode === 'forgot') {
+        endpoint = 'forgot-password'
+        payload = { email: authEmail }
+      } else if (authMode === 'reset') {
+        endpoint = 'reset-password'
+        payload = { token: resetToken, password: authPassword }
+      } else if (authMode === 'verify') {
+        endpoint = 'verify-email'
+        payload = { token: verificationToken }
+      }
       const response = await fetch(apiBase + '/auth/' + endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       const data = await response.json()
-      if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join(' ') : data.message || 'Unable to authenticate.')
-      setSession(data as AuthSession); setAuthPassword('')
-    } catch (error) { setAuthError(error instanceof Error ? error.message : 'Unable to reach the API. Check that the backend is running.') }
-    finally { setAuthBusy(false) }
+      if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join(' ') : data.message || 'Unable to complete the request.')
+      setAuthPassword('')
+      if (authMode === 'login') {
+        setSession(data as AuthSession)
+      } else {
+        setAuthNotice(data.message || 'Request completed.')
+        setAuthMode('login'); setResetToken(''); setVerificationToken('')
+      }
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Unable to reach the API. Check that the backend is running.')
+    } finally {
+      setAuthBusy(false)
+    }
+  }
+  const resendVerification = async () => {
+    setAuthBusy(true); setAuthError(''); setAuthNotice('')
+    try {
+      const response = await fetch(apiBase + '/auth/resend-verification', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: authEmail }) })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message || 'Unable to request a verification email.')
+      setAuthNotice(data.message)
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Unable to request a verification email.')
+    } finally {
+      setAuthBusy(false)
+    }
   }
 
   if (!session) return <div className="auth-screen"><div className="auth-card">
     <div className="auth-brand"><div className="brand-mark"><span>A</span><i /></div><div><div className="brand-name">APKAYA</div><div className="brand-tag">PLAY • EARN • ENHANCE • WIN</div></div></div>
     <div className="auth-eyebrow">YOUR UNIVERSE, CONNECTED</div>
-    <h1>{authMode === 'login' ? 'Welcome back.' : 'Create your account.'}</h1>
-    <p className="auth-intro">{authMode === 'login' ? 'Sign in to continue to your ApkayA Rewards workspace.' : 'Start your ApkayA Rewards journey with a new account.'}</p>
+    <h1>{authMode === 'login' ? 'Welcome back.' : authMode === 'register' ? 'Create your account.' : authMode === 'forgot' ? 'Reset your password.' : authMode === 'reset' ? 'Choose a new password.' : 'Verify your email.'}</h1>
+    <p className="auth-intro">{authMode === 'login' ? 'Sign in to continue to your ApkayA Rewards workspace.' : authMode === 'register' ? 'Create your account. You will need to verify your email before signing in.' : authMode === 'forgot' ? 'Enter your account email. If it exists, we will send reset instructions.' : authMode === 'reset' ? 'Your reset link is valid for a limited time and can only be used once.' : 'Confirm your email address to complete registration. This action happens only when you press the button below.'}</p>
     <form className="auth-form" onSubmit={submitAuth}>
       {authMode === 'register' && <label>Display name<input value={authName} onChange={e => setAuthName(e.target.value)} minLength={2} maxLength={60} required autoComplete="name" placeholder="Your display name" /></label>}
-      <label>Email address<input type="email" value={authEmail} onChange={e => setAuthEmail(e.target.value)} maxLength={254} required autoComplete="email" placeholder="you@example.com" /></label>
-      <label>Password<input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} minLength={authMode === 'register' ? 12 : 1} maxLength={128} required autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} placeholder={authMode === 'register' ? 'At least 12 characters' : 'Your password'} /></label>
+      {authMode !== 'reset' && authMode !== 'verify' && <label>Email address<input type="email" value={authEmail} onChange={e => setAuthEmail(e.target.value)} maxLength={254} required autoComplete="email" placeholder="you@example.com" /></label>}
+      {authMode !== 'forgot' && authMode !== 'verify' && <label>{authMode === 'reset' ? 'New password' : 'Password'}<input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} minLength={authMode === 'login' ? 1 : 12} maxLength={128} required autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} placeholder={authMode === 'login' ? 'Your password' : '12+ characters · max 72 UTF-8 bytes'} /></label>}
       {authError && <div className="auth-error" role="alert">{authError}</div>}
-      <button className="primary-button auth-submit" type="submit" disabled={authBusy}>{authBusy ? 'Please wait…' : authMode === 'login' ? 'Sign in' : 'Create account'} <ChevronRight size={16}/></button>
+      {authNotice && <div className="auth-notice" role="status">{authNotice}</div>}
+      <button className="primary-button auth-submit" type="submit" disabled={authBusy}>{authBusy ? 'Please wait…' : authMode === 'login' ? 'Sign in' : authMode === 'register' ? 'Create account' : authMode === 'forgot' ? 'Send reset instructions' : authMode === 'reset' ? 'Update password' : 'Verify email address'} <ChevronRight size={16}/></button>
     </form>
-    <div className="auth-switch">{authMode === 'login' ? 'New to ApkayA?' : 'Already have an account?'} <button onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthError('') }}>{authMode === 'login' ? 'Create an account' : 'Sign in'}</button></div>
-    <div className="auth-foot"><ShieldCheck size={14}/> Development authentication · No financial services are enabled</div>
+    {authMode === 'login' && <div className="auth-links"><button onClick={() => { setAuthMode('forgot'); setAuthError(''); setAuthNotice('') }}>Forgot password?</button>{authError.toLowerCase().includes('verify your email') && <button onClick={() => void resendVerification()} disabled={authBusy}>Resend verification email</button>}</div>}
+    <div className="auth-switch">{authMode === 'login' ? 'New to ApkayA?' : authMode === 'register' ? 'Already have an account?' : 'Return to sign in?'} <button onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthError(''); setAuthNotice('') }}>{authMode === 'login' ? 'Create an account' : 'Sign in'}</button></div>
+    <div className="auth-foot"><ShieldCheck size={14}/> Verified email required · Account recovery enabled</div>
   </div></div>
 
   return <div className="app-shell">

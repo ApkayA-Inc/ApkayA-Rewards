@@ -8,7 +8,8 @@
 
 ### Public and identity
 - Public landing pages explaining the product accurately.
-- Registration, email/phone verification as required by the launch model, login, logout and account recovery.
+- Registration, email verification before sign-in (current safe MVP engineering default; product approval pending), login and account recovery.
+- Verification links expire and are single-use; password reset uses expiring, single-use links. Session/device management and MFA remain later identity-hardening work.
 - User profile, locale, timezone, consent and account status.
 - Session/device management and user-facing security settings.
 - Clear terms, privacy and support entry points.
@@ -84,7 +85,7 @@ These items may be developed later under separate gates. Out of scope does not m
 ### Journey A — New user
 1. Visitor opens the public site.
 2. User creates an account with valid details.
-3. Verification and consent steps complete.
+3. User verifies the email address through a single-use link and completes required consent.
 4. User signs in and lands on their own dashboard.
 5. User signs out; protected routes become inaccessible.
 

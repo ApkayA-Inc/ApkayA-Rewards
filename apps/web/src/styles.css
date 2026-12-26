@@ -153,3 +153,8 @@
 .mining-ledger-row span{font-size:9px;color:#8592aa}
 @media(max-width:760px){.mining-sim-grid{grid-template-columns:1fr}.mining-session-details{grid-template-columns:1fr 1fr}}
 @media(max-width:540px){.mining-controls{align-items:stretch;flex-direction:column}.mining-controls button{align-self:flex-start}.mining-session-details{grid-template-columns:1fr}.mining-ledger-row{flex-direction:column}.mining-ledger-row>div:last-child{text-align:left}}
+
+.auth-notice{padding:10px 12px;border:1px solid rgba(110,216,232,.25);border-radius:8px;background:rgba(45,117,138,.13);color:#b7eaf0;font-size:11px;line-height:1.6}
+.auth-links{display:flex;justify-content:space-between;gap:12px;margin-top:15px}
+.auth-links button{border:0;background:none;padding:0;color:#8edce7;font-size:10px;text-align:left}
+.auth-links button:disabled{opacity:.55;cursor:wait}

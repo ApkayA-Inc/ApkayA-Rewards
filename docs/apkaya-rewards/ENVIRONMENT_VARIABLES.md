@@ -1,6 +1,6 @@
 # Environment Variable Registry
 
-**Status:** Proposed names for the future API/web implementation. These variables are not all consumed by the current UI prototype. Add a variable to code only when its integration is implemented and documented.
+**Status:** Registry for the current API/web implementation and planned integrations. Some provider variables remain future configuration; each implemented variable is documented below.
 
 ## Naming and loading
 
@@ -17,7 +17,8 @@
 |---|---|---:|---|---|
 | `NODE_ENV` | Web/API | No | Always | development/test/production |
 | `APP_ENV` | API/workers | No | Always | local/staging/production |
-| `APP_BASE_URL` | API | No | Auth/email links | Canonical public URL |
+| `APP_BASE_URL` | API | No | Planned integrations | Canonical public URL |
+| `WEB_ORIGIN` | API | No | Account email links and browser CORS | Required in production; exact public web origin |
 | `WEB_BASE_URL` | API | No | Auth/email links | Frontend origin |
 | `API_BASE_URL` | Web | No | API integration | Public API origin; never contains credentials |
 | `PORT` | API | No | API runtime | Hosting platform may supply this |
@@ -112,3 +113,16 @@ POSTHOG_PROJECT_TOKEN=
 ```
 
 Do not copy this example into production unchanged. Never commit a populated `.env` file. The API must reject missing production secrets and unsafe origins at startup.
+
+## Account email delivery variables
+
+| Variable | Purpose | Production requirement |
+|---|---|---|
+| `SMTP_HOST` | SMTP server hostname | Required |
+| `SMTP_PORT` | SMTP server port (default 587) | Required |
+| `SMTP_SECURE` | Use TLS-secure SMTP connection | Set according to provider |
+| `SMTP_USER` | SMTP authentication username | Required |
+| `SMTP_PASS` | SMTP authentication password | Required; secret |
+| `EMAIL_FROM` | Verified sender address/name | Required |
+
+The API logs one-time verification and reset links only when running in development with no SMTP host configured. Production startup requires SMTP credentials and sender configuration. Keep SMTP credentials in the deployment secret manager, never in Git.

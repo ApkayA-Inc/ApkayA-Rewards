@@ -121,6 +121,8 @@ function App() {
   const [adminConfigText, setAdminConfigText] = useState('')
   const [adminConfigReason, setAdminConfigReason] = useState('')
   const [adminConfigBusy, setAdminConfigBusy] = useState(false)
+  const [newCurrency, setNewCurrency] = useState({ code: '', name: '', symbol: '', decimals: '2', kind: 'FIAT' as 'FIAT' | 'CRYPTO' | 'POINTS', enabled: true })
+  const [newCountry, setNewCountry] = useState({ code: '', name: '', defaultCurrencyCode: '', supportedLocales: 'en', complianceApproved: false, complianceEvidenceReference: '' })
   const [adminSlug, setAdminSlug] = useState('')
   const [adminTitle, setAdminTitle] = useState('')
   const [adminDescription, setAdminDescription] = useState('')
@@ -377,6 +379,71 @@ function App() {
   useEffect(() => {
     if (tab === 'Admin' && session) void loadAdmin()
   }, [tab, session?.accessToken])
+  const parsedAdminConfig = (() => {
+    try { return JSON.parse(adminConfigText) as PlatformConfig }
+    catch { return null }
+  })()
+  const updateAdminConfig = (updater: (config: PlatformConfig) => PlatformConfig) => {
+    try {
+      const current = JSON.parse(adminConfigText) as PlatformConfig
+      setAdminConfigText(JSON.stringify(updater(current), null, 2))
+      setAdminError('')
+    } catch {
+      setAdminError('The advanced JSON contains a syntax error. Correct it before using the structured editors.')
+    }
+  }
+  const addAdminCurrency = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const code = newCurrency.code.trim().toUpperCase()
+    const decimals = Number(newCurrency.decimals)
+    if (!/^[A-Z]{3}$/.test(code) || !newCurrency.name.trim() || !newCurrency.symbol.trim() || !Number.isInteger(decimals) || decimals < 0 || decimals > 18) {
+      setAdminError('Enter a three-letter currency code, name, symbol and a decimal count from 0 to 18.')
+      return
+    }
+    if (!parsedAdminConfig) { setAdminError('Correct the advanced JSON before adding a currency.'); return }
+    if (parsedAdminConfig.currencies.some(item => item.code === code)) { setAdminError('That currency code already exists.'); return }
+    updateAdminConfig(config => ({ ...config, currencies: [...config.currencies, { code, name: newCurrency.name.trim(), symbol: newCurrency.symbol.trim(), decimals, kind: newCurrency.kind, enabled: newCurrency.enabled }] }))
+    setNewCurrency({ code: '', name: '', symbol: '', decimals: '2', kind: 'FIAT', enabled: true })
+  }
+  const addAdminCountry = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const code = newCountry.code.trim().toUpperCase()
+    if (!/^[A-Z]{2}$/.test(code) || !newCountry.name.trim()) { setAdminError('Enter a valid two-letter ISO country code and country name.'); return }
+    if (!parsedAdminConfig) { setAdminError('Correct the advanced JSON before adding a country.'); return }
+    if (parsedAdminConfig.countries.some(item => item.code === code)) { setAdminError('That country code already exists.'); return }
+    if (newCountry.defaultCurrencyCode && !parsedAdminConfig.currencies.some(item => item.code === newCountry.defaultCurrencyCode)) { setAdminError('Choose a default currency that exists in the currency registry.'); return }
+    updateAdminConfig(config => ({ ...config, countries: [...config.countries, {
+      code, name: newCountry.name.trim(), enabled: false, complianceApproved: newCountry.complianceApproved,
+      complianceEvidenceReference: newCountry.complianceEvidenceReference.trim() || null,
+      defaultCurrencyCode: newCountry.defaultCurrencyCode || null,
+      supportedLocales: newCountry.supportedLocales.split(',').map(item => item.trim()).filter(Boolean),
+    }] }))
+    setNewCountry({ code: '', name: '', defaultCurrencyCode: '', supportedLocales: 'en', complianceApproved: false, complianceEvidenceReference: '' })
+  }
+  const updateAdminCountry = (code: string, patch: Partial<PlatformConfig['countries'][number]>) => updateAdminConfig(config => ({
+    ...config,
+    countries: config.countries.map(country => country.code !== code ? country : {
+      ...country, ...patch,
+      ...((patch.complianceApproved === false) ? { enabled: false } : {}),
+      ...((patch.complianceEvidenceReference !== undefined && (!patch.complianceEvidenceReference || patch.complianceEvidenceReference.trim().length < 8)) ? { enabled: false } : {}),
+    }),
+  }))
+  const removeAdminCountry = (code: string) => {
+    if (!parsedAdminConfig) return
+    if (parsedAdminConfig.paymentProviders.some(provider => provider.countries.includes(code)) || parsedAdminConfig.adProviders.some(provider => provider.countries.includes(code))) {
+      setAdminError('This country is referenced by a provider entry. Remove those references in the advanced editor first.')
+      return
+    }
+    updateAdminConfig(config => ({ ...config, countries: config.countries.filter(country => country.code !== code) }))
+  }
+  const removeAdminCurrency = (code: string) => {
+    if (!parsedAdminConfig) return
+    const referenced = parsedAdminConfig.countries.some(country => country.defaultCurrencyCode === code)
+      || parsedAdminConfig.networks.some(network => network.nativeCurrencyCode === code)
+      || parsedAdminConfig.paymentProviders.some(provider => provider.currencies.includes(code))
+    if (referenced) { setAdminError('This currency is referenced by a country, network or provider. Update those references before removing it.'); return }
+    updateAdminConfig(config => ({ ...config, currencies: config.currencies.filter(currency => currency.code !== code) }))
+  }
   const createAdminConfigDraft = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!session || !adminConfigState) return
@@ -889,8 +956,66 @@ function App() {
                 <AstryxBadge variant="success" label={'Published v' + (adminConfigState?.published.version ?? 0)}/>
               </div>
               <div className="admin-config-warning"><ShieldCheck size={16}/><span>Sandbox and catalogue configuration only. Live payments, deposits, withdrawals, real mining, token transfers, live trading and rewarded ads are blocked in this release.</span></div>
+              <div className="admin-config-domain">
+                <div className="admin-config-domain-heading"><div><strong>Currencies</strong><small>Manage display and catalogue currencies. Codes are immutable after creation; referenced currencies cannot be removed.</small></div><AstryxBadge variant="info" label={(parsedAdminConfig?.currencies.length ?? 0) + ' entries'}/></div>
+                <form className="admin-config-domain-form" onSubmit={addAdminCurrency}>
+                  <label>Code<input value={newCurrency.code} onChange={event => setNewCurrency(value => ({ ...value, code: event.target.value.toUpperCase().slice(0, 3) }))} maxLength={3} placeholder="USD" required/></label>
+                  <label>Name<input value={newCurrency.name} onChange={event => setNewCurrency(value => ({ ...value, name: event.target.value }))} maxLength={80} placeholder="US Dollar" required/></label>
+                  <label>Symbol<input value={newCurrency.symbol} onChange={event => setNewCurrency(value => ({ ...value, symbol: event.target.value }))} maxLength={8} placeholder="$" required/></label>
+                  <label>Decimals<input type="number" min="0" max="18" step="1" value={newCurrency.decimals} onChange={event => setNewCurrency(value => ({ ...value, decimals: event.target.value }))} required/></label>
+                  <label>Kind<select value={newCurrency.kind} onChange={event => setNewCurrency(value => ({ ...value, kind: event.target.value as 'FIAT' | 'CRYPTO' | 'POINTS' }))}><option value="FIAT">Fiat</option><option value="CRYPTO">Crypto</option><option value="POINTS">Points</option></select></label>
+                  <label className="admin-config-check"><input type="checkbox" checked={newCurrency.enabled} onChange={event => setNewCurrency(value => ({ ...value, enabled: event.target.checked }))}/> Enabled for display</label>
+                  <AstryxButton label="Add currency" variant="secondary" type="submit" isDisabled={!parsedAdminConfig || adminConfigBusy}/>
+                </form>
+                <div className="admin-config-entry-list">
+                  {(parsedAdminConfig?.currencies ?? []).map(currency => <div className="admin-config-entry" key={currency.code}>
+                    <div className="admin-config-entry-title"><strong>{currency.code}</strong><span>{currency.enabled ? 'Enabled' : 'Disabled'}</span><button type="button" className="text-button" onClick={() => removeAdminCurrency(currency.code)} disabled={adminConfigBusy}>Remove</button></div>
+                    <div className="admin-config-entry-fields">
+                      <label>Name<input value={currency.name} onChange={event => updateAdminConfig(config => ({ ...config, currencies: config.currencies.map(item => item.code === currency.code ? { ...item, name: event.target.value } : item) }))}/></label>
+                      <label>Symbol<input value={currency.symbol} onChange={event => updateAdminConfig(config => ({ ...config, currencies: config.currencies.map(item => item.code === currency.code ? { ...item, symbol: event.target.value } : item) }))}/></label>
+                      <label>Decimals<input type="number" min="0" max="18" step="1" value={currency.decimals} onChange={event => updateAdminConfig(config => ({ ...config, currencies: config.currencies.map(item => item.code === currency.code ? { ...item, decimals: Number(event.target.value) } : item) }))}/></label>
+                      <label>Kind<select value={currency.kind} onChange={event => updateAdminConfig(config => ({ ...config, currencies: config.currencies.map(item => item.code === currency.code ? { ...item, kind: event.target.value as 'FIAT' | 'CRYPTO' | 'POINTS' } : item) }))}><option value="FIAT">Fiat</option><option value="CRYPTO">Crypto</option><option value="POINTS">Points</option></select></label>
+                      <label className="admin-config-check"><input type="checkbox" checked={currency.enabled} onChange={event => updateAdminConfig(config => ({ ...config, currencies: config.currencies.map(item => item.code === currency.code ? { ...item, enabled: event.target.checked } : item) }))}/> Enabled</label>
+                    </div>
+                  </div>)}
+                  {!parsedAdminConfig && <p className="admin-note">Structured editors are paused while the advanced JSON has syntax errors.</p>}
+                </div>
+              </div>
+              <div className="admin-config-domain">
+                <div className="admin-config-domain-heading"><div><strong>Countries</strong><small>Country activation is blocked unless compliance approval and an evidence reference are both recorded.</small></div><AstryxBadge variant="info" label={(parsedAdminConfig?.countries.length ?? 0) + ' entries'}/></div>
+                <form className="admin-config-domain-form admin-config-country-form" onSubmit={addAdminCountry}>
+                  <label>ISO code<input value={newCountry.code} onChange={event => setNewCountry(value => ({ ...value, code: event.target.value.toUpperCase().slice(0, 2) }))} maxLength={2} placeholder="PH" required/></label>
+                  <label>Country name<input value={newCountry.name} onChange={event => setNewCountry(value => ({ ...value, name: event.target.value }))} maxLength={100} placeholder="Philippines" required/></label>
+                  <label>Default currency<select value={newCountry.defaultCurrencyCode} onChange={event => setNewCountry(value => ({ ...value, defaultCurrencyCode: event.target.value }))}><option value="">Not set</option>{(parsedAdminConfig?.currencies ?? []).map(currency => <option key={currency.code} value={currency.code}>{currency.code} · {currency.name}</option>)}</select></label>
+                  <label>Locales<input value={newCountry.supportedLocales} onChange={event => setNewCountry(value => ({ ...value, supportedLocales: event.target.value }))} placeholder="en, fil"/></label>
+                  <label>Compliance evidence reference<input value={newCountry.complianceEvidenceReference} onChange={event => setNewCountry(value => ({ ...value, complianceEvidenceReference: event.target.value }))} maxLength={250} placeholder="evidence://approval-record"/></label>
+                  <label className="admin-config-check"><input type="checkbox" checked={newCountry.complianceApproved} onChange={event => setNewCountry(value => ({ ...value, complianceApproved: event.target.checked }))}/> Compliance approved</label>
+                  <AstryxButton label="Add country (disabled)" variant="secondary" type="submit" isDisabled={!parsedAdminConfig || adminConfigBusy}/>
+                </form>
+                <div className="admin-config-entry-list">
+                  {(parsedAdminConfig?.countries ?? []).map(country => {
+                    const canEnable = country.complianceApproved && Boolean(country.complianceEvidenceReference && country.complianceEvidenceReference.trim().length >= 8)
+                    return <div className="admin-config-entry" key={country.code}>
+                      <div className="admin-config-entry-title"><strong>{country.code} · {country.name}</strong><span>{country.enabled ? 'Enabled' : 'Disabled'}</span><button type="button" className="text-button" onClick={() => removeAdminCountry(country.code)} disabled={adminConfigBusy}>Remove</button></div>
+                      <div className="admin-config-entry-fields">
+                        <label>Name<input value={country.name} onChange={event => updateAdminCountry(country.code, { name: event.target.value })}/></label>
+                        <label>Default currency<select value={country.defaultCurrencyCode ?? ''} onChange={event => updateAdminCountry(country.code, { defaultCurrencyCode: event.target.value || null })}><option value="">Not set</option>{(parsedAdminConfig?.currencies ?? []).map(currency => <option key={currency.code} value={currency.code}>{currency.code}</option>)}</select></label>
+                        <label>Locales<input value={country.supportedLocales.join(', ')} onChange={event => updateAdminCountry(country.code, { supportedLocales: event.target.value.split(',').map(item => item.trim()).filter(Boolean) })}/></label>
+                        <label>Compliance evidence reference<input value={country.complianceEvidenceReference ?? ''} onChange={event => updateAdminCountry(country.code, { complianceEvidenceReference: event.target.value || null })} maxLength={250}/></label>
+                        <label className="admin-config-check"><input type="checkbox" checked={country.complianceApproved} onChange={event => updateAdminCountry(country.code, { complianceApproved: event.target.checked })}/> Compliance approved</label>
+                        <label className="admin-config-check"><input type="checkbox" checked={country.enabled} disabled={!canEnable} onChange={event => updateAdminCountry(country.code, { enabled: event.target.checked })}/> Enabled for launch</label>
+                      </div>
+                      {!canEnable && <small className="admin-config-inline-warning">Activation locked: record compliance approval and an evidence reference of at least 8 characters.</small>}
+                    </div>
+                  })}
+                </div>
+              </div>
+              <details className="admin-config-advanced">
+                <summary>Advanced JSON editor · networks, providers and feature flags</summary>
+                <p className="admin-note">Use this editor for catalogue areas that do not yet have structured controls. The API remains authoritative and rejects unsupported release flags.</p>
+                <textarea value={adminConfigText} onChange={event => setAdminConfigText(event.target.value)} rows={18} spellCheck={false} aria-label="Advanced platform configuration JSON"/>
+              </details>
               <form className="admin-config-form" onSubmit={createAdminConfigDraft}>
-                <label>Configuration JSON<textarea value={adminConfigText} onChange={event => setAdminConfigText(event.target.value)} rows={20} spellCheck={false} aria-label="Platform configuration JSON"/></label>
                 <label>Change reason<input value={adminConfigReason} onChange={event => setAdminConfigReason(event.target.value)} minLength={5} maxLength={500} required placeholder="Describe what is changing and why"/></label>
                 <div className="admin-config-actions">
                   <AstryxButton label="Create configuration draft" variant="primary" isLoading={adminConfigBusy} isDisabled={!adminConfigState || adminConfigReason.trim().length < 5} type="submit"/>

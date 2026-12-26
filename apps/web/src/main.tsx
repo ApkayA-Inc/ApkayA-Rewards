@@ -185,7 +185,7 @@ function App() {
     const requestToken = session.accessToken
     setAdminBusy(true); setAdminError('')
     try {
-      const response = await fetch(apiBase + '/admin/missions', { method: 'POST', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: adminSlug, title: adminTitle, description: adminDescription, cadence: 'DAILY', trigger: 'DAILY_CHECK_IN', targetCount: 1, rewardAmount: adminReward, reason: adminReason }) })
+      const response = await apiFetch(apiBase + '/admin/missions', { method: 'POST', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: adminSlug, title: adminTitle, description: adminDescription, cadence: 'DAILY', trigger: 'DAILY_CHECK_IN', targetCount: 1, rewardAmount: adminReward, reason: adminReason }) })
       const data = await response.json()
       if (activeSessionToken.current !== requestToken) return
       if (!response.ok) throw new Error(data.message || 'Unable to create mission.')
@@ -320,7 +320,7 @@ function App() {
     const requestToken = session.accessToken
     setProfileBusy(true); setProfileError(''); setProfileNotice('')
     try {
-      const response = await fetch(apiBase + '/users/me', { method: 'PATCH', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ displayName: profileName }) })
+      const response = await apiFetch(apiBase + '/users/me', { method: 'PATCH', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ displayName: profileName }) })
       const data = await response.json()
       if (activeSessionToken.current !== requestToken) return
       if (!response.ok) throw new Error(data.message || 'Unable to save profile.')
@@ -362,7 +362,7 @@ function App() {
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.message || 'Unable to revoke this session.')
-      if (sessionId === deviceSessions.find(item => item.id === sessionId)?.id && deviceSessions.find(item => item.id === sessionId)?.isCurrent) {
+      if (deviceSessions.find(item => item.id === sessionId)?.isCurrent) {
         await signOut()
       } else {
         setSessionsNotice('The selected device session has been revoked.')

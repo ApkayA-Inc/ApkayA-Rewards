@@ -355,7 +355,7 @@ export class AuthService {
         data: { revokedAt: now, revokeReason: 'USER_LOGOUT_ALL' },
       });
       await tx.refreshToken.updateMany({
-        where: { session: { userId }, revokedAt: null },
+        where: { session: { is: { userId } }, revokedAt: null },
         data: { revokedAt: now },
       });
     });

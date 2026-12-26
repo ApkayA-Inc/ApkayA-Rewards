@@ -9,7 +9,7 @@
 ### Public and identity
 - Public landing pages explaining the product accurately.
 - Registration, email verification before sign-in (current safe MVP engineering default; product approval pending), login and account recovery.
-- Verification links expire and are single-use; password reset uses expiring, single-use links. Session/device management and MFA remain later identity-hardening work.
+- Verification links expire and are single-use; password reset uses expiring, single-use links. Server-managed sessions and device revocation are implemented; MFA remains later identity-hardening work.
 - User profile, locale, timezone, consent and account status.
 - Session/device management and user-facing security settings.
 - Clear terms, privacy and support entry points.

@@ -34,3 +34,6 @@ ALTER TABLE "PlatformConfigVersion"
 ALTER TABLE "PlatformConfigVersion"
   ADD CONSTRAINT "PlatformConfigVersion_publishedById_fkey"
   FOREIGN KEY ("publishedById") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- The currently published configuration is a single atomic pointer.
+CREATE UNIQUE INDEX "PlatformConfigVersion_single_published_key" ON "PlatformConfigVersion" ("status") WHERE "status" = 'PUBLISHED';

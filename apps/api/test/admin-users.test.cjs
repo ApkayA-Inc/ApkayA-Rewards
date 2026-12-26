@@ -21,10 +21,13 @@ function harness(user = target()) {
   const calls = { userUpdate: [], sessionUpdate: [], refreshUpdate: [], audits: [] };
   const tx = {
     user: {
-      findUnique: async () => user,
-      update: async (args) => {
+      findUnique: async () => ({ ...user }),
+      updateMany: async (args) => {
         calls.userUpdate.push(args);
-        return { ...user, ...args.data, tokenVersion: user.tokenVersion + 1 };
+        if (args.where.id !== user.id || args.where.role !== user.role || args.where.status !== user.status || args.where.tokenVersion !== user.tokenVersion) return { count: 0 };
+        Object.assign(user, args.data);
+        if (args.data.tokenVersion?.increment) user.tokenVersion += args.data.tokenVersion.increment;
+        return { count: 1 };
       },
     },
     authSession: {

@@ -196,7 +196,10 @@ test('repeat claim returns the original ledger result without crediting the acco
   const service = new RewardsService({
     mission: { findUnique: async () => mission() },
     missionProgress: {
-      findFirst: async () => null,
+      findFirst: async (() => {
+        let lookup = 0;
+        return async () => (++lookup === 1 ? null : progress({ claimedAt }));
+      })(),
     },
     rewardLedgerEntry: {
       findFirst: async () => ({

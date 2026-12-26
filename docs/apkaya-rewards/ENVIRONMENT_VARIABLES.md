@@ -126,3 +126,7 @@ Do not copy this example into production unchanged. Never commit a populated `.e
 | `EMAIL_FROM` | Verified sender address/name | Required |
 
 The API logs one-time verification and reset links only when running in development with no SMTP host configured. Production startup requires SMTP credentials and sender configuration. Keep SMTP credentials in the deployment secret manager, never in Git.
+
+## Browser session cookie and origin deployment notes
+
+No additional secret is required for the current browser refresh-token cookie. The API uses the existing `WEB_ORIGIN` setting for CORS and strict Origin validation. Production must use HTTPS; refresh cookies are Secure, HttpOnly and SameSite=None. Prefer hosting the web app and API on the same registrable site (for example, separate app/api subdomains) to reduce third-party-cookie restrictions. Configure the exact web origin, including scheme and port where applicable; do not use wildcard origins with credentialed requests.

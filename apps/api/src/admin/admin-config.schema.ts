@@ -3,6 +3,7 @@ import { z } from 'zod';
 const code = z.string().trim().min(2).max(24).regex(/^[A-Z0-9][A-Z0-9_-]*$/, 'Use uppercase letters, numbers, hyphens or underscores.');
 const countryCode = z.string().trim().length(2).regex(/^[A-Z]{2}$/, 'Use an ISO 3166-1 alpha-2 country code.');
 const currencyCode = z.string().trim().length(3).regex(/^[A-Z]{3}$/, 'Use an ISO 4217-style three-letter code.');
+const secretManagerReference = z.string().trim().min(8).max(200).regex(/^(vault|aws-secrets-manager|gcp-secret-manager):\\/\\//, 'Use a secret-manager reference URI; raw credential values are not accepted.');
 
 const uniqueBy = <T>(items: T[], key: (item: T) => string) => new Set(items.map(key)).size === items.length;
 
@@ -42,8 +43,8 @@ export const platformConfigSchema = z.object({
     countries: z.array(countryCode).max(250),
     currencies: z.array(currencyCode).max(150),
     methods: z.array(z.string().trim().min(2).max(50)).max(30),
-    credentialReference: z.string().trim().min(3).max(200).nullable(),
-    webhookSecretReference: z.string().trim().min(3).max(200).nullable(),
+    credentialReference: secretManagerReference.nullable(),
+    webhookSecretReference: secretManagerReference.nullable(),
   }).strict()).max(50),
   adProviders: z.array(z.object({
     code,
@@ -161,12 +162,12 @@ export function toPublicPlatformConfig(config: PlatformConfig) {
     })),
     currencies: config.currencies.filter((item) => item.enabled),
     networks: config.networks.filter((item) => item.enabled),
-    paymentProviders: config.paymentProviders.filter((item) => item.mode !== 'DISABLED').map(({ code, displayName, mode, countries, currencies, methods }) => ({
+    paymentProviders: config.featureFlags.payments ? config.paymentProviders.filter((item) => item.mode !== 'DISABLED').map(({ code, displayName, mode, countries, currencies, methods }) => ({
       code, displayName, mode, countries, currencies, methods,
-    })),
-    adProviders: config.adProviders.filter((item) => item.mode !== 'DISABLED').map(({ code, displayName, mode, placements, countries, rewarded }) => ({
+    })) : [],
+    adProviders: config.featureFlags.rewardedAds ? config.adProviders.filter((item) => item.mode !== 'DISABLED').map(({ code, displayName, mode, placements, countries, rewarded }) => ({
       code, displayName, mode, placements, countries, rewarded,
-    })),
+    })) : [],
     featureFlags: config.featureFlags,
   };
 }

@@ -85,14 +85,8 @@ The current simulator does not connect to an exchange, does not use live market 
 - `GET /api/v1/users/me` — returns the authenticated user's profile.
 - `PATCH /api/v1/users/me` — updates the authenticated user's display name only.
 
-The endpoint derives the user ID from the verified access token. Users cannot change their email, role, account status or verification state through this API. Email changes, password recovery, email verification and MFA remain separate identity workflows and are not enabled yet.
+The endpoint derives the user ID from the verified access token. Users cannot change their email, role, account status or verification state through this API. Email changes and multi-factor authentication remain separate identity workflows and are not enabled yet.
 
-## User profile endpoints
-
-- `GET /api/v1/users/me` — returns the authenticated user's profile.
-- `PATCH /api/v1/users/me` — updates the authenticated user's display name only.
-
-The endpoint derives the user ID from the verified access token. Users cannot change their email, role, account status or verification state through this API. Email changes, password recovery, email verification and MFA remain separate identity workflows and are not enabled yet.
 
 ## Virtual mining simulation
 
@@ -105,3 +99,32 @@ Authenticated endpoints:
 The simulation accrues one `SIMULATED_CREDIT` per hour at a fixed demonstration rate. Accrual is calculated by the API from elapsed UTC server time and recorded in an append-only ledger using integer micro-units. A partial unique PostgreSQL index prevents more than one active session per user. Start and stop are safe to retry: repeated start returns the active session, and repeated stop returns the already-stopped session. Requests are authenticated and rate-limited.
 
 These credits are not APKYA tokens, blockchain assets, redeemable rewards, money or proof of real mining. Hashrate is a demonstration label only. There is no mining hardware, blockchain RPC, pool, token contract, wallet or payout integration.
+
+## Account verification and password recovery
+
+- `POST /api/v1/auth/register` creates an unverified account and sends a verification link. Registration does not issue an access token.
+- `POST /api/v1/auth/verify-email` consumes a one-time verification token.
+- `POST /api/v1/auth/resend-verification` requests a new verification email.
+- `POST /api/v1/auth/login` requires a verified email address.
+- `POST /api/v1/auth/forgot-password` requests a password reset link. The response is generic to avoid revealing whether an email is registered.
+- `POST /api/v1/auth/reset-password` consumes a one-time reset token and updates the password.
+
+Verification tokens expire after 24 hours; password-reset tokens expire after 60 minutes. New and reset passwords must be at least 12 characters and no more than 72 UTF-8 bytes, matching bcrypt's input limit. Only SHA-256 token hashes are stored in PostgreSQL. Tokens are single-use and previous unused tokens are invalidated when a new link is requested. Password reset increments the user's token version, immediately invalidating previously issued access tokens on their next request.
+
+### Outbound email configuration
+
+Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` and `EMAIL_FROM`. Production startup refuses to proceed without a production `WEB_ORIGIN`, SMTP host, username, password and sender address. In development only, when SMTP is not configured, the API writes verification/reset links to its server log; it never returns raw tokens in API responses. Do not use development email logging in production.
+
+## Secure sessions and refresh-token rotation
+
+Successful sign-in creates a server-side device session and returns a short-lived access token. The refresh token is never returned in JSON: it is set as an HttpOnly cookie named `apkaya_refresh` scoped to `/api/v1/auth`. In production the cookie is `Secure; HttpOnly; SameSite=None`; browser refresh and logout requests must include the configured `Origin`, which is checked against `WEB_ORIGIN`. Use HTTPS in production. Deploy the web app and API on the same site where possible; cross-site cookie policies may block third-party cookies even when `SameSite=None` is set.
+
+- `POST /api/v1/auth/refresh` — rotates the refresh token and returns a new short-lived access token.
+- `POST /api/v1/auth/logout` — revokes the session represented by the refresh cookie.
+- `POST /api/v1/auth/logout-all` — revokes all active sessions for the authenticated user.
+- `GET /api/v1/auth/sessions` — lists active device sessions for the authenticated user.
+- `DELETE /api/v1/auth/sessions/:sessionId` — revokes one of the authenticated user's sessions.
+
+Refresh tokens are random, opaque values; only SHA-256 hashes are stored. Each refresh token is single-use. Reuse of a consumed token revokes the entire device session and all its refresh tokens. Access JWTs contain a session identifier, and the JWT strategy checks that the session remains active on every protected request. Password reset continues to invalidate all sessions indirectly through the user token version. The browser keeps access tokens in React memory only; startup restoration and 401 retries use the HttpOnly refresh cookie. The frontend serializes refresh requests within a tab and across tabs where the Web Locks API is available.
+
+The current browser session model has a fixed 30-day absolute lifetime. Refresh rotation does not extend that expiry. Device metadata is based on the User-Agent header; IP addresses are not stored. Expired session/token cleanup and native mobile secure-storage flows are future work. Do not expose refresh tokens to browser JavaScript or place them in localStorage/sessionStorage.

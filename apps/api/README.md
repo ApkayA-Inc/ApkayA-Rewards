@@ -139,3 +139,13 @@ Successful sign-in creates a server-side device session and returns a short-live
 Refresh tokens are random, opaque values; only SHA-256 hashes are stored. Each refresh token is single-use. Reuse of a consumed token revokes the entire device session and all its refresh tokens. Access JWTs contain a session identifier, and the JWT strategy checks that the session remains active on every protected request. Password reset continues to invalidate all sessions indirectly through the user token version. The browser keeps access tokens in React memory only; startup restoration and 401 retries use the HttpOnly refresh cookie. The frontend serializes refresh requests within a tab and across tabs where the Web Locks API is available.
 
 The current browser session model has a fixed 30-day absolute lifetime. Refresh rotation does not extend that expiry. Device metadata is based on the User-Agent header; IP addresses are not stored. Expired session/token cleanup and native mobile secure-storage flows are future work. Do not expose refresh tokens to browser JavaScript or place them in localStorage/sessionStorage.
+
+## Automated API unit tests
+
+After building the monorepo from the repository root, run the API security unit tests with:
+
+```bash
+npm test --workspace apps/api
+```
+
+The current Node test-runner suite covers server-side session creation, refresh-token rotation, replay detection and password-reset session revocation. PostgreSQL integration tests, browser cookie/CSRF tests and full end-to-end tests remain required before production release.

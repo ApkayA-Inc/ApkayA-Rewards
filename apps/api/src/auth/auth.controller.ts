@@ -23,8 +23,6 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 
 const REFRESH_COOKIE = 'apkaya_refresh';
-const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -37,7 +35,7 @@ export class AuthController {
     return {
       httpOnly: true,
       secure: this.config.get<string>('NODE_ENV', 'development') === 'production',
-      sameSite: 'lax',
+      sameSite: this.config.get<string>('NODE_ENV', 'development') === 'production' ? 'none' : 'lax',
       path: `/${prefix}/auth`,
     };
   }
@@ -66,7 +64,9 @@ export class AuthController {
     const origin = request.get('origin');
     const configured = this.config.get<string>('WEB_ORIGIN', 'http://localhost:5173');
     const allowedOrigin = new URL(configured).origin;
-    if (!origin || new URL(origin).origin !== allowedOrigin) {
+    let normalizedOrigin = '';
+    try { normalizedOrigin = origin ? new URL(origin).origin : ''; } catch { normalizedOrigin = ''; }
+    if (!normalizedOrigin || normalizedOrigin !== allowedOrigin) {
       throw new ForbiddenException('This browser origin is not allowed to manage the session.');
     }
   }

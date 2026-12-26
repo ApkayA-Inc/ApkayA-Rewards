@@ -1,8 +1,8 @@
 # Implementation Status
 
-**Current milestone:** Admin user management  
-**Branch:** `feat/admin-user-management`  
-**Status:** [PR #14](https://github.com/ApkayA-Inc/ApkayA-Rewards/pull/14) is open as a draft and mergeable. GitBook preview/review checks pass; no GitHub Actions run is reported for the current head. Build, migration and test verification remain pending.
+**Current milestone:** Admin Configuration Center + incremental Astryx UI adoption  
+**Branch:** `feat/admin-configuration-center-astryx`  
+**Status:** PR #13 and PR #14 are merged into `main`. The configuration center, approval workflow, public-safe snapshot and initial Astryx integration are implemented on this working branch; PR creation and CI verification are pending.
 
 ## Merged foundations
 
@@ -137,3 +137,20 @@ Not yet implemented: native iOS/Android secure-storage token transport, MFA, ema
 - Adds Node test-runner unit tests for privilege boundaries, self-modification protection, session revocation and audit writes.
 
 The branch has not yet passed CI, Prisma migration deployment, TypeScript build, browser tests or PostgreSQL-backed concurrency tests. MFA for privileged staff, first-super-admin bootstrap, maker-checker approvals and independent audit export remain open production gates.
+
+
+## Admin configuration center delivered on the current working branch
+
+- Adds versioned platform configuration records and a PostgreSQL migration.
+- Adds strict schema validation for country, currency, network, payment-provider sandbox, ad-provider sandbox and feature-flag registries.
+- Rejects unknown configuration fields, duplicate codes, invalid references and enabling countries without compliance approval evidence.
+- Rejects raw provider credentials; accepts secret-manager references only and strips references from public snapshots.
+- Adds reason-required draft, independent approval, rejection and publication endpoints.
+- Requires a different SUPER_ADMIN from the draft creator to approve; only the recorded approver may publish.
+- Publishes atomically against the expected base version and supersedes the previous version.
+- Adds a partial unique index ensuring one published version.
+- Adds a public-safe configuration endpoint with bounded caching.
+- Adds an Admin dashboard JSON editor and version/approval history using Astryx Card, Button, Badge, Heading and Stack components.
+- Pins Astryx Core and Neutral theme to 0.7.37 and adds the StyleX peer dependency; existing ApkayA branding and shell remain in place.
+
+The configuration registry is not a live payments or provider integration. Production payment, deposit, withdrawal, real-mining, token-transfer, live-trading and rewarded-ad flags are rejected by the current schema. Structured forms, provider adapters, secret-manager connectivity, signed snapshots and independent audit export remain future work.

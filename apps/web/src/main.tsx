@@ -384,6 +384,8 @@ function App() {
   const signOut = async () => {
     try {
       await fetch(apiBase + '/auth/logout', { method: 'POST', credentials: 'include' })
+    } catch {
+      // Local sign-out still clears the in-memory session when the API is unreachable.
     } finally {
       activeSessionToken.current = null
       setSession(null); setRewards(null); setPaperPortfolio(null); setPaperMarket(null); setPaperPendingKey(''); setTab('Overview')
@@ -411,7 +413,8 @@ function App() {
       const data = await response.json()
       if (!response.ok) throw new Error(data.message || 'Unable to revoke this session.')
       if (deviceSessions.find(item => item.id === sessionId)?.isCurrent) {
-        await signOut()
+        activeSessionToken.current = null
+        setSession(null); setRewards(null); setPaperPortfolio(null); setPaperMarket(null); setPaperPendingKey(''); setTab('Overview')
       } else {
         setSessionsNotice('The selected device session has been revoked.')
         await loadDeviceSessions()

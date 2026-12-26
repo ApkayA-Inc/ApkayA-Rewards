@@ -902,6 +902,8 @@ function App() {
                       </div>
                       <p>{version.reason}</p>
                       {version.approvalReason && <small>Approval: {version.approvalReason}</small>}
+                      {version.approvedBy && <small>Approved by {version.approvedBy.displayName} · {version.approvedAt ? new Date(version.approvedAt).toLocaleString() : ''}</small>}
+                      {version.publishedBy && <small>Published by {version.publishedBy.displayName} · {version.publishedAt ? new Date(version.publishedAt).toLocaleString() : ''}</small>}
                       {version.rejectionReason && <small>Rejection: {version.rejectionReason}</small>}
                       {versionConfig && <button className="text-button" type="button" onClick={() => setAdminConfigText(JSON.stringify(versionConfig, null, 2))}>Load this version into editor</button>}
                       {isSuperAdmin && version.status === 'DRAFT' && !isCreator && <div className="admin-config-review-actions"><AstryxButton label="Approve" variant="secondary" isDisabled={adminConfigBusy || adminConfigReason.trim().length < 5} onClick={() => void runAdminConfigDecision(version.version, 'approve')}/><AstryxButton label="Reject" variant="destructive" isDisabled={adminConfigBusy || adminConfigReason.trim().length < 5} onClick={() => void runAdminConfigDecision(version.version, 'reject')}/></div>}

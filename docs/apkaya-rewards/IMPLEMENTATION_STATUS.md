@@ -1,8 +1,8 @@
 # Implementation Status
 
-**Current milestone:** Admin Configuration Center + incremental Astryx UI adoption  
-**Branch:** `feat/admin-configuration-center-astryx`  
-**Status:** PR #13 and PR #14 are merged into `main`. The configuration center, approval workflow, public-safe snapshot and initial Astryx integration are implemented on this working branch. [PR #15](https://github.com/ApkayA-Inc/ApkayA-Rewards/pull/15) is open as a draft and mergeable; no GitHub Actions run or check result is reported for its current head.
+**Current milestone:** Structured Admin Configuration Editors  
+**Branch:** `feat/admin-config-structured-catalogue`  
+**Status:** PR #13, #14 and #15 are merged into `main`. This branch adds structured country and currency editors on top of the versioned configuration center. The current structured-editor changes are awaiting PR review and CI verification.
 
 ## Merged foundations
 
@@ -150,7 +150,10 @@ The branch has not yet passed CI, Prisma migration deployment, TypeScript build,
 - Publishes atomically against the expected base version and supersedes the previous version.
 - Adds a partial unique index ensuring one published version.
 - Adds a public-safe configuration endpoint with bounded caching.
-- Adds an Admin dashboard JSON editor and version/approval history using Astryx Card, Button, Badge, Heading and Stack components.
+- Adds an Admin dashboard configuration editor and version/approval history using Astryx Card, Button, Badge, Heading and Stack components.
+- Adds structured currency and country forms for creating, editing, enabling/disabling and removing catalogue entries.
+- Prevents removal of currencies/countries while referenced by other configuration records; country activation stays locked until compliance approval and an evidence reference are recorded.
+- Keeps networks, provider metadata and feature flags in an advanced JSON editor until dedicated forms are implemented.
 - Pins Astryx Core and Neutral theme to 0.7.37 and adds the StyleX peer dependency; existing ApkayA branding and shell remain in place.
 
-The configuration registry is not a live payments or provider integration. Production payment, deposit, withdrawal, real-mining, token-transfer, live-trading and rewarded-ad flags are rejected by the current schema. Structured forms, provider adapters, secret-manager connectivity, signed snapshots and independent audit export remain future work.
+The configuration registry is not a live payments or provider integration. Production payment, deposit, withdrawal, real-mining, token-transfer, live-trading and rewarded-ad flags are rejected by the current schema. Structured network/provider forms, provider adapters, secret-manager connectivity, signed snapshots, rollback tooling and independent audit export remain future work.

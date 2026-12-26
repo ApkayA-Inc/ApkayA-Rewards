@@ -1,6 +1,19 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  ForbiddenException,
+  Get,
+  Param,
+  Post,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { AuthGuard } from '@nestjs/passport';
 import { Throttle } from '@nestjs/throttler';
+import type { Request, Response, CookieOptions } from 'express';
 import { AuthenticatedUser, CurrentUser } from './current-user.decorator';
 import { AuthService } from './auth.service';
 import { EmailDto } from './dto/email.dto';
@@ -9,9 +22,54 @@ import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 
+const REFRESH_COOKIE = 'apkaya_refresh';
+const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly config: ConfigService,
+  ) {}
+
+  private cookieOptions(): CookieOptions {
+    const prefix = this.config.get<string>('API_PREFIX', 'api/v1').replace(/^\/+|\/+$/g, '');
+    return {
+      httpOnly: true,
+      secure: this.config.get<string>('NODE_ENV', 'development') === 'production',
+      sameSite: 'lax',
+      path: `/${prefix}/auth`,
+    };
+  }
+
+  private readRefreshCookie(request: Request): string | undefined {
+    const header = request.headers.cookie;
+    if (!header) return undefined;
+    const prefix = `${REFRESH_COOKIE}=`;
+    const item = header.split(';').map((part) => part.trim()).find((part) => part.startsWith(prefix));
+    return item ? decodeURIComponent(item.slice(prefix.length)) : undefined;
+  }
+
+  private setRefreshCookie(response: Response, token: string, expiresAt: Date) {
+    response.cookie(REFRESH_COOKIE, token, {
+      ...this.cookieOptions(),
+      maxAge: Math.max(0, expiresAt.getTime() - Date.now()),
+      expires: expiresAt,
+    });
+  }
+
+  private clearRefreshCookie(response: Response) {
+    response.clearCookie(REFRESH_COOKIE, this.cookieOptions());
+  }
+
+  private assertTrustedOrigin(request: Request) {
+    const origin = request.get('origin');
+    const configured = this.config.get<string>('WEB_ORIGIN', 'http://localhost:5173');
+    const allowedOrigin = new URL(configured).origin;
+    if (!origin || new URL(origin).origin !== allowedOrigin) {
+      throw new ForbiddenException('This browser origin is not allowed to manage the session.');
+    }
+  }
 
   @Post('register')
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
@@ -21,8 +79,69 @@ export class AuthController {
 
   @Post('login')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  login(@Body() dto: LoginDto) {
-    return this.auth.login(dto);
+  async login(
+    @Body() dto: LoginDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.auth.login(dto, request.get('user-agent'));
+    const { refreshToken, refreshExpiresAt, ...publicResult } = result;
+    this.setRefreshCookie(response, refreshToken, refreshExpiresAt);
+    return publicResult;
+  }
+
+  @Post('refresh')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async refresh(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    this.assertTrustedOrigin(request);
+    const result = await this.auth.refresh(this.readRefreshCookie(request), request.get('user-agent'));
+    const { refreshToken, refreshExpiresAt, ...publicResult } = result;
+    this.setRefreshCookie(response, refreshToken, refreshExpiresAt);
+    return publicResult;
+  }
+
+  @Post('logout')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async logout(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    this.assertTrustedOrigin(request);
+    const result = await this.auth.logout(this.readRefreshCookie(request));
+    this.clearRefreshCookie(response);
+    return result;
+  }
+
+  @Post('logout-all')
+  @UseGuards(AuthGuard('jwt'))
+  async logoutAll(
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.auth.logoutAll(user.userId);
+    this.clearRefreshCookie(response);
+    return result;
+  }
+
+  @Get('sessions')
+  @UseGuards(AuthGuard('jwt'))
+  sessions(@CurrentUser() user: AuthenticatedUser) {
+    return this.auth.listSessions(user.userId, user.sessionId);
+  }
+
+  @Delete('sessions/:sessionId')
+  @UseGuards(AuthGuard('jwt'))
+  async revokeSession(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('sessionId') sessionId: string,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.auth.revokeSession(user.userId, sessionId);
+    if (sessionId === user.sessionId) this.clearRefreshCookie(response);
+    return result;
   }
 
   @Post('verify-email')

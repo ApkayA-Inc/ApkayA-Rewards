@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, User, UserRole, UserStatus } from '@prisma/client';
 import { AuthenticatedUser } from '../auth/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
@@ -121,10 +121,13 @@ export class AdminUsersService {
       if (target.status === UserStatus.CLOSED) throw new BadRequestException('Closed accounts cannot be modified.');
       if (target.role === role) throw new BadRequestException('The account already has this role.');
 
-      const updated = await tx.user.update({
-        where: { id: userId },
+      const changed = await tx.user.updateMany({
+        where: { id: userId, role: target.role, status: target.status, tokenVersion: target.tokenVersion },
         data: { role, tokenVersion: { increment: 1 } },
       });
+      if (changed.count !== 1) throw new ConflictException('The account changed while this action was being processed. Refresh the user record and try again.');
+      const updated = await tx.user.findUnique({ where: { id: userId } });
+      if (!updated) throw new NotFoundException('User account not found.');
       await this.revokeSessions(tx, userId, 'Account role changed');
       await tx.adminAuditLog.create({
         data: {
@@ -154,10 +157,13 @@ export class AdminUsersService {
         throw new BadRequestException('Only suspended accounts can be reactivated.');
       }
 
-      const updated = await tx.user.update({
-        where: { id: userId },
+      const changed = await tx.user.updateMany({
+        where: { id: userId, role: target.role, status: target.status, tokenVersion: target.tokenVersion },
         data: { status, tokenVersion: { increment: 1 } },
       });
+      if (changed.count !== 1) throw new ConflictException('The account changed while this action was being processed. Refresh the user record and try again.');
+      const updated = await tx.user.findUnique({ where: { id: userId } });
+      if (!updated) throw new NotFoundException('User account not found.');
       await this.revokeSessions(tx, userId, status === UserStatus.SUSPENDED ? 'Account suspended' : status === UserStatus.CLOSED ? 'Account closed' : 'Account reactivated');
       await tx.adminAuditLog.create({
         data: {

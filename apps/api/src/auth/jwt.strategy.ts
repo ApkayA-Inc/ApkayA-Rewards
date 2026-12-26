@@ -14,7 +14,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: { sub: string; email: string; role: string; tokenVersion: number }) {
+  async validate(payload: { sub: string; email: string; role: string; tokenVersion: number; sid: string }) {
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
       select: {
@@ -32,6 +32,17 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (payload.tokenVersion !== user.tokenVersion) {
       throw new UnauthorizedException('Your session is no longer valid. Sign in again.');
     }
-    return { userId: user.id, email: user.email, role: user.role };
+    if (!payload.sid) throw new UnauthorizedException('This access token is not bound to a valid session.');
+    const session = await this.prisma.authSession.findFirst({
+      where: {
+        id: payload.sid,
+        userId: user.id,
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      select: { id: true },
+    });
+    if (!session) throw new UnauthorizedException('Your session is no longer valid. Sign in again.');
+    return { userId: user.id, email: user.email, role: user.role, sessionId: session.id };
   }
 }

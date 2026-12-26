@@ -385,7 +385,8 @@ function App() {
       const data = await response.json()
       if (activeSessionToken.current !== requestToken) return
       if (!response.ok) {
-        const issueText = Array.isArray(data.message?.issues) ? data.message.issues.map((issue: { path: string; message: string }) => issue.path + ': ' + issue.message).join(' · ') : ''
+        const validationIssues = Array.isArray(data.issues) ? data.issues : Array.isArray(data.message?.issues) ? data.message.issues : []
+        const issueText = validationIssues.map((issue: { path: string; message: string }) => issue.path + ': ' + issue.message).join(' · ')
         throw new Error(issueText || data.message || 'Unable to create configuration draft.')
       }
       setAdminConfigReason('')

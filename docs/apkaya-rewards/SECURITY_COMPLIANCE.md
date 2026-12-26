@@ -55,7 +55,7 @@ Do not enable any real-value capability until legal approval, provider written a
 - Registration, login, verification, resend and reset endpoints have explicit rate limits in addition to the global API throttle.
 - Production API startup requires SMTP host, credentials and sender configuration. Development can log one-time links to the API process output only.
 
-Remaining identity/security work includes refresh-token rotation and revocation, MFA, device/session management, suspicious-login notifications, abuse monitoring, CAPTCHA/risk controls, and scheduled deletion of expired token records. Email verification does not replace KYC/AML or payment-provider onboarding where those are legally required.
+Remaining identity/security work includes MFA, email-change verification, suspicious-login notifications, abuse monitoring, CAPTCHA/risk controls, and scheduled deletion of expired session and token records. Email verification does not replace KYC/AML or payment-provider onboarding where those are legally required.
 
 ## Server-managed account sessions
 

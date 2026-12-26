@@ -139,3 +139,21 @@ Run these in an isolated test environment after SMTP and database configuration 
 - [ ] Production startup fails when SMTP host, credentials or sender are missing.
 - [ ] SMTP failures do not disclose whether an account exists; delivery failures are logged without logging raw tokens in production.
 - [ ] Development-only email links appear in API logs and are never returned in API JSON responses.
+
+## 12. Secure session and refresh-token test cases
+
+- [ ] Login sets an HttpOnly refresh cookie and never includes a refresh token in the JSON response.
+- [ ] Production refresh cookies are Secure, HttpOnly, SameSite=None and scoped to the auth route; development cookies remain usable on localhost.
+- [ ] Refresh rejects missing cookies, unknown tokens, expired tokens, revoked tokens and untrusted/missing browser Origins.
+- [ ] A successful refresh consumes the old token and issues a new token; only the hash is persisted.
+- [ ] Replaying a consumed refresh token revokes the entire session family and all its refresh tokens.
+- [ ] Two simultaneous refreshes using the same token cannot both succeed; the losing request revokes the session.
+- [ ] Every protected API request rejects an access JWT if its server-side session has been revoked or expired.
+- [ ] Logout revokes the current session and clears the cookie with matching path/security attributes.
+- [ ] Logout-all revokes every active session for the user, including the current one.
+- [ ] A user can list only their own active sessions and revoke only sessions belonging to their own account.
+- [ ] Revoking the current session invalidates the current access JWT and clears its refresh cookie.
+- [ ] Browser startup restores an existing session without storing refresh tokens in JavaScript-accessible storage.
+- [ ] Browser API requests retry once after access-token expiry and refresh requests are serialized across tabs where Web Locks is supported.
+- [ ] Refresh/session responses never reveal raw token hashes, refresh token values or another user's device metadata.
+- [ ] User-Agent metadata is length-limited; no IP address is stored by this feature.

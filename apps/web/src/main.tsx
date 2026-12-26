@@ -49,10 +49,13 @@ type PaperPortfolio = { accountType: string; isRealMoney: false; cashBalanceUsd:
 type PaperMarket = { marketData: string; isSynthetic: true; asOf: string; instruments: PaperInstrument[] }
 type VirtualMiningLedgerEntry = { id: string; amount: string; balanceAfter: string; periodStart: string; periodEnd: string; createdAt: string }
 type VirtualMiningState = { simulationOnly: true; realMining: false; tokenIssued: false; outputUnit: string; outputRatePerHour: string; totalSimulatedCredits: string; activeSession: { id: string; status: string; simulatedHashRateHps: number; outputRatePerHour: string; accruedCredits: string; startedAt: string; lastAccruedAt: string } | null; recentLedgerEntries: VirtualMiningLedgerEntry[] }
-type UserProfile = { id: string; email: string; displayName: string; role: string; status: string; emailVerifiedAt: string | null; createdAt: string }\ntype DeviceSession = { id: string; userAgent: string | null; createdAt: string; lastUsedAt: string; expiresAt: string; isCurrent: boolean; device: string }
+type UserProfile = { id: string; email: string; displayName: string; role: string; status: string; emailVerifiedAt: string | null; createdAt: string }
+type DeviceSession = { id: string; userAgent: string | null; createdAt: string; lastUsedAt: string; expiresAt: string; isCurrent: boolean; device: string }
+type DeviceSession = { id: string; userAgent: string | null; createdAt: string; lastUsedAt: string; expiresAt: string; isCurrent: boolean; device: string }
 
 function App() {
-  const [session, setSession] = useState<AuthSession | null>(null)\n  const [authBootstrapping, setAuthBootstrapping] = useState(true)
+  const [session, setSession] = useState<AuthSession | null>(null)
+  const [authBootstrapping, setAuthBootstrapping] = useState(true)
   const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot' | 'reset' | 'verify'>('login')
   const [authEmail, setAuthEmail] = useState('')
   const [authPassword, setAuthPassword] = useState('')
@@ -99,7 +102,52 @@ function App() {
   const [profileBusy, setProfileBusy] = useState(false)
   const [profileError, setProfileError] = useState('')
   const [profileNotice, setProfileNotice] = useState('')
+  const [deviceSessions, setDeviceSessions] = useState<DeviceSession[]>([])
+  const [sessionsLoading, setSessionsLoading] = useState(false)
+  const [sessionsBusy, setSessionsBusy] = useState(false)
+  const [sessionsError, setSessionsError] = useState('')
+  const [sessionsNotice, setSessionsNotice] = useState('')
   const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1'
+  const refreshInFlight = useRef<Promise<AuthSession | null> | null>(null)
+  const refreshAccessSession = async (): Promise<AuthSession | null> => {
+    if (refreshInFlight.current) return refreshInFlight.current
+    const performRefresh = async (): Promise<AuthSession | null> => {
+      try {
+        const response = await fetch(apiBase + '/auth/refresh', { method: 'POST', credentials: 'include' })
+        if (!response.ok) {
+          if (response.status === 401 || response.status === 403) {
+            activeSessionToken.current = null
+            setSession(null)
+          }
+          return null
+        }
+        const data = await response.json() as AuthSession
+        activeSessionToken.current = data.accessToken
+        setSession(data)
+        return data
+      } catch {
+        return null
+      }
+    }
+    const pending = typeof navigator !== 'undefined' && navigator.locks
+      ? navigator.locks.request('apkaya-refresh-token', performRefresh)
+      : performRefresh()
+    refreshInFlight.current = pending
+    try { return await pending }
+    finally { if (refreshInFlight.current === pending) refreshInFlight.current = null }
+  }
+  const apiFetch = async (url: string, init: RequestInit = {}) => {
+    const first = await fetch(url, { ...init, credentials: 'include' })
+    if (first.status !== 401 || !activeSessionToken.current) return first
+    const refreshed = await refreshAccessSession()
+    if (!refreshed) return first
+    const headers = new Headers(init.headers)
+    headers.set('Authorization', 'Bearer ' + refreshed.accessToken)
+    return fetch(url, { ...init, headers, credentials: 'include' })
+  }
+  useEffect(() => {
+    void refreshAccessSession().finally(() => setAuthBootstrapping(false))
+  }, [])
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const verification = params.get('verifyEmail')
@@ -436,7 +484,8 @@ function App() {
     }
   }
 
-  if (authBootstrapping && !session) return <div className="auth-screen"><div className="auth-card"><div className="brand-mark">A</div><h1>Restoring your secure session</h1><p>Checking your signed-in devices…</p></div></div>\n  if (!session) return <div className="auth-screen"><div className="auth-card">
+  if (authBootstrapping && !session) return <div className="auth-screen"><div className="auth-card"><div className="brand-mark">A</div><h1>Restoring your secure session</h1><p>Checking your signed-in devices…</p></div></div>
+  if (!session) return <div className="auth-screen"><div className="auth-card">
     <div className="auth-brand"><div className="brand-mark"><span>A</span><i /></div><div><div className="brand-name">APKAYA</div><div className="brand-tag">PLAY • EARN • ENHANCE • WIN</div></div></div>
     <div className="auth-eyebrow">YOUR UNIVERSE, CONNECTED</div>
     <h1>{authMode === 'login' ? 'Welcome back.' : authMode === 'register' ? 'Create your account.' : authMode === 'forgot' ? 'Reset your password.' : authMode === 'reset' ? 'Choose a new password.' : 'Verify your email.'}</h1>

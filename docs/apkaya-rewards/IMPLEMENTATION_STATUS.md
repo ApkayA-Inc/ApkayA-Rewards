@@ -151,9 +151,10 @@ The branch has not yet passed CI, Prisma migration deployment, TypeScript build,
 - Adds a partial unique index ensuring one published version.
 - Adds a public-safe configuration endpoint with bounded caching.
 - Adds an Admin dashboard configuration editor and version/approval history using Astryx Card, Button, Badge, Heading and Stack components.
-- Adds structured currency and country forms for creating, editing, enabling/disabling and removing catalogue entries.
-- Prevents removal of currencies/countries while referenced by other configuration records; country activation stays locked until compliance approval and an evidence reference are recorded.
-- Keeps networks, provider metadata and feature flags in an advanced JSON editor until dedicated forms are implemented.
+- Adds structured currency, country, blockchain-network, payment-provider and advertising-provider forms for creating, editing and removing catalogue entries.
+- Prevents removal of referenced currencies/countries; country activation stays locked until compliance approval and an evidence reference are recorded; new countries and networks start disabled.
+- Restricts provider modes to DISABLED/SANDBOX and provider credential inputs to secret-manager reference URIs; no raw secret values are accepted by the editor.
+- Keeps feature flags in the advanced JSON editor; API-side Zod validation remains authoritative.
 - Pins Astryx Core and Neutral theme to 0.7.37 and adds the StyleX peer dependency; existing ApkayA branding and shell remain in place.
 
-The configuration registry is not a live payments or provider integration. Production payment, deposit, withdrawal, real-mining, token-transfer, live-trading and rewarded-ad flags are rejected by the current schema. Structured network/provider forms, provider adapters, secret-manager connectivity, signed snapshots, rollback tooling and independent audit export remain future work.
+The configuration registry is not a live payments or provider integration. Production payment, deposit, withdrawal, real-mining, token-transfer, live-trading and rewarded-ad flags are rejected by the current schema. Structured feature-flag controls, provider adapters, secret-manager connectivity, signed snapshots, rollback tooling and independent audit export remain future work.

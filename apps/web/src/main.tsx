@@ -665,10 +665,10 @@ function App() {
             {sessionsLoading ? <div className="rewards-state">Loading device sessions…</div> : deviceSessions.length === 0 ? <div className="rewards-state">No active device sessions were found.</div> : <div className="profile-details">
               {deviceSessions.map(device => <div key={device.id} className="session-row">
                 <span>{device.isCurrent ? 'This device · current session' : 'Signed-in device'}<small>{device.device}</small><small>Last active {new Date(device.lastUsedAt).toLocaleString()}</small><small>Expires {new Date(device.expiresAt).toLocaleDateString()}</small></span>
-                <button className="secondary-button" disabled={sessionsBusy} onClick={() => void revokeDeviceSession(device.id)}>Revoke</button>
+                <button className="outline-button" disabled={sessionsBusy} onClick={() => void revokeDeviceSession(device.id)}>Revoke</button>
               </div>)}
             </div>}
-            <button className="secondary-button" disabled={sessionsBusy || deviceSessions.length === 0} onClick={() => void revokeAllDeviceSessions()}>Sign out all devices</button>
+            <button className="outline-button" disabled={sessionsBusy || deviceSessions.length === 0} onClick={() => void revokeAllDeviceSessions()}>Sign out all devices</button>
           </div>
           </div>}
         </section> : tab === 'Admin' ? <section className="admin-page">

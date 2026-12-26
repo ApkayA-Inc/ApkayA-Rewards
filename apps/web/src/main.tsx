@@ -123,6 +123,9 @@ function App() {
   const [adminConfigBusy, setAdminConfigBusy] = useState(false)
   const [newCurrency, setNewCurrency] = useState({ code: '', name: '', symbol: '', decimals: '2', kind: 'FIAT' as 'FIAT' | 'CRYPTO' | 'POINTS', enabled: true })
   const [newCountry, setNewCountry] = useState({ code: '', name: '', defaultCurrencyCode: '', supportedLocales: 'en', complianceApproved: false, complianceEvidenceReference: '' })
+  const [newNetwork, setNewNetwork] = useState({ code: '', name: '', family: 'EVM' as 'EVM' | 'SOLANA' | 'TON' | 'BITCOIN' | 'OTHER', chainId: '', nativeCurrencyCode: '', explorerUrl: '', confirmationsRequired: '12' })
+  const [newPaymentProvider, setNewPaymentProvider] = useState({ code: '', displayName: '', mode: 'DISABLED' as 'DISABLED' | 'SANDBOX', countries: '', currencies: '', methods: '', credentialReference: '', webhookSecretReference: '' })
+  const [newAdProvider, setNewAdProvider] = useState({ code: '', displayName: '', mode: 'DISABLED' as 'DISABLED' | 'SANDBOX', placements: '', countries: '', rewarded: false })
   const [adminSlug, setAdminSlug] = useState('')
   const [adminTitle, setAdminTitle] = useState('')
   const [adminDescription, setAdminDescription] = useState('')
@@ -450,6 +453,65 @@ function App() {
     }
     updateAdminConfig(config => ({ ...config, countries: config.countries.filter(country => country.code !== code) }))
   }
+  const splitAdminCodes = (value: string) => value.split(',').map(item => item.trim().toUpperCase()).filter(Boolean)
+  const validAdminCode = (value: string) => /^[A-Z0-9][A-Z0-9_-]{1,23}$/.test(value)
+  const addAdminNetwork = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const code = newNetwork.code.trim().toUpperCase()
+    const confirmationsRequired = Number(newNetwork.confirmationsRequired)
+    if (!validAdminCode(code) || !newNetwork.name.trim() || !Number.isInteger(confirmationsRequired) || confirmationsRequired < 1 || confirmationsRequired > 10000) {
+      setAdminError('Enter a valid network code, name and confirmation count from 1 to 10,000.')
+      return
+    }
+    if (!parsedAdminConfig) { setAdminError('Correct the advanced JSON before adding a network.'); return }
+    if (parsedAdminConfig.networks.some(item => item.code === code)) { setAdminError('That network code already exists.'); return }
+    if (newNetwork.nativeCurrencyCode && !parsedAdminConfig.currencies.some(item => item.code === newNetwork.nativeCurrencyCode)) { setAdminError('Choose a native currency that exists in the currency registry.'); return }
+    updateAdminConfig(config => ({ ...config, networks: [...config.networks, {
+      code, name: newNetwork.name.trim(), family: newNetwork.family, chainId: newNetwork.chainId.trim() || null,
+      nativeCurrencyCode: newNetwork.nativeCurrencyCode || null, explorerUrl: newNetwork.explorerUrl.trim() || null,
+      confirmationsRequired, enabled: false,
+    }] }))
+    setNewNetwork({ code: '', name: '', family: 'EVM', chainId: '', nativeCurrencyCode: '', explorerUrl: '', confirmationsRequired: '12' })
+  }
+  const addAdminPaymentProvider = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const code = newPaymentProvider.code.trim().toUpperCase()
+    const countries = splitAdminCodes(newPaymentProvider.countries)
+    const currencies = splitAdminCodes(newPaymentProvider.currencies)
+    const secretRefPattern = /^(vault|aws-secrets-manager|gcp-secret-manager):\/\//
+    if (!validAdminCode(code) || !newPaymentProvider.displayName.trim()) { setAdminError('Enter a valid provider code and display name.'); return }
+    if (!parsedAdminConfig) { setAdminError('Correct the advanced JSON before adding a provider.'); return }
+    if (parsedAdminConfig.paymentProviders.some(item => item.code === code)) { setAdminError('That payment provider code already exists.'); return }
+    if (countries.some(item => !parsedAdminConfig.countries.some(country => country.code === item))) { setAdminError('Every provider country must already exist in the country registry.'); return }
+    if (currencies.some(item => !parsedAdminConfig.currencies.some(currency => currency.code === item))) { setAdminError('Every provider currency must already exist in the currency registry.'); return }
+    if ([newPaymentProvider.credentialReference, newPaymentProvider.webhookSecretReference].some(value => value.trim() && !secretRefPattern.test(value.trim()))) {
+      setAdminError('Provider credentials must be secret-manager reference URIs, never raw keys or secrets.')
+      return
+    }
+    updateAdminConfig(config => ({ ...config, paymentProviders: [...config.paymentProviders, {
+      code, displayName: newPaymentProvider.displayName.trim(), mode: newPaymentProvider.mode, countries, currencies,
+      methods: splitAdminCodes(newPaymentProvider.methods), credentialReference: newPaymentProvider.credentialReference.trim() || null,
+      webhookSecretReference: newPaymentProvider.webhookSecretReference.trim() || null,
+    }] }))
+    setNewPaymentProvider({ code: '', displayName: '', mode: 'DISABLED', countries: '', currencies: '', methods: '', credentialReference: '', webhookSecretReference: '' })
+  }
+  const addAdminAdProvider = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const code = newAdProvider.code.trim().toUpperCase()
+    const countries = splitAdminCodes(newAdProvider.countries)
+    if (!validAdminCode(code) || !newAdProvider.displayName.trim()) { setAdminError('Enter a valid ad provider code and display name.'); return }
+    if (!parsedAdminConfig) { setAdminError('Correct the advanced JSON before adding an ad provider.'); return }
+    if (parsedAdminConfig.adProviders.some(item => item.code === code)) { setAdminError('That ad provider code already exists.'); return }
+    if (countries.some(item => !parsedAdminConfig.countries.some(country => country.code === item))) { setAdminError('Every ad provider country must already exist in the country registry.'); return }
+    updateAdminConfig(config => ({ ...config, adProviders: [...config.adProviders, {
+      code, displayName: newAdProvider.displayName.trim(), mode: newAdProvider.mode,
+      placements: newAdProvider.placements.split(',').map(item => item.trim()).filter(Boolean), countries, rewarded: newAdProvider.rewarded,
+    }] }))
+    setNewAdProvider({ code: '', displayName: '', mode: 'DISABLED', placements: '', countries: '', rewarded: false })
+  }
+  const removeAdminNetwork = (code: string) => updateAdminConfig(config => ({ ...config, networks: config.networks.filter(item => item.code !== code) }))
+  const removeAdminPaymentProvider = (code: string) => updateAdminConfig(config => ({ ...config, paymentProviders: config.paymentProviders.filter(item => item.code !== code) }))
+  const removeAdminAdProvider = (code: string) => updateAdminConfig(config => ({ ...config, adProviders: config.adProviders.filter(item => item.code !== code) }))
   const removeAdminCurrency = (code: string) => {
     if (!parsedAdminConfig) return
     const referenced = parsedAdminConfig.countries.some(country => country.defaultCurrencyCode === code)
@@ -1024,9 +1086,88 @@ function App() {
                   })}
                 </div>
               </div>
+              <div className="admin-config-domain">
+                <div className="admin-config-domain-heading"><div><strong>Blockchain networks</strong><small>Catalogue metadata only. Adding a network does not connect an RPC provider or enable deposits/withdrawals.</small></div><AstryxBadge variant="info" label={(parsedAdminConfig?.networks.length ?? 0) + ' entries'}/></div>
+                <form className="admin-config-domain-form" onSubmit={addAdminNetwork}>
+                  <label>Network code<input value={newNetwork.code} onChange={event => setNewNetwork(value => ({ ...value, code: event.target.value.toUpperCase().slice(0, 24) }))} maxLength={24} placeholder="ETHEREUM" required/></label>
+                  <label>Name<input value={newNetwork.name} onChange={event => setNewNetwork(value => ({ ...value, name: event.target.value }))} maxLength={100} placeholder="Ethereum Mainnet" required/></label>
+                  <label>Family<select value={newNetwork.family} onChange={event => setNewNetwork(value => ({ ...value, family: event.target.value as 'EVM' | 'SOLANA' | 'TON' | 'BITCOIN' | 'OTHER' }))}><option value="EVM">EVM</option><option value="SOLANA">Solana</option><option value="TON">TON</option><option value="BITCOIN">Bitcoin</option><option value="OTHER">Other</option></select></label>
+                  <label>Chain ID<input value={newNetwork.chainId} onChange={event => setNewNetwork(value => ({ ...value, chainId: event.target.value }))} maxLength={80} placeholder="1"/></label>
+                  <label>Native currency<select value={newNetwork.nativeCurrencyCode} onChange={event => setNewNetwork(value => ({ ...value, nativeCurrencyCode: event.target.value }))}><option value="">Not set</option>{(parsedAdminConfig?.currencies ?? []).map(currency => <option key={currency.code} value={currency.code}>{currency.code}</option>)}</select></label>
+                  <label>Explorer URL<input value={newNetwork.explorerUrl} onChange={event => setNewNetwork(value => ({ ...value, explorerUrl: event.target.value }))} maxLength={500} placeholder="https://..."/></label>
+                  <label>Confirmations<input type="number" min="1" max="10000" step="1" value={newNetwork.confirmationsRequired} onChange={event => setNewNetwork(value => ({ ...value, confirmationsRequired: event.target.value }))} required/></label>
+                  <AstryxButton label="Add network (disabled)" variant="secondary" type="submit" isDisabled={!parsedAdminConfig || adminConfigBusy}/>
+                </form>
+                <div className="admin-config-entry-list">
+                  {(parsedAdminConfig?.networks ?? []).map(network => <div className="admin-config-entry" key={network.code}>
+                    <div className="admin-config-entry-title"><strong>{network.code} · {network.name}</strong><span>{network.enabled ? 'Enabled' : 'Disabled'}</span><button type="button" className="text-button" onClick={() => removeAdminNetwork(network.code)} disabled={adminConfigBusy}>Remove</button></div>
+                    <div className="admin-config-entry-fields">
+                      <label>Name<input value={network.name} onChange={event => updateAdminConfig(config => ({ ...config, networks: config.networks.map(item => item.code === network.code ? { ...item, name: event.target.value } : item) }))}/></label>
+                      <label>Family<select value={network.family} onChange={event => updateAdminConfig(config => ({ ...config, networks: config.networks.map(item => item.code === network.code ? { ...item, family: event.target.value as 'EVM' | 'SOLANA' | 'TON' | 'BITCOIN' | 'OTHER' } : item) }))}><option value="EVM">EVM</option><option value="SOLANA">Solana</option><option value="TON">TON</option><option value="BITCOIN">Bitcoin</option><option value="OTHER">Other</option></select></label>
+                      <label>Chain ID<input value={network.chainId ?? ''} onChange={event => updateAdminConfig(config => ({ ...config, networks: config.networks.map(item => item.code === network.code ? { ...item, chainId: event.target.value || null } : item) }))}/></label>
+                      <label>Native currency<select value={network.nativeCurrencyCode ?? ''} onChange={event => updateAdminConfig(config => ({ ...config, networks: config.networks.map(item => item.code === network.code ? { ...item, nativeCurrencyCode: event.target.value || null } : item) }))}><option value="">Not set</option>{(parsedAdminConfig?.currencies ?? []).map(currency => <option key={currency.code} value={currency.code}>{currency.code}</option>)}</select></label>
+                      <label>Explorer URL<input value={network.explorerUrl ?? ''} onChange={event => updateAdminConfig(config => ({ ...config, networks: config.networks.map(item => item.code === network.code ? { ...item, explorerUrl: event.target.value || null } : item) }))}/></label>
+                      <label>Confirmations<input type="number" min="1" max="10000" value={network.confirmationsRequired} onChange={event => updateAdminConfig(config => ({ ...config, networks: config.networks.map(item => item.code === network.code ? { ...item, confirmationsRequired: Number(event.target.value) } : item) }))}/></label>
+                      <label className="admin-config-check"><input type="checkbox" checked={network.enabled} onChange={event => updateAdminConfig(config => ({ ...config, networks: config.networks.map(item => item.code === network.code ? { ...item, enabled: event.target.checked } : item) }))}/> Enabled in catalogue</label>
+                    </div>
+                  </div>)}
+                </div>
+              </div>
+              <div className="admin-config-domain">
+                <div className="admin-config-domain-heading"><div><strong>Payment providers</strong><small>Sandbox metadata only. Credentials are secret-manager references; raw keys and secrets must never be entered here.</small></div><AstryxBadge variant="info" label={(parsedAdminConfig?.paymentProviders.length ?? 0) + ' entries'}/></div>
+                <form className="admin-config-domain-form" onSubmit={addAdminPaymentProvider}>
+                  <label>Provider code<input value={newPaymentProvider.code} onChange={event => setNewPaymentProvider(value => ({ ...value, code: event.target.value.toUpperCase().slice(0, 24) }))} maxLength={24} placeholder="XENDIT" required/></label>
+                  <label>Display name<input value={newPaymentProvider.displayName} onChange={event => setNewPaymentProvider(value => ({ ...value, displayName: event.target.value }))} maxLength={100} placeholder="Xendit Sandbox" required/></label>
+                  <label>Mode<select value={newPaymentProvider.mode} onChange={event => setNewPaymentProvider(value => ({ ...value, mode: event.target.value as 'DISABLED' | 'SANDBOX' }))}><option value="DISABLED">Disabled</option><option value="SANDBOX">Sandbox</option></select></label>
+                  <label>Countries (comma-separated)<input value={newPaymentProvider.countries} onChange={event => setNewPaymentProvider(value => ({ ...value, countries: event.target.value }))} placeholder="PH, US"/></label>
+                  <label>Currencies (comma-separated)<input value={newPaymentProvider.currencies} onChange={event => setNewPaymentProvider(value => ({ ...value, currencies: event.target.value }))} placeholder="PHP, USD"/></label>
+                  <label>Methods (comma-separated)<input value={newPaymentProvider.methods} onChange={event => setNewPaymentProvider(value => ({ ...value, methods: event.target.value }))} placeholder="CARD, EWALLET"/></label>
+                  <label>Credential reference<input value={newPaymentProvider.credentialReference} onChange={event => setNewPaymentProvider(value => ({ ...value, credentialReference: event.target.value }))} placeholder="vault://payments/provider-key"/></label>
+                  <label>Webhook secret reference<input value={newPaymentProvider.webhookSecretReference} onChange={event => setNewPaymentProvider(value => ({ ...value, webhookSecretReference: event.target.value }))} placeholder="aws-secrets-manager://..."/></label>
+                  <AstryxButton label="Add provider" variant="secondary" type="submit" isDisabled={!parsedAdminConfig || adminConfigBusy}/>
+                </form>
+                <div className="admin-config-entry-list">
+                  {(parsedAdminConfig?.paymentProviders ?? []).map(provider => <div className="admin-config-entry" key={provider.code}>
+                    <div className="admin-config-entry-title"><strong>{provider.code} · {provider.displayName}</strong><span>{provider.mode}</span><button type="button" className="text-button" onClick={() => removeAdminPaymentProvider(provider.code)} disabled={adminConfigBusy}>Remove</button></div>
+                    <div className="admin-config-entry-fields">
+                      <label>Display name<input value={provider.displayName} onChange={event => updateAdminConfig(config => ({ ...config, paymentProviders: config.paymentProviders.map(item => item.code === provider.code ? { ...item, displayName: event.target.value } : item) }))}/></label>
+                      <label>Mode<select value={provider.mode} onChange={event => updateAdminConfig(config => ({ ...config, paymentProviders: config.paymentProviders.map(item => item.code === provider.code ? { ...item, mode: event.target.value as 'DISABLED' | 'SANDBOX' } : item) }))}><option value="DISABLED">Disabled</option><option value="SANDBOX">Sandbox</option></select></label>
+                      <label>Countries<input value={provider.countries.join(', ')} onChange={event => updateAdminConfig(config => ({ ...config, paymentProviders: config.paymentProviders.map(item => item.code === provider.code ? { ...item, countries: splitAdminCodes(event.target.value) } : item) }))}/></label>
+                      <label>Currencies<input value={provider.currencies.join(', ')} onChange={event => updateAdminConfig(config => ({ ...config, paymentProviders: config.paymentProviders.map(item => item.code === provider.code ? { ...item, currencies: splitAdminCodes(event.target.value) } : item) }))}/></label>
+                      <label>Methods<input value={provider.methods.join(', ')} onChange={event => updateAdminConfig(config => ({ ...config, paymentProviders: config.paymentProviders.map(item => item.code === provider.code ? { ...item, methods: event.target.value.split(',').map(value => value.trim()).filter(Boolean) } : item) }))}/></label>
+                      <label>Credential reference<input value={provider.credentialReference ?? ''} onChange={event => updateAdminConfig(config => ({ ...config, paymentProviders: config.paymentProviders.map(item => item.code === provider.code ? { ...item, credentialReference: event.target.value || null } : item) }))}/></label>
+                      <label>Webhook secret reference<input value={provider.webhookSecretReference ?? ''} onChange={event => updateAdminConfig(config => ({ ...config, paymentProviders: config.paymentProviders.map(item => item.code === provider.code ? { ...item, webhookSecretReference: event.target.value || null } : item) }))}/></label>
+                    </div>
+                  </div>)}
+                </div>
+              </div>
+              <div className="admin-config-domain">
+                <div className="admin-config-domain-heading"><div><strong>Advertising providers</strong><small>Sandbox metadata only. Rewarded ads remain blocked until a separate network-policy and release approval.</small></div><AstryxBadge variant="info" label={(parsedAdminConfig?.adProviders.length ?? 0) + ' entries'}/></div>
+                <form className="admin-config-domain-form" onSubmit={addAdminAdProvider}>
+                  <label>Provider code<input value={newAdProvider.code} onChange={event => setNewAdProvider(value => ({ ...value, code: event.target.value.toUpperCase().slice(0, 24) }))} maxLength={24} placeholder="AD_NETWORK" required/></label>
+                  <label>Display name<input value={newAdProvider.displayName} onChange={event => setNewAdProvider(value => ({ ...value, displayName: event.target.value }))} maxLength={100} placeholder="Ad network sandbox" required/></label>
+                  <label>Mode<select value={newAdProvider.mode} onChange={event => setNewAdProvider(value => ({ ...value, mode: event.target.value as 'DISABLED' | 'SANDBOX' }))}><option value="DISABLED">Disabled</option><option value="SANDBOX">Sandbox</option></select></label>
+                  <label>Placements (comma-separated)<input value={newAdProvider.placements} onChange={event => setNewAdProvider(value => ({ ...value, placements: event.target.value }))} placeholder="REWARDED_VIDEO, OFFER_WALL"/></label>
+                  <label>Countries (comma-separated)<input value={newAdProvider.countries} onChange={event => setNewAdProvider(value => ({ ...value, countries: event.target.value }))} placeholder="PH, US"/></label>
+                  <label className="admin-config-check"><input type="checkbox" checked={newAdProvider.rewarded} onChange={event => setNewAdProvider(value => ({ ...value, rewarded: event.target.checked }))}/> Rewarded format supported</label>
+                  <AstryxButton label="Add ad provider" variant="secondary" type="submit" isDisabled={!parsedAdminConfig || adminConfigBusy}/>
+                </form>
+                <div className="admin-config-entry-list">
+                  {(parsedAdminConfig?.adProviders ?? []).map(provider => <div className="admin-config-entry" key={provider.code}>
+                    <div className="admin-config-entry-title"><strong>{provider.code} · {provider.displayName}</strong><span>{provider.mode}</span><button type="button" className="text-button" onClick={() => removeAdminAdProvider(provider.code)} disabled={adminConfigBusy}>Remove</button></div>
+                    <div className="admin-config-entry-fields">
+                      <label>Display name<input value={provider.displayName} onChange={event => updateAdminConfig(config => ({ ...config, adProviders: config.adProviders.map(item => item.code === provider.code ? { ...item, displayName: event.target.value } : item) }))}/></label>
+                      <label>Mode<select value={provider.mode} onChange={event => updateAdminConfig(config => ({ ...config, adProviders: config.adProviders.map(item => item.code === provider.code ? { ...item, mode: event.target.value as 'DISABLED' | 'SANDBOX' } : item) }))}><option value="DISABLED">Disabled</option><option value="SANDBOX">Sandbox</option></select></label>
+                      <label>Placements<input value={provider.placements.join(', ')} onChange={event => updateAdminConfig(config => ({ ...config, adProviders: config.adProviders.map(item => item.code === provider.code ? { ...item, placements: event.target.value.split(',').map(value => value.trim()).filter(Boolean) } : item) }))}/></label>
+                      <label>Countries<input value={provider.countries.join(', ')} onChange={event => updateAdminConfig(config => ({ ...config, adProviders: config.adProviders.map(item => item.code === provider.code ? { ...item, countries: splitAdminCodes(event.target.value) } : item) }))}/></label>
+                      <label className="admin-config-check"><input type="checkbox" checked={provider.rewarded} onChange={event => updateAdminConfig(config => ({ ...config, adProviders: config.adProviders.map(item => item.code === provider.code ? { ...item, rewarded: event.target.checked } : item) }))}/> Rewarded format</label>
+                    </div>
+                  </div>)}
+                </div>
+              </div>
               <details className="admin-config-advanced">
-                <summary>Advanced JSON editor · networks, providers and feature flags</summary>
-                <p className="admin-note">Use this editor for catalogue areas that do not yet have structured controls. The API remains authoritative and rejects unsupported release flags.</p>
+                <summary>Advanced JSON editor · feature flags</summary>
+                <p className="admin-note">Use this editor for feature flags. The API remains authoritative and rejects production-only capabilities in this release.</p>
                 <textarea value={adminConfigText} onChange={event => setAdminConfigText(event.target.value)} rows={18} spellCheck={false} aria-label="Advanced platform configuration JSON"/>
               </details>
               <form className="admin-config-form" onSubmit={createAdminConfigDraft}>

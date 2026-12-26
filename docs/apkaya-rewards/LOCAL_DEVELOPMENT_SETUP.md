@@ -109,3 +109,7 @@ The API supports local account verification without a paid email service:
 6. Use **Forgot password** to test password recovery; the development reset link is also written to the API terminal.
 
 This development-only logging is disabled in production. Production requires SMTP host, credentials and a verified sender address. Never commit real SMTP credentials.
+
+## Browser session behavior
+
+After signing in, the API sets an HttpOnly refresh cookie. The web app keeps the short-lived access token in memory and restores a session on page reload by calling `POST /api/v1/auth/refresh` with browser credentials. Protected API calls retry once after a 401 if refresh succeeds. Use the same browser origin configured in `WEB_ORIGIN`; the refresh/logout endpoints reject missing or untrusted Origin headers. In development the default web origin is `http://localhost:5173`.

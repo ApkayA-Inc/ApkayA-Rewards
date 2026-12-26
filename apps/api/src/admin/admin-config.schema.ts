@@ -13,6 +13,7 @@ export const platformConfigSchema = z.object({
     name: z.string().trim().min(2).max(100),
     enabled: z.boolean(),
     complianceApproved: z.boolean(),
+    complianceEvidenceReference: z.string().trim().min(8).max(250).nullable(),
     defaultCurrencyCode: currencyCode.nullable(),
     supportedLocales: z.array(z.string().trim().min(2).max(20)).max(20),
   }).strict()).max(250),
@@ -84,6 +85,9 @@ export const platformConfigSchema = z.object({
   for (const [index, country] of config.countries.entries()) {
     if (country.enabled && !country.complianceApproved) {
       context.addIssue({ code: 'custom', path: ['countries', index, 'enabled'], message: 'A country cannot be enabled until compliance approval is recorded.' });
+    }
+    if (country.enabled && !country.complianceEvidenceReference?.trim()) {
+      context.addIssue({ code: 'custom', path: ['countries', index, 'complianceEvidenceReference'], message: 'An evidence reference is required before enabling a country.' });
     }
     if (country.defaultCurrencyCode && !currencyCodes.has(country.defaultCurrencyCode)) {
       context.addIssue({ code: 'custom', path: ['countries', index, 'defaultCurrencyCode'], message: 'The default currency must exist in the currency registry.' });

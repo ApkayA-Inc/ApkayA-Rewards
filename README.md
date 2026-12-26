@@ -2,7 +2,7 @@
 
 **A multi-currency rewards, cloud-mining services and fantasy RPG ecosystem.**
 
-This repository contains the product foundation and an actively developed MVP implementation for ApkayA Rewards: a React/Vite web app, NestJS API, PostgreSQL/Prisma data layer, rewards ledger, synthetic paper trading, virtual-mining simulation, account verification and secure browser sessions. It is not a production financial product and does not process payments, hold customer funds, mine cryptocurrency, issue tokens, or award redeemable balances.
+This repository contains the product foundation and an actively developed MVP implementation for ApkayA Rewards: a React/Vite web app using the Astryx component system incrementally, NestJS API, PostgreSQL/Prisma data layer, rewards ledger, synthetic paper trading, virtual-mining simulation, account verification and secure browser sessions. It is not a production financial product and does not process payments, hold customer funds, mine cryptocurrency, issue tokens, or award redeemable balances.
 
 ## Product direction
 
@@ -15,7 +15,7 @@ This repository contains the product foundation and an actively developed MVP im
 
 ## Repository structure
 
-- `apps/web/` — responsive React/Vite product web app and dashboard.
+- `apps/web/` — responsive React/Vite product web app and dashboard, with incremental Astryx component adoption.
 - `apps/api/` — NestJS API, Prisma schema and PostgreSQL migrations.
 - `docs/apkaya-rewards/` — primary ApkayA Rewards product documentation.
 - `docs/b-unbound-beyond-the-known-world/` — separate creative universe reference: **B:UNBOUND — Beyond the Known World**.

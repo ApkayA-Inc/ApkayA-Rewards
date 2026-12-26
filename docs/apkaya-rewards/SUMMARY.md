@@ -16,6 +16,7 @@
 * [Free-Tier Stack and Budget Plan](FREE_TIER_STACK_AND_BUDGET.md)
 * [QA, Security and Release Plan](QA_SECURITY_AND_RELEASE_PLAN.md)
 * [Admin User Management](ADMIN_USER_MANAGEMENT.md)
+* [Astryx UI Integration](ASTRYX_UI_INTEGRATION.md)
 
 ## Product specification, decisions and architecture
 

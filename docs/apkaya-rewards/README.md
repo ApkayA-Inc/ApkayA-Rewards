@@ -10,6 +10,7 @@ For a new developer or AI coding agent, read [AI Developer Handoff](AI_DEVELOPER
 
 ### Build and developer setup
 - [Admin User Management](ADMIN_USER_MANAGEMENT.md)
+- [Astryx UI Integration](ASTRYX_UI_INTEGRATION.md)
 - [Local Development Setup](LOCAL_DEVELOPMENT_SETUP.md)
 - [Backend and API Implementation](BACKEND_AND_API_IMPLEMENTATION.md)
 - [API Contracts and Webhooks](API_CONTRACTS_AND_WEBHOOKS.md)

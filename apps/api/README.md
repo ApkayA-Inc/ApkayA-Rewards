@@ -167,3 +167,15 @@ Every mutation requires a `reason` string between 5 and 500 characters. ADMIN ma
 Account status/role changes increment `tokenVersion`, revoke active device sessions and refresh tokens, and write an audit record in the same transaction. Closed accounts cannot be reactivated. The migration `20261226010000_admin_audit_append_only` adds a database trigger rejecting UPDATE and DELETE against `AdminAuditLog`.
 
 These controls are a development implementation foundation. Privileged MFA, maker-checker approval, first-super-admin bootstrap/recovery, independent audit export, and PostgreSQL/browser integration tests remain production gates.
+
+
+## Platform configuration
+
+- `GET /api/v1/admin/config` — published snapshot and recent version history.
+- `POST /api/v1/admin/config/drafts` — create a strictly validated draft with `config`, `baseVersion` and `reason`.
+- `POST /api/v1/admin/config/:version/approve` — independent SUPER_ADMIN approval.
+- `POST /api/v1/admin/config/:version/publish` — publish only by the recorded approver.
+- `POST /api/v1/admin/config/:version/reject` — reject a draft with a reason.
+- `GET /api/v1/config/public` — public-safe versioned snapshot; secret references are stripped.
+
+ADMIN and SUPER_ADMIN may create drafts. Only SUPER_ADMIN can approve/reject/publish, and the creator cannot approve or reject their own draft. The same recorded approver must publish. The schema rejects raw secrets and production-gated flags. Country enablement requires compliance evidence. The current registry supports disabled/sandbox provider metadata only; it does not connect payment, ad or blockchain provider adapters.

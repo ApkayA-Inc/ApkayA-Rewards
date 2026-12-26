@@ -166,3 +166,15 @@ See [International Business and Financial Model](INTERNATIONAL_BUSINESS_AND_FINA
 | D-096 | Maker-checker approval thresholds for staff role changes and account closure | Open | Prevents one operator from unilaterally making high-impact administrative changes | Operations + security |
 | D-097 | Privileged staff MFA/passkey enforcement and recovery policy | Open; required before production admin access | Protects high-impact administrative accounts from password/session compromise | Security |
 | D-098 | Independent audit-log export, retention and monitoring destination | Open; required before production | The database trigger is not protection against privileged database owners or infrastructure compromise | Security + operations |
+
+
+## 12. Admin configuration and UI platform decisions added 26 December 2026
+
+| ID | Decision | Status | Why it matters | Owner |
+|---|---|---|---|---|
+| D-099 | Adopt Astryx as the shared React component system incrementally; keep the ApkayA brand shell and migrate screens only after visual/build review | Confirmed direction; beta dependency review remains required | Establishes consistent accessible components without forcing a full visual redesign or introducing an unverified large migration | Product + frontend |
+| D-100 | Define the authoritative evidence format, approver and retention period for country-level compliance approval references | Open; required before enabling a launch country | A boolean plus an evidence reference is only a workflow marker; legal approval must be traceable to reviewed records | Compliance + legal |
+| D-101 | Select the production secret manager and canonical reference format for payment/ad provider credentials | Open; required before provider activation | Configuration stores references only; the API still needs a trusted server-side resolver and rotation process | Security + platform |
+| D-102 | Define emergency rollback and config-version retention policy, including whether rollback requires a fresh approval cycle | Open | Published versions are immutable history; a safe rollback should publish a new version rather than rewrite history | Operations + security |
+| D-103 | Decide whether domain-specific configuration forms replace the initial JSON editor, and prioritize countries/currencies/providers/networks | Open | The JSON editor is a functional first step but is not ideal for non-technical operations staff | Product + frontend |
+| D-104 | Define the Astryx beta upgrade cadence, supported version window and visual regression approval owner | Open | Astryx is beta; aligned package versions, controlled upgrades and regression evidence are required | Frontend + QA |

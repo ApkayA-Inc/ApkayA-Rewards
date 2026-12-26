@@ -1,5 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Theme, defineTheme } from '@astryxdesign/core/theme'
+import { Card } from '@astryxdesign/core/Card'
+import { Button as AstryxButton } from '@astryxdesign/core/Button'
+import { Badge as AstryxBadge } from '@astryxdesign/core/Badge'
+import { Heading as AstryxHeading } from '@astryxdesign/core/Heading'
+import { Stack as AstryxStack } from '@astryxdesign/core/Stack'
+import { neutralTheme } from '@astryxdesign/theme-neutral/built'
+
+const apkayaTheme = defineTheme({
+  name: 'apkaya',
+  extends: neutralTheme,
+  tokens: {
+    '--color-accent': ['#B27D22', '#E7BD65'],
+    '--color-accent-muted': ['#B27D221A', '#E7BD651F'],
+    '--color-text-accent': ['#8A641D', '#F2D18A'],
+    '--color-on-accent': ['#FFFFFF', '#080C19'],
+  },
+})
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Award, Bell, BookOpen, CheckCircle2, ChevronDown,
   ChevronRight, CircleHelp, Coins, Compass, Cpu, CreditCard, Crown, Gem,
@@ -44,6 +62,17 @@ type AdminMission = { id: string; slug: string; title: string; description: stri
 type AdminAuditEntry = { id: string; actor: { displayName: string; email: string }; action: string; entityType: string; entityId: string; reason: string; createdAt: string }
 type AdminUser = { id: string; email: string; displayName: string; role: string; status: string; emailVerifiedAt: string | null; createdAt: string; lastLoginAt: string | null; sessionCount: number }
 type AdminUserDetail = AdminUser & { recentSessions: { id: string; userAgent: string | null; createdAt: string; lastUsedAt: string; expiresAt: string; revokedAt: string | null; revokeReason: string | null }[] }
+type PlatformConfig = {
+  schemaVersion: 1
+  countries: { code: string; name: string; enabled: boolean; complianceApproved: boolean; complianceEvidenceReference: string | null; defaultCurrencyCode: string | null; supportedLocales: string[] }[]
+  currencies: { code: string; name: string; symbol: string; decimals: number; kind: 'FIAT' | 'CRYPTO' | 'POINTS'; enabled: boolean }[]
+  networks: { code: string; name: string; family: string; chainId: string | null; nativeCurrencyCode: string | null; explorerUrl: string | null; confirmationsRequired: number; enabled: boolean }[]
+  paymentProviders: { code: string; displayName: string; mode: 'DISABLED' | 'SANDBOX'; countries: string[]; currencies: string[]; methods: string[]; credentialReference: string | null; webhookSecretReference: string | null }[]
+  adProviders: { code: string; displayName: string; mode: 'DISABLED' | 'SANDBOX'; placements: string[]; countries: string[]; rewarded: boolean }[]
+  featureFlags: { rewards: boolean; paperTrading: boolean; virtualMiningSimulation: boolean; gameHub: boolean; marketplace: boolean; walletPreview: boolean; payments: boolean; deposits: boolean; withdrawals: boolean; realMining: boolean; tokenTransfers: boolean; liveTrading: boolean; rewardedAds: boolean }
+}
+type AdminConfigVersion = { id: string; version: number; baseVersion: number | null; status: string; reason: string; approvalReason: string | null; rejectionReason: string | null; createdAt: string; approvedAt: string | null; publishedAt: string | null; createdBy: { id: string; displayName: string; email: string }; approvedBy: { id: string; displayName: string; email: string } | null; publishedBy: { id: string; displayName: string; email: string } | null; config?: PlatformConfig }
+type AdminConfigState = { published: { version: number; publishedAt: string | null; config: PlatformConfig }; versions: AdminConfigVersion[] }
 type PaperInstrument = { id: string; symbol: string; name: string; priceUsd: string; priceMicros: string; quantityDecimals: number; quoteSource: string; quoteAsOf: string }
 type PaperPosition = { symbol: string; name: string; quantity: string; averageEntryPriceUsd: string; marketPriceUsd: string; marketValueUsd: string; unrealizedPnlUsd: string }
 type PaperOrder = { id: string; symbol: string; side: string; quantity: string; quotePriceUsd: string; executionPriceUsd: string; notionalUsd: string; feeUsd: string; realizedPnlUsd: string; spreadBps: number; slippageBps: number; quoteSource: string; quoteAsOf: string; createdAt: string }
@@ -52,7 +81,6 @@ type PaperMarket = { marketData: string; isSynthetic: true; asOf: string; instru
 type VirtualMiningLedgerEntry = { id: string; amount: string; balanceAfter: string; periodStart: string; periodEnd: string; createdAt: string }
 type VirtualMiningState = { simulationOnly: true; realMining: false; tokenIssued: false; outputUnit: string; outputRatePerHour: string; totalSimulatedCredits: string; activeSession: { id: string; status: string; simulatedHashRateHps: number; outputRatePerHour: string; accruedCredits: string; startedAt: string; lastAccruedAt: string } | null; recentLedgerEntries: VirtualMiningLedgerEntry[] }
 type UserProfile = { id: string; email: string; displayName: string; role: string; status: string; emailVerifiedAt: string | null; createdAt: string }
-type DeviceSession = { id: string; userAgent: string | null; createdAt: string; lastUsedAt: string; expiresAt: string; isCurrent: boolean; device: string }
 type DeviceSession = { id: string; userAgent: string | null; createdAt: string; lastUsedAt: string; expiresAt: string; isCurrent: boolean; device: string }
 
 function App() {
@@ -89,6 +117,10 @@ function App() {
   const [adminUserRoleDrafts, setAdminUserRoleDrafts] = useState<Record<string, string>>({})
   const [adminUserDetails, setAdminUserDetails] = useState<Record<string, AdminUserDetail>>({})
   const [expandedAdminUserId, setExpandedAdminUserId] = useState('')
+  const [adminConfigState, setAdminConfigState] = useState<AdminConfigState | null>(null)
+  const [adminConfigText, setAdminConfigText] = useState('')
+  const [adminConfigReason, setAdminConfigReason] = useState('')
+  const [adminConfigBusy, setAdminConfigBusy] = useState(false)
   const [adminSlug, setAdminSlug] = useState('')
   const [adminTitle, setAdminTitle] = useState('')
   const [adminDescription, setAdminDescription] = useState('')
@@ -224,18 +256,23 @@ function App() {
       if (adminUserSearch.trim()) params.set('search', adminUserSearch.trim())
       if (adminUserStatus) params.set('status', adminUserStatus)
       if (adminUserRoleFilter) params.set('role', adminUserRoleFilter)
-      const [missionsResponse, auditResponse, usersResponse] = await Promise.all([
+      const [missionsResponse, auditResponse, usersResponse, configResponse] = await Promise.all([
         apiFetch(apiBase + '/admin/missions', { headers }),
         apiFetch(apiBase + '/admin/audit?limit=20', { headers }),
         apiFetch(apiBase + '/admin/users?' + params.toString(), { headers }),
+        apiFetch(apiBase + '/admin/config', { headers }),
       ])
-      const [missionsData, auditData, usersData] = await Promise.all([missionsResponse.json(), auditResponse.json(), usersResponse.json()])
+      const [missionsData, auditData, usersData, configData] = await Promise.all([missionsResponse.json(), auditResponse.json(), usersResponse.json(), configResponse.json()])
       if (activeSessionToken.current !== requestToken) return
       if (!missionsResponse.ok) throw new Error(missionsData.message || 'Unable to load mission configuration.')
       if (!auditResponse.ok) throw new Error(auditData.message || 'Unable to load admin audit history.')
       if (!usersResponse.ok) throw new Error(usersData.message || 'Unable to load user directory.')
+      if (!configResponse.ok) throw new Error(configData.message || 'Unable to load platform configuration.')
       setAdminMissions(missionsData as AdminMission[]); setAdminAudit(auditData.items as AdminAuditEntry[])
       setAdminUsers(usersData.items as AdminUser[]); setAdminUsersCursor(usersData.nextCursor ?? null)
+      setAdminConfigState(configData as AdminConfigState)
+      const editableVersion = (configData.versions as AdminConfigVersion[]).find(item => (item.status === 'DRAFT' || item.status === 'APPROVED') && item.config)
+      setAdminConfigText(JSON.stringify(editableVersion?.config ?? configData.published.config, null, 2))
     } catch (error) {
       if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to load admin data.')
     } finally {
@@ -335,11 +372,67 @@ function App() {
     }
   }
   useEffect(() => {
-    setAdminMissions([]); setAdminAudit([]); setAdminUsers([]); setAdminUsersCursor(null); setAdminUserDetails({}); setExpandedAdminUserId(''); setAdminError('')
+    setAdminMissions([]); setAdminAudit([]); setAdminUsers([]); setAdminUsersCursor(null); setAdminUserDetails({}); setExpandedAdminUserId(''); setAdminConfigState(null); setAdminConfigText(''); setAdminConfigReason(''); setAdminError('')
   }, [session?.accessToken])
   useEffect(() => {
     if (tab === 'Admin' && session) void loadAdmin()
   }, [tab, session?.accessToken])
+  const createAdminConfigDraft = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!session || !adminConfigState) return
+    if (adminConfigReason.trim().length < 5) { setAdminError('Enter a reason of at least five characters for this configuration draft.'); return }
+    let config: PlatformConfig
+    try { config = JSON.parse(adminConfigText) as PlatformConfig }
+    catch { setAdminError('Configuration must be valid JSON before it can be submitted.'); return }
+    const requestToken = session.accessToken
+    setAdminConfigBusy(true); setAdminError('')
+    try {
+      const response = await apiFetch(apiBase + '/admin/config/drafts', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ config, baseVersion: adminConfigState.published.version, reason: adminConfigReason.trim() }),
+      })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) {
+        const validationIssues = Array.isArray(data.issues) ? data.issues : Array.isArray(data.message?.issues) ? data.message.issues : []
+        const issueText = validationIssues.map((issue: { path: string; message: string }) => issue.path + ': ' + issue.message).join(' · ')
+        throw new Error(issueText || data.message || 'Unable to create configuration draft.')
+      }
+      setAdminConfigReason('')
+      setNotice('Configuration draft v' + data.version + ' created. A different super administrator must review and approve it.')
+      await loadAdmin()
+    } catch (error) {
+      if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to create configuration draft.')
+    } finally {
+      if (activeSessionToken.current === requestToken) setAdminConfigBusy(false)
+    }
+  }
+  const runAdminConfigDecision = async (version: number, action: 'approve' | 'publish' | 'reject') => {
+    if (!session) return
+    if (adminConfigReason.trim().length < 5) { setAdminError('Enter a reason of at least five characters before reviewing this configuration.'); return }
+    const labels = { approve: 'approve', publish: 'publish', reject: 'reject' }
+    if (!window.confirm('Are you sure you want to ' + labels[action] + ' configuration v' + version + '?')) return
+    const requestToken = session.accessToken
+    setAdminConfigBusy(true); setAdminError('')
+    try {
+      const response = await apiFetch(apiBase + '/admin/config/' + version + '/' + action, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: adminConfigReason.trim() }),
+      })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) throw new Error(data.message || 'Unable to ' + action + ' configuration.')
+      setAdminConfigReason('')
+      setNotice('Configuration v' + version + ' ' + (action === 'approve' ? 'approved' : action === 'publish' ? 'published' : 'rejected') + '.')
+      await loadAdmin()
+    } catch (error) {
+      if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to review configuration.')
+    } finally {
+      if (activeSessionToken.current === requestToken) setAdminConfigBusy(false)
+    }
+  }
   const createAdminMission = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); if (!session) return
     const requestToken = session.accessToken
@@ -789,6 +882,49 @@ function App() {
         </section> : tab === 'Admin' ? <section className="admin-page">
           <div className="rewards-summary panel"><div><div className="panel-kicker">ADMIN CONTROL PLANE</div><h2>Account and mission management</h2><p>Administrative changes are role-protected and recorded in the append-only audit log.</p></div><div className="rewards-summary-icon"><ShieldCheck size={30}/></div></div>
           {adminError && <div className="auth-error" role="alert">{adminError}</div>}
+          <Card className="admin-config-astryx" padding={4}>
+            <AstryxStack gap={3}>
+              <div className="admin-config-heading">
+                <div><div className="panel-kicker">PLATFORM CONFIGURATION</div><AstryxHeading level={3}>Configuration center</AstryxHeading><p className="admin-note">Manage country, currency, network, provider and feature availability through versioned changes.</p></div>
+                <AstryxBadge variant="success" label={'Published v' + (adminConfigState?.published.version ?? 0)}/>
+              </div>
+              <div className="admin-config-warning"><ShieldCheck size={16}/><span>Sandbox and catalogue configuration only. Live payments, deposits, withdrawals, real mining, token transfers, live trading and rewarded ads are blocked in this release.</span></div>
+              <form className="admin-config-form" onSubmit={createAdminConfigDraft}>
+                <label>Configuration JSON<textarea value={adminConfigText} onChange={event => setAdminConfigText(event.target.value)} rows={20} spellCheck={false} aria-label="Platform configuration JSON"/></label>
+                <label>Change reason<input value={adminConfigReason} onChange={event => setAdminConfigReason(event.target.value)} minLength={5} maxLength={500} required placeholder="Describe what is changing and why"/></label>
+                <div className="admin-config-actions">
+                  <AstryxButton label="Create configuration draft" variant="primary" isLoading={adminConfigBusy} isDisabled={!adminConfigState || adminConfigReason.trim().length < 5} type="submit"/>
+                  <span>Drafts require independent super-admin approval before publication.</span>
+                </div>
+              </form>
+              <div className="admin-config-versions">
+                <div className="panel-kicker">VERSION HISTORY & APPROVAL</div>
+                {(adminConfigState?.versions ?? []).length === 0 && <p className="rewards-empty">No published configuration yet. The application is using safe defaults.</p>}
+                {(adminConfigState?.versions ?? []).map(version => {
+                  const isSuperAdmin = session?.user.role === 'SUPER_ADMIN'
+                  const isCreator = version.createdBy.id === session?.user.id
+                  const isApprover = version.approvedBy?.id === session?.user.id
+                  const versionConfig = version.config
+                  return <Card key={version.id} className="admin-config-version" variant="muted" padding={3}>
+                    <AstryxStack gap={2}>
+                      <div className="admin-config-version-top">
+                        <div><strong>Version {version.version}</strong><small>Created by {version.createdBy.displayName} · {new Date(version.createdAt).toLocaleString()}</small></div>
+                        <AstryxBadge variant={version.status === 'PUBLISHED' ? 'success' : version.status === 'REJECTED' ? 'error' : version.status === 'APPROVED' ? 'info' : 'warning'} label={version.status}/>
+                      </div>
+                      <p>{version.reason}</p>
+                      {version.approvalReason && <small>Approval: {version.approvalReason}</small>}
+                      {version.approvedBy && <small>Approved by {version.approvedBy.displayName} · {version.approvedAt ? new Date(version.approvedAt).toLocaleString() : ''}</small>}
+                      {version.publishedBy && <small>Published by {version.publishedBy.displayName} · {version.publishedAt ? new Date(version.publishedAt).toLocaleString() : ''}</small>}
+                      {version.rejectionReason && <small>Rejection: {version.rejectionReason}</small>}
+                      {versionConfig && <button className="text-button" type="button" onClick={() => setAdminConfigText(JSON.stringify(versionConfig, null, 2))}>Load this version into editor</button>}
+                      {isSuperAdmin && version.status === 'DRAFT' && !isCreator && <div className="admin-config-review-actions"><AstryxButton label="Approve" variant="secondary" isDisabled={adminConfigBusy || adminConfigReason.trim().length < 5} onClick={() => void runAdminConfigDecision(version.version, 'approve')}/><AstryxButton label="Reject" variant="destructive" isDisabled={adminConfigBusy || adminConfigReason.trim().length < 5} onClick={() => void runAdminConfigDecision(version.version, 'reject')}/></div>}
+                      {isSuperAdmin && version.status === 'APPROVED' && isApprover && <AstryxButton label="Publish approved version" variant="primary" isDisabled={adminConfigBusy || adminConfigReason.trim().length < 5} onClick={() => void runAdminConfigDecision(version.version, 'publish')}/>}
+                    </AstryxStack>
+                  </Card>
+                })}
+              </div>
+            </AstryxStack>
+          </Card>
           <div className="panel admin-users-panel">
             <div className="panel-heading"><div><div className="panel-kicker">ACCOUNT DIRECTORY</div><h3>User management</h3><p className="admin-note">Search accounts, review verification and session metadata, and apply audited account controls.</p></div><button className="subtle-button" onClick={() => void loadAdmin()} disabled={adminLoading}>Refresh <RefreshCw size={14}/></button></div>
             <form className="admin-user-filters" onSubmit={event => { event.preventDefault(); void loadAdmin() }}>
@@ -851,4 +987,4 @@ function App() {
   </div>
 }
 
-createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>)
+createRoot(document.getElementById('root')!).render(<React.StrictMode><Theme theme={apkayaTheme} mode="dark"><App /></Theme></React.StrictMode>)

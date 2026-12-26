@@ -39,3 +39,37 @@ Store credentials in AWS Secrets Manager, GCP Secret Manager, Vault or equivalen
 
 ## Provider onboarding checklist
 Commercial approval, permitted use case, country/merchant eligibility, API docs, webhook signature method, sandbox test, idempotency behavior, settlement timing, refund/dispute flow, payout restrictions, reconciliation format, SLA, support escalation, data processing terms and production go-live sign-off.
+
+## Implemented configuration-control foundation
+
+The current NestJS implementation adds a versioned configuration registry and public-safe snapshot endpoint.
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/api/v1/admin/config` | Published configuration and recent versions |
+| POST | `/api/v1/admin/config/drafts` | Validate and create a versioned draft |
+| POST | `/api/v1/admin/config/:version/approve` | Independently approve a draft |
+| POST | `/api/v1/admin/config/:version/publish` | Atomically publish an approved version |
+| POST | `/api/v1/admin/config/:version/reject` | Reject a draft with a reason |
+| GET | `/api/v1/config/public` | Public-safe, cache-bounded configuration snapshot |
+
+The configuration schema currently covers countries, currencies, blockchain-network catalogue entries, payment-provider sandbox metadata, ad-provider sandbox metadata and feature flags. Strict Zod validation rejects unknown fields, duplicate codes, invalid cross-references and unapproved country enablement. An enabled country requires a compliance evidence reference.
+
+Provider credential fields accept only secret-manager references; raw credentials are rejected by the strict schema. The public endpoint strips all credential references. The database stores versioned JSON configuration, not provider secret values.
+
+## Approval and publication policy
+
+- ADMIN and SUPER_ADMIN may create drafts.
+- Only SUPER_ADMIN may approve, reject or publish.
+- The draft creator cannot approve or reject their own draft.
+- The publisher must be the recorded independent approver and cannot be the draft creator.
+- Every state transition requires a 5–500 character reason and is recorded in AdminAuditLog.
+- Publishing verifies the draft's base version and atomically supersedes the previous published version.
+- A PostgreSQL partial unique index permits only one PUBLISHED configuration version.
+- Concurrent version/publication conflicts return a conflict response rather than silently overwriting newer configuration.
+
+## Safe release defaults
+
+The initial fallback snapshot contains USD and PHP as enabled display currencies, but no enabled launch countries, payment providers, ad providers or blockchain networks. Payments, deposits, withdrawals, real mining, token transfers, live trading and rewarded ads are schema-blocked in this release. Paper trading and virtual mining remain simulation-only. These flags do not themselves implement or authorize a provider integration.
+
+The first implementation uses a JSON editor in the Admin dashboard. Structured domain-specific forms, credential validation, provider adapters, staged rollout, signed snapshots, automatic rollback and external audit export remain follow-up work.

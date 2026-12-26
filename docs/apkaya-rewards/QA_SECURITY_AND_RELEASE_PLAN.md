@@ -181,3 +181,23 @@ The API workspace includes Node's built-in test runner coverage for session crea
 - [ ] Admin detail responses never include password hashes, verification/reset tokens, refresh tokens or access tokens.
 - [ ] Browser UI hides privileged controls from unauthorized roles, while API tests prove server-side enforcement independently.
 - [ ] Privileged MFA, maker-checker and external audit export are verified before production use.
+
+
+## 15. Platform configuration and Astryx UI verification
+
+- [ ] Prisma migration applies cleanly to a fresh PostgreSQL database and to an existing development database.
+- [ ] Configuration schema rejects unknown keys, raw credential values, duplicate codes and invalid country/currency/network references.
+- [ ] An enabled country requires compliance approval and a non-empty evidence reference.
+- [ ] Payment/ad provider records accept sandbox mode only; raw secret values are never persisted or returned.
+- [ ] Public configuration omits secret-manager references, disabled countries, disabled networks and disabled providers.
+- [ ] ADMIN can create drafts but cannot approve, reject or publish.
+- [ ] A draft creator cannot approve or reject their own draft.
+- [ ] Only the recorded independent SUPER_ADMIN approver can publish.
+- [ ] Publication rejects stale base versions and atomically supersedes the previous published version.
+- [ ] Concurrent draft/publication attempts return a conflict and do not create multiple published versions.
+- [ ] Every draft, approval, rejection and publication has an immutable audit record with actor and reason.
+- [ ] Production-gated flags remain rejected by schema validation in this release.
+- [ ] Public configuration cache headers are bounded and do not cache administrative endpoints.
+- [ ] Astryx package versions remain aligned; Vite build, TypeScript build and production bundle size are checked.
+- [ ] Keyboard navigation, visible focus, reduced motion, screen-reader labels and mobile viewport behavior are verified for the new configuration panel.
+- [ ] Existing dashboard, auth, Rewards, Settings and Paper Trading screens are visually regression-tested after Astryx CSS imports.

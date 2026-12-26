@@ -2,7 +2,7 @@
 
 **Current milestone:** Admin user management  
 **Branch:** `feat/admin-user-management`  
-**Status:** API and dashboard implementation committed; automated and local verification are pending.
+**Status:** [PR #14](https://github.com/ApkayA-Inc/ApkayA-Rewards/pull/14) is open as a draft and mergeable. GitBook preview/review checks pass; no GitHub Actions run is reported for the current head. Build, migration and test verification remain pending.
 
 ## Merged foundations
 

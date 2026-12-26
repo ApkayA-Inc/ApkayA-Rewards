@@ -78,7 +78,8 @@ export class AdminConfigService {
       });
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
       const published = await tx.platformConfigVersion.findFirst({
         where: { status: PlatformConfigStatus.PUBLISHED },
         orderBy: { version: 'desc' },
@@ -113,7 +114,13 @@ export class AdminConfigService {
         },
       });
       return { id: draft.id, version: draft.version, baseVersion: draft.baseVersion, status: draft.status, createdAt: draft.createdAt };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2002', 'P2034'].includes(error.code)) {
+        throw new ConflictException('Another administrator created a configuration version at the same time. Reload and retry.');
+      }
+      throw error;
+    }
   }
 
   async approve(actor: AuthenticatedUser, version: number, dto: AdminConfigDecisionDto) {
@@ -147,7 +154,7 @@ export class AdminConfigService {
         },
       });
       return { version, status: PlatformConfigStatus.APPROVED };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    });
   }
 
   async publish(actor: AuthenticatedUser, version: number, dto: AdminConfigDecisionDto) {
@@ -235,7 +242,7 @@ export class AdminConfigService {
         },
       });
       return { version, status: PlatformConfigStatus.REJECTED };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    });
   }
 
   private assertSuperAdmin(actor: AuthenticatedUser) {

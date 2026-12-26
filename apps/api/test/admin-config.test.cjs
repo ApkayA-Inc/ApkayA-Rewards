@@ -60,6 +60,22 @@ test('strict config schema rejects credential values and unknown secret fields',
   assert.equal(platformConfigSchema.safeParse(candidate).success, false);
 });
 
+
+test('raw credential strings are not accepted as secret-manager references', () => {
+  const candidate = clone(DEFAULT_PLATFORM_CONFIG);
+  candidate.paymentProviders.push({
+    code: 'XENDIT',
+    displayName: 'Xendit Sandbox',
+    mode: 'SANDBOX',
+    countries: [],
+    currencies: ['PHP'],
+    methods: ['QRPH'],
+    credentialReference: 'xnd_public_test_123456',
+    webhookSecretReference: null,
+  });
+  assert.equal(platformConfigSchema.safeParse(candidate).success, false);
+});
+
 test('a country cannot be enabled without recorded compliance approval', () => {
   const candidate = clone(DEFAULT_PLATFORM_CONFIG);
   candidate.countries.push({
@@ -89,8 +105,7 @@ test('public configuration strips provider credential references', () => {
     webhookSecretReference: 'vault://sandbox/xendit-webhook',
   });
   const publicConfig = toPublicPlatformConfig(platformConfigSchema.parse(candidate));
-  assert.equal(publicConfig.paymentProviders[0].credentialReference, undefined);
-  assert.equal(publicConfig.paymentProviders[0].webhookSecretReference, undefined);
+  assert.equal(publicConfig.paymentProviders.length, 0);
 });
 
 test('draft creation validates against the published base version and audits the change', async () => {

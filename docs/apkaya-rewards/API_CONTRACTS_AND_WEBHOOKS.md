@@ -145,3 +145,12 @@ The refresh token is sent only as an HttpOnly cookie and never in JSON. Access J
 ## Implemented administrator user-management API
 
 The current NestJS API implements the user-management routes and permission matrix in [Admin User Management](ADMIN_USER_MANAGEMENT.md). The API enforces roles server-side, requires a reason for every account mutation, writes before/after audit snapshots in the same transaction, and invalidates existing sessions when account status or role changes. Privileged MFA, maker-checker approval and production audit export remain release gates; the current implementation must not be interpreted as satisfying those controls.
+
+
+## Implemented platform configuration API
+
+The current NestJS API implements the versioned configuration routes and workflow in [Admin Configuration](ADMIN_CONFIGURATION.md). Drafts are strictly validated against a Zod schema; raw provider secrets and unknown properties are rejected. Provider records accept secret-manager references only, and public snapshots remove those references.
+
+All drafts require independent SUPER_ADMIN approval before publication. The creator cannot approve or reject their own draft; only the recorded approver can publish. Publication checks the base version and atomically supersedes the prior published version. All changes are reason-required and audited.
+
+The public snapshot is available at `GET /api/v1/config/public` with a bounded cache policy. In this release, payments, deposits, withdrawals, real mining, token transfers, live trading and rewarded ads remain blocked; the configuration registry does not activate missing integrations.

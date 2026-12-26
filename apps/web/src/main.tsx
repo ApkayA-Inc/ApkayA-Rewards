@@ -42,6 +42,8 @@ type RewardMission = { id: string; slug: string; title: string; description: str
 type RewardsOverview = { economy: 'NON_REDEEMABLE_POINTS'; pointsBalance: string; missions: RewardMission[]; recentEntries: { id: string; type: string; amount: string; balanceAfter: string; description: string; createdAt: string }[] }
 type AdminMission = { id: string; slug: string; title: string; description: string | null; status: string; cadence: string; trigger: string; targetCount: number; rewardAmount: string; startsAt: string | null; endsAt: string | null }
 type AdminAuditEntry = { id: string; actor: { displayName: string; email: string }; action: string; entityType: string; entityId: string; reason: string; createdAt: string }
+type AdminUser = { id: string; email: string; displayName: string; role: string; status: string; emailVerifiedAt: string | null; createdAt: string; lastLoginAt: string | null; sessionCount: number }
+type AdminUserDetail = AdminUser & { recentSessions: { id: string; userAgent: string | null; createdAt: string; lastUsedAt: string; expiresAt: string; revokedAt: string | null; revokeReason: string | null }[] }
 type PaperInstrument = { id: string; symbol: string; name: string; priceUsd: string; priceMicros: string; quantityDecimals: number; quoteSource: string; quoteAsOf: string }
 type PaperPosition = { symbol: string; name: string; quantity: string; averageEntryPriceUsd: string; marketPriceUsd: string; marketValueUsd: string; unrealizedPnlUsd: string }
 type PaperOrder = { id: string; symbol: string; side: string; quantity: string; quotePriceUsd: string; executionPriceUsd: string; notionalUsd: string; feeUsd: string; realizedPnlUsd: string; spreadBps: number; slippageBps: number; quoteSource: string; quoteAsOf: string; createdAt: string }
@@ -76,6 +78,17 @@ function App() {
   const [adminLoading, setAdminLoading] = useState(false)
   const [adminBusy, setAdminBusy] = useState(false)
   const [adminError, setAdminError] = useState('')
+  const [adminUsers, setAdminUsers] = useState<AdminUser[]>([])
+  const [adminUsersCursor, setAdminUsersCursor] = useState<string | null>(null)
+  const [adminUsersLoading, setAdminUsersLoading] = useState(false)
+  const [adminUserSearch, setAdminUserSearch] = useState('')
+  const [adminUserStatus, setAdminUserStatus] = useState('')
+  const [adminUserRoleFilter, setAdminUserRoleFilter] = useState('')
+  const [adminUserReason, setAdminUserReason] = useState('')
+  const [adminUserBusyId, setAdminUserBusyId] = useState('')
+  const [adminUserRoleDrafts, setAdminUserRoleDrafts] = useState<Record<string, string>>({})
+  const [adminUserDetails, setAdminUserDetails] = useState<Record<string, AdminUserDetail>>({})
+  const [expandedAdminUserId, setExpandedAdminUserId] = useState('')
   const [adminSlug, setAdminSlug] = useState('')
   const [adminTitle, setAdminTitle] = useState('')
   const [adminDescription, setAdminDescription] = useState('')
@@ -207,23 +220,122 @@ function App() {
     setAdminLoading(true); setAdminError('')
     try {
       const headers = { Authorization: 'Bearer ' + requestToken }
-      const [missionsResponse, auditResponse] = await Promise.all([
+      const params = new URLSearchParams({ limit: '25' })
+      if (adminUserSearch.trim()) params.set('search', adminUserSearch.trim())
+      if (adminUserStatus) params.set('status', adminUserStatus)
+      if (adminUserRoleFilter) params.set('role', adminUserRoleFilter)
+      const [missionsResponse, auditResponse, usersResponse] = await Promise.all([
         apiFetch(apiBase + '/admin/missions', { headers }),
         apiFetch(apiBase + '/admin/audit?limit=20', { headers }),
+        apiFetch(apiBase + '/admin/users?' + params.toString(), { headers }),
       ])
-      const [missionsData, auditData] = await Promise.all([missionsResponse.json(), auditResponse.json()])
+      const [missionsData, auditData, usersData] = await Promise.all([missionsResponse.json(), auditResponse.json(), usersResponse.json()])
       if (activeSessionToken.current !== requestToken) return
       if (!missionsResponse.ok) throw new Error(missionsData.message || 'Unable to load mission configuration.')
       if (!auditResponse.ok) throw new Error(auditData.message || 'Unable to load admin audit history.')
+      if (!usersResponse.ok) throw new Error(usersData.message || 'Unable to load user directory.')
       setAdminMissions(missionsData as AdminMission[]); setAdminAudit(auditData.items as AdminAuditEntry[])
+      setAdminUsers(usersData.items as AdminUser[]); setAdminUsersCursor(usersData.nextCursor ?? null)
     } catch (error) {
       if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to load admin data.')
     } finally {
       if (activeSessionToken.current === requestToken) setAdminLoading(false)
     }
   }
+  const loadMoreAdminUsers = async () => {
+    if (!session || !adminUsersCursor || adminUsersLoading) return
+    const requestToken = session.accessToken
+    const params = new URLSearchParams({ limit: '25', cursor: adminUsersCursor })
+    if (adminUserSearch.trim()) params.set('search', adminUserSearch.trim())
+    if (adminUserStatus) params.set('status', adminUserStatus)
+    if (adminUserRoleFilter) params.set('role', adminUserRoleFilter)
+    setAdminUsersLoading(true)
+    try {
+      const response = await apiFetch(apiBase + '/admin/users?' + params.toString(), { headers: { Authorization: 'Bearer ' + requestToken } })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) throw new Error(data.message || 'Unable to load more users.')
+      setAdminUsers(current => [...current, ...(data.items as AdminUser[])])
+      setAdminUsersCursor(data.nextCursor ?? null)
+    } catch (error) {
+      if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to load more users.')
+    } finally {
+      if (activeSessionToken.current === requestToken) setAdminUsersLoading(false)
+    }
+  }
+  const toggleAdminUserDetails = async (userId: string) => {
+    if (expandedAdminUserId === userId) { setExpandedAdminUserId(''); return }
+    if (adminUserDetails[userId]) { setExpandedAdminUserId(userId); return }
+    if (!session) return
+    const requestToken = session.accessToken
+    setAdminUserBusyId(userId); setAdminError('')
+    try {
+      const response = await apiFetch(apiBase + '/admin/users/' + encodeURIComponent(userId), { headers: { Authorization: 'Bearer ' + requestToken } })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) throw new Error(data.message || 'Unable to load user details.')
+      setAdminUserDetails(current => ({ ...current, [userId]: data as AdminUserDetail }))
+      setExpandedAdminUserId(userId)
+    } catch (error) {
+      if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to load user details.')
+    } finally {
+      if (activeSessionToken.current === requestToken) setAdminUserBusyId('')
+    }
+  }
+  const runAdminUserAction = async (user: AdminUser, action: 'suspend' | 'reactivate' | 'close') => {
+    if (!session) return
+    if (adminUserReason.trim().length < 5) { setAdminError('Enter a reason of at least five characters before changing an account.'); return }
+    const labels = { suspend: 'suspend', reactivate: 'reactivate', close: 'permanently close' }
+    if (!window.confirm('Are you sure you want to ' + labels[action] + ' ' + user.email + '?')) return
+    const requestToken = session.accessToken
+    setAdminUserBusyId(user.id); setAdminError('')
+    try {
+      const response = await apiFetch(apiBase + '/admin/users/' + encodeURIComponent(user.id) + '/' + action, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: adminUserReason.trim() }),
+      })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) throw new Error(data.message || 'Unable to update account.')
+      setAdminUserReason(''); setAdminUserDetails(current => { const next = { ...current }; delete next[user.id]; return next })
+      setNotice('Account updated. Existing sessions were revoked and the action was audited.')
+      await loadAdmin()
+    } catch (error) {
+      if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to update account.')
+    } finally {
+      if (activeSessionToken.current === requestToken) setAdminUserBusyId('')
+    }
+  }
+  const saveAdminUserRole = async (user: AdminUser) => {
+    if (!session) return
+    const role = adminUserRoleDrafts[user.id] || user.role
+    if (role === user.role) return
+    if (adminUserReason.trim().length < 5) { setAdminError('Enter a reason of at least five characters before changing a role.'); return }
+    if (!window.confirm('Change ' + user.email + ' from ' + user.role + ' to ' + role + '?')) return
+    const requestToken = session.accessToken
+    setAdminUserBusyId(user.id); setAdminError('')
+    try {
+      const response = await apiFetch(apiBase + '/admin/users/' + encodeURIComponent(user.id) + '/role', {
+        method: 'PATCH',
+        headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role, reason: adminUserReason.trim() }),
+      })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) throw new Error(data.message || 'Unable to change account role.')
+      setAdminUserReason(''); setAdminUserRoleDrafts(current => ({ ...current, [user.id]: role }))
+      setAdminUserDetails(current => { const next = { ...current }; delete next[user.id]; return next })
+      setNotice('Account role updated. Existing sessions were revoked and the action was audited.')
+      await loadAdmin()
+    } catch (error) {
+      if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to change account role.')
+    } finally {
+      if (activeSessionToken.current === requestToken) setAdminUserBusyId('')
+    }
+  }
   useEffect(() => {
-    setAdminMissions([]); setAdminAudit([]); setAdminError('')
+    setAdminMissions([]); setAdminAudit([]); setAdminUsers([]); setAdminUsersCursor(null); setAdminUserDetails({}); setExpandedAdminUserId(''); setAdminError('')
   }, [session?.accessToken])
   useEffect(() => {
     if (tab === 'Admin' && session) void loadAdmin()
@@ -675,8 +787,44 @@ function App() {
           </div>
           </div>}
         </section> : tab === 'Admin' ? <section className="admin-page">
-          <div className="rewards-summary panel"><div><div className="panel-kicker">ADMIN CONTROL PLANE</div><h2>Mission management</h2><p>Changes are role-protected and written to the immutable audit log.</p></div><div className="rewards-summary-icon"><ShieldCheck size={30}/></div></div>
+          <div className="rewards-summary panel"><div><div className="panel-kicker">ADMIN CONTROL PLANE</div><h2>Account and mission management</h2><p>Administrative changes are role-protected and recorded in the append-only audit log.</p></div><div className="rewards-summary-icon"><ShieldCheck size={30}/></div></div>
           {adminError && <div className="auth-error" role="alert">{adminError}</div>}
+          <div className="panel admin-users-panel">
+            <div className="panel-heading"><div><div className="panel-kicker">ACCOUNT DIRECTORY</div><h3>User management</h3><p className="admin-note">Search accounts, review verification and session metadata, and apply audited account controls.</p></div><button className="subtle-button" onClick={() => void loadAdmin()} disabled={adminLoading}>Refresh <RefreshCw size={14}/></button></div>
+            <form className="admin-user-filters" onSubmit={event => { event.preventDefault(); void loadAdmin() }}>
+              <label>Search<input value={adminUserSearch} onChange={event => setAdminUserSearch(event.target.value)} placeholder="Email, display name or user ID" maxLength={120}/></label>
+              <label>Status<select value={adminUserStatus} onChange={event => setAdminUserStatus(event.target.value)}><option value="">All statuses</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="CLOSED">Closed</option></select></label>
+              <label>Role<select value={adminUserRoleFilter} onChange={event => setAdminUserRoleFilter(event.target.value)}><option value="">All roles</option><option value="USER">User</option><option value="SUPPORT">Support</option><option value="ADMIN">Admin</option><option value="SUPER_ADMIN">Super admin</option></select></label>
+              <button className="primary-button" type="submit" disabled={adminLoading}>Apply filters <Search size={14}/></button>
+            </form>
+            <label className="admin-user-reason">Reason required for account actions<input value={adminUserReason} onChange={event => setAdminUserReason(event.target.value)} minLength={5} maxLength={500} placeholder="Document the operational reason for this action"/></label>
+            {adminLoading && <p className="rewards-empty">Loading user directory…</p>}
+            {!adminLoading && adminUsers.length === 0 && <p className="rewards-empty">No accounts match the current filters.</p>}
+            <div className="admin-user-list">
+              {adminUsers.map(user => {
+                const isSuperAdmin = session?.user.role === 'SUPER_ADMIN'
+                const canManageTarget = user.id !== session?.user.id && user.role !== 'SUPER_ADMIN' && (isSuperAdmin || user.role === 'USER' || user.role === 'SUPPORT')
+                const busy = adminUserBusyId === user.id
+                const details = adminUserDetails[user.id]
+                return <div className="admin-user-card" key={user.id}>
+                  <div className="admin-user-main">
+                    <div className="admin-user-identity"><strong>{user.displayName}</strong><span>{user.email}</span><small>{user.id}</small></div>
+                    <div className="admin-user-meta"><span className={'admin-status ' + user.status.toLowerCase()}>{user.status}</span><span className="admin-role-label">{user.role}</span><small>{user.emailVerifiedAt ? 'Email verified' : 'Email unverified'}</small><small>{user.sessionCount} recorded sessions</small></div>
+                    <div className="admin-user-actions">
+                      <button className="outline-button" disabled={busy} onClick={() => void toggleAdminUserDetails(user.id)}>{expandedAdminUserId === user.id ? 'Hide details' : 'Details'}</button>
+                      {user.status === 'ACTIVE' && canManageTarget && <button className="outline-button" disabled={busy} onClick={() => void runAdminUserAction(user, 'suspend')}>Suspend</button>}
+                      {user.status === 'SUSPENDED' && canManageTarget && <button className="outline-button" disabled={busy} onClick={() => void runAdminUserAction(user, 'reactivate')}>Reactivate</button>}
+                      {isSuperAdmin && canManageTarget && user.status !== 'CLOSED' && <button className="text-button" disabled={busy} onClick={() => void runAdminUserAction(user, 'close')}>Close account</button>}
+                    </div>
+                  </div>
+                  {isSuperAdmin && canManageTarget && user.status !== 'CLOSED' && <div className="admin-user-role-editor"><label>Change role<select value={adminUserRoleDrafts[user.id] || user.role} onChange={event => setAdminUserRoleDrafts(current => ({ ...current, [user.id]: event.target.value }))}><option value="USER">User</option><option value="SUPPORT">Support</option><option value="ADMIN">Admin</option></select></label><button className="outline-button" disabled={busy || (adminUserRoleDrafts[user.id] || user.role) === user.role} onClick={() => void saveAdminUserRole(user)}>Save role</button></div>}
+                  {expandedAdminUserId === user.id && details && <div className="admin-user-details"><div><span>Created</span><strong>{new Date(details.createdAt).toLocaleString()}</strong></div><div><span>Last sign-in</span><strong>{details.lastLoginAt ? new Date(details.lastLoginAt).toLocaleString() : 'No sign-in recorded'}</strong></div><div><span>Recorded sessions</span><strong>{details.sessionCount}</strong></div><div className="admin-user-session-list"><strong>Recent device sessions</strong>{details.recentSessions.length === 0 ? <small>No session records.</small> : details.recentSessions.map(device => <small key={device.id}>{device.userAgent || 'Unknown device'} · {device.revokedAt ? 'Revoked' : new Date(device.expiresAt).toLocaleDateString() + ' expiry'}{device.revokeReason ? ' · ' + device.revokeReason : ''}</small>)}</div></div>}
+                  {expandedAdminUserId === user.id && !details && busy && <p className="rewards-empty">Loading account details…</p>}
+                </div>
+              })}
+            </div>
+            {adminUsersCursor && <button className="outline-button admin-load-more" disabled={adminUsersLoading} onClick={() => void loadMoreAdminUsers()}>{adminUsersLoading ? 'Loading…' : 'Load more users'}</button>}
+          </div>
           <div className="panel admin-create"><div className="panel-kicker">NEW MISSION</div><h3>Create daily check-in mission</h3><p className="admin-note">Only the verified daily check-in trigger is enabled. Additional triggers remain disabled until their trusted event verifiers are implemented.</p>
             <form className="admin-mission-form" onSubmit={createAdminMission}>
               <label>Mission slug<input value={adminSlug} onChange={e => setAdminSlug(e.target.value)} pattern="[a-z0-9]+(-[a-z0-9]+)*" minLength={2} maxLength={80} required placeholder="daily-check-in-bonus" /></label>

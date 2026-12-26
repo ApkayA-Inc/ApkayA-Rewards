@@ -161,3 +161,23 @@ The API workspace includes Node's built-in test runner coverage for session crea
 - [ ] Browser API requests retry once after access-token expiry and refresh requests are serialized across tabs where Web Locks is supported.
 - [ ] Refresh/session responses never reveal raw token hashes, refresh token values or another user's device metadata.
 - [ ] User-Agent metadata is length-limited; no IP address is stored by this feature.
+
+
+## 14. Admin user-management verification cases
+
+- [ ] Non-admin users cannot call any `/admin/users` route.
+- [ ] ADMIN cannot change roles, close accounts, modify ADMIN accounts or modify SUPER_ADMIN accounts.
+- [ ] SUPER_ADMIN cannot modify their own account or another SUPER_ADMIN account.
+- [ ] No API request can grant SUPER_ADMIN.
+- [ ] Every state-changing request rejects a missing, short or oversized reason.
+- [ ] Suspension blocks protected requests and revokes all active refresh tokens and sessions.
+- [ ] Reactivation does not revive old sessions; the user must sign in again.
+- [ ] Closed accounts cannot be reactivated or modified through user management.
+- [ ] Role changes invalidate existing access tokens and refresh sessions.
+- [ ] Concurrent status/role changes cannot overwrite a newer account state or produce an unaudited mutation.
+- [ ] Audit before/after snapshots, actor, target and reason commit atomically with the account mutation.
+- [ ] Database UPDATE/DELETE against AdminAuditLog is rejected by the append-only trigger.
+- [ ] Search/filter results are scoped, stable, bounded to 100 records and cursor pagination cannot skip/duplicate records.
+- [ ] Admin detail responses never include password hashes, verification/reset tokens, refresh tokens or access tokens.
+- [ ] Browser UI hides privileged controls from unauthorized roles, while API tests prove server-side enforcement independently.
+- [ ] Privileged MFA, maker-checker and external audit export are verified before production use.

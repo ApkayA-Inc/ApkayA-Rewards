@@ -15,6 +15,7 @@
 * [API Keys and Provider Credential Setup](API_KEYS_AND_CREDENTIAL_SETUP.md)
 * [Free-Tier Stack and Budget Plan](FREE_TIER_STACK_AND_BUDGET.md)
 * [QA, Security and Release Plan](QA_SECURITY_AND_RELEASE_PLAN.md)
+* [Admin User Management](ADMIN_USER_MANAGEMENT.md)
 
 ## Product specification, decisions and architecture
 

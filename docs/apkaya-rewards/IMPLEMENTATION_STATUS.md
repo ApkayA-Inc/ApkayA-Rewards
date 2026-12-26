@@ -1,8 +1,8 @@
 # Implementation Status
 
-**Current milestone:** Verified accounts and secure browser sessions  
-**Branch:** `feat/secure-session-management-main`  
-**Status:** PR #13 is open against `main`; automated CI and local verification are pending.
+**Current milestone:** Admin user management  
+**Branch:** `feat/admin-user-management`  
+**Status:** [PR #14](https://github.com/ApkayA-Inc/ApkayA-Rewards/pull/14) is open as a draft and mergeable. GitBook preview/review checks pass; no GitHub Actions run is reported for the current head. Build, migration and test verification remain pending.
 
 ## Merged foundations
 
@@ -122,3 +122,18 @@ Not yet implemented: native iOS/Android secure-storage token transport, MFA, ema
 
 - Node test-runner unit tests cover session creation, successful refresh-token rotation, replay-triggered session-family revocation and password-reset session revocation.
 - GitHub Actions now runs the API unit tests after the web/API build. CI execution is pending; test code has not been executed locally.
+
+
+## Admin user-management implementation
+
+- Adds an administrator user directory with email/display-name/ID search, role/status filters and cursor pagination.
+- Adds account detail view with verification, sign-in and recent device-session metadata.
+- Adds reason-required suspension, reactivation and account closure operations.
+- Adds super-admin-only role changes; the API never grants SUPER_ADMIN and prevents self-modification or changes to SUPER_ADMIN accounts.
+- ADMIN accounts can manage only USER and SUPPORT accounts; SUPER_ADMIN can manage lower-privilege accounts.
+- Account status and role changes increment tokenVersion and revoke active sessions/refresh tokens.
+- Each mutation records actor, target, reason and before/after snapshots in the existing audit table within the same transaction.
+- Adds a PostgreSQL trigger that rejects UPDATE and DELETE against AdminAuditLog.
+- Adds Node test-runner unit tests for privilege boundaries, self-modification protection, session revocation and audit writes.
+
+The branch has not yet passed CI, Prisma migration deployment, TypeScript build, browser tests or PostgreSQL-backed concurrency tests. MFA for privileged staff, first-super-admin bootstrap, maker-checker approvals and independent audit export remain open production gates.

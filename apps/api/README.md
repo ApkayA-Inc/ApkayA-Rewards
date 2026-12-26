@@ -149,3 +149,21 @@ npm test --workspace apps/api
 ```
 
 The current Node test-runner suite covers server-side session creation, refresh-token rotation, replay detection and password-reset session revocation. PostgreSQL integration tests, browser cookie/CSRF tests and full end-to-end tests remain required before production release.
+
+
+## Administrator user management
+
+All routes below require a valid access token and an `ADMIN` or `SUPER_ADMIN` role, checked by the API against the current database-backed identity.
+
+- `GET /api/v1/admin/users` — search by email, display name or ID; filter by status/role; cursor pagination (`limit` 1–100).
+- `GET /api/v1/admin/users/:userId` — account profile and recent device-session metadata.
+- `POST /api/v1/admin/users/:userId/suspend` — suspend an active account.
+- `POST /api/v1/admin/users/:userId/reactivate` — reactivate a suspended account.
+- `POST /api/v1/admin/users/:userId/close` — close an account (SUPER_ADMIN only).
+- `PATCH /api/v1/admin/users/:userId/role` — change role (SUPER_ADMIN only).
+
+Every mutation requires a `reason` string between 5 and 500 characters. ADMIN may manage only USER and SUPPORT accounts. SUPER_ADMIN may manage lower-privilege accounts. Neither role can modify its own account or a SUPER_ADMIN account. The API does not grant SUPER_ADMIN through user management.
+
+Account status/role changes increment `tokenVersion`, revoke active device sessions and refresh tokens, and write an audit record in the same transaction. Closed accounts cannot be reactivated. The migration `20261226010000_admin_audit_append_only` adds a database trigger rejecting UPDATE and DELETE against `AdminAuditLog`.
+
+These controls are a development implementation foundation. Privileged MFA, maker-checker approval, first-super-admin bootstrap/recovery, independent audit export, and PostgreSQL/browser integration tests remain production gates.

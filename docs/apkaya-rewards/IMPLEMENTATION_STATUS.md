@@ -2,7 +2,7 @@
 
 **Current milestone:** Structured Admin Configuration Editors  
 **Branch:** `feat/admin-config-structured-catalogue`  
-**Status:** PR #13, #14 and #15 are merged into `main`. This branch adds structured country and currency editors on top of the versioned configuration center. The current structured-editor changes are awaiting PR review and CI verification.
+**Status:** PR #13, #14 and #15 are merged into `main`. This branch adds structured country and currency editors on top of the versioned configuration center. The current structured-editor changes are in [draft PR #16](https://github.com/ApkayA-Inc/ApkayA-Rewards/pull/16). No GitHub Actions run or status check has been reported for the current PR head.
 
 ## Merged foundations
 
@@ -42,7 +42,7 @@
 - Fraud review, device/account abuse detection, point expiry, reversal workflows and operator adjustments remain future work.
 - Redeemable rewards are a separate future subsystem; points cannot be converted or withdrawn.
 - Dashboard wallet, mining, collection and game metrics still contain illustrative prototype content.
-- Production-grade session architecture, email verification, recovery, MFA and admin identity controls remain outstanding.
+- Email verification, password recovery and server-managed browser sessions have implementation foundations; MFA, privileged step-up controls, suspicious-login monitoring and production security review remain outstanding.
 
 ## Verification status
 

@@ -137,3 +137,32 @@ For every completed task, report:
 ## 10. Instruction to future AI agents
 
 Treat the documentation as the product's current written specification, but verify implementation against the code. If code and docs disagree, do not silently choose one: document the mismatch, explain its impact and request/record a product decision. Never rewrite product scope or remove a safety gate merely to make a demo appear complete.
+
+## Latest implementation branch: account identity hardening
+
+The `feat/identity-hardening` branch adds email verification and password recovery on top of the Rewards Engine, paper-trading simulator, account profile and virtual-mining work.
+
+Engineering rules:
+- Do not restore automatic access-token issuance at registration.
+- Do not allow login or protected API access before email verification.
+- Keep one-time tokens random, hashed at rest, expiring and single-use.
+- Do not return raw verification or reset tokens from API endpoints.
+- Production must use configured SMTP credentials and a verified sender; development-only link logging must never be enabled in production.
+- Password reset must continue to increment `User.tokenVersion` so older JWTs are rejected.
+- Preserve generic forgot-password and resend-verification responses.
+- Do not treat email verification as KYC/AML or payment-provider approval.
+
+## Latest implementation branch: secure session management
+
+The `feat/secure-session-management` branch builds on email verification and password recovery. It adds database-backed sessions, rotating opaque refresh tokens, reuse detection, session revocation, HttpOnly browser cookies, refresh-aware frontend API requests and device management in Settings.
+
+Preserve these rules:
+- Never return refresh-token values from API JSON or expose them to browser JavaScript.
+- Store only SHA-256 hashes of refresh tokens.
+- Keep refresh tokens single-use and revoke the session family on reuse.
+- Bind access JWTs to a session ID and check session revocation on every protected API request.
+- Require the exact configured browser Origin for cookie-based refresh/logout operations.
+- Keep access tokens in memory only; do not add localStorage/sessionStorage persistence.
+- Keep the fixed 30-day absolute session lifetime unless a separately reviewed product/security decision changes it.
+- Native mobile clients need a separate secure-storage flow; do not return refresh tokens to web clients as a shortcut.
+- Do not add real wallet custody, fiat payments, cash-outs, token issuance or live trading to this identity milestone.

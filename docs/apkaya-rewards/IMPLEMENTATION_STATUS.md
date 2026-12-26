@@ -1,15 +1,15 @@
 # Implementation Status
 
-**Current milestone:** Rewards engine and synthetic paper-trading foundations  
-**Branch:** `feat/paper-trading-foundation` (stacked on `feat/rewards-engine-foundation`)  
-**Status:** code committed to feature branch; awaiting automated and local verification.
+**Current milestone:** Verified accounts and secure browser sessions  
+**Branch:** `feat/secure-session-management-main`  
+**Status:** PR #13 is open against `main`; automated CI and local verification are pending.
 
 ## Merged foundations
 
 - Product decision documentation is merged into `main`.
 - NestJS API, PostgreSQL/Prisma foundation and development authentication are merged into `main`.
-- React sign-in and registration are connected to the API.
-- Access tokens remain in React memory for this development milestone.
+- React sign-in, registration, email verification and password recovery are connected to the API.
+- Browser sessions use HttpOnly refresh cookies and in-memory access tokens; per-device revocation is available in Settings.
 
 ## Rewards engine delivered on this branch
 

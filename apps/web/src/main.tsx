@@ -787,7 +787,7 @@ function App() {
           </div>
           </div>}
         </section> : tab === 'Admin' ? <section className="admin-page">
-          <div className="rewards-summary panel"><div><div className="panel-kicker">ADMIN CONTROL PLANE</div><h2>Mission management</h2><p>Changes are role-protected and written to the immutable audit log.</p></div><div className="rewards-summary-icon"><ShieldCheck size={30}/></div></div>
+          <div className="rewards-summary panel"><div><div className="panel-kicker">ADMIN CONTROL PLANE</div><h2>Account and mission management</h2><p>Administrative changes are role-protected and recorded in the append-only audit log.</p></div><div className="rewards-summary-icon"><ShieldCheck size={30}/></div></div>
           {adminError && <div className="auth-error" role="alert">{adminError}</div>}
           <div className="panel admin-users-panel">
             <div className="panel-heading"><div><div className="panel-kicker">ACCOUNT DIRECTORY</div><h3>User management</h3><p className="admin-note">Search accounts, review verification and session metadata, and apply audited account controls.</p></div><button className="subtle-button" onClick={() => void loadAdmin()} disabled={adminLoading}>Refresh <RefreshCw size={14}/></button></div>
@@ -803,6 +803,7 @@ function App() {
             <div className="admin-user-list">
               {adminUsers.map(user => {
                 const isSuperAdmin = session?.user.role === 'SUPER_ADMIN'
+                const canManageTarget = user.id !== session?.user.id && user.role !== 'SUPER_ADMIN' && (isSuperAdmin || user.role === 'USER' || user.role === 'SUPPORT')
                 const busy = adminUserBusyId === user.id
                 const details = adminUserDetails[user.id]
                 return <div className="admin-user-card" key={user.id}>
@@ -811,12 +812,12 @@ function App() {
                     <div className="admin-user-meta"><span className={'admin-status ' + user.status.toLowerCase()}>{user.status}</span><span className="admin-role-label">{user.role}</span><small>{user.emailVerifiedAt ? 'Email verified' : 'Email unverified'}</small><small>{user.sessionCount} recorded sessions</small></div>
                     <div className="admin-user-actions">
                       <button className="outline-button" disabled={busy} onClick={() => void toggleAdminUserDetails(user.id)}>{expandedAdminUserId === user.id ? 'Hide details' : 'Details'}</button>
-                      {user.status === 'ACTIVE' && user.role !== 'SUPER_ADMIN' && <button className="outline-button" disabled={busy} onClick={() => void runAdminUserAction(user, 'suspend')}>Suspend</button>}
-                      {user.status === 'SUSPENDED' && user.role !== 'SUPER_ADMIN' && <button className="outline-button" disabled={busy} onClick={() => void runAdminUserAction(user, 'reactivate')}>Reactivate</button>}
-                      {isSuperAdmin && user.status !== 'CLOSED' && user.role !== 'SUPER_ADMIN' && <button className="text-button" disabled={busy} onClick={() => void runAdminUserAction(user, 'close')}>Close account</button>}
+                      {user.status === 'ACTIVE' && canManageTarget && <button className="outline-button" disabled={busy} onClick={() => void runAdminUserAction(user, 'suspend')}>Suspend</button>}
+                      {user.status === 'SUSPENDED' && canManageTarget && <button className="outline-button" disabled={busy} onClick={() => void runAdminUserAction(user, 'reactivate')}>Reactivate</button>}
+                      {isSuperAdmin && canManageTarget && user.status !== 'CLOSED' && <button className="text-button" disabled={busy} onClick={() => void runAdminUserAction(user, 'close')}>Close account</button>}
                     </div>
                   </div>
-                  {isSuperAdmin && user.status !== 'CLOSED' && user.role !== 'SUPER_ADMIN' && <div className="admin-user-role-editor"><label>Change role<select value={adminUserRoleDrafts[user.id] || user.role} onChange={event => setAdminUserRoleDrafts(current => ({ ...current, [user.id]: event.target.value }))}><option value="USER">User</option><option value="SUPPORT">Support</option><option value="ADMIN">Admin</option></select></label><button className="outline-button" disabled={busy || (adminUserRoleDrafts[user.id] || user.role) === user.role} onClick={() => void saveAdminUserRole(user)}>Save role</button></div>}
+                  {isSuperAdmin && canManageTarget && user.status !== 'CLOSED' && <div className="admin-user-role-editor"><label>Change role<select value={adminUserRoleDrafts[user.id] || user.role} onChange={event => setAdminUserRoleDrafts(current => ({ ...current, [user.id]: event.target.value }))}><option value="USER">User</option><option value="SUPPORT">Support</option><option value="ADMIN">Admin</option></select></label><button className="outline-button" disabled={busy || (adminUserRoleDrafts[user.id] || user.role) === user.role} onClick={() => void saveAdminUserRole(user)}>Save role</button></div>}
                   {expandedAdminUserId === user.id && details && <div className="admin-user-details"><div><span>Created</span><strong>{new Date(details.createdAt).toLocaleString()}</strong></div><div><span>Last sign-in</span><strong>{details.lastLoginAt ? new Date(details.lastLoginAt).toLocaleString() : 'No sign-in recorded'}</strong></div><div><span>Recorded sessions</span><strong>{details.sessionCount}</strong></div><div className="admin-user-session-list"><strong>Recent device sessions</strong>{details.recentSessions.length === 0 ? <small>No session records.</small> : details.recentSessions.map(device => <small key={device.id}>{device.userAgent || 'Unknown device'} · {device.revokedAt ? 'Revoked' : new Date(device.expiresAt).toLocaleDateString() + ' expiry'}{device.revokeReason ? ' · ' + device.revokeReason : ''}</small>)}</div></div>}
                   {expandedAdminUserId === user.id && !details && busy && <p className="rewards-empty">Loading account details…</p>}
                 </div>

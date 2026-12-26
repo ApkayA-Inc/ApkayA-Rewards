@@ -28,6 +28,7 @@ model User {
   status          UserStatus @default(ACTIVE)
   role            UserRole   @default(USER)
   emailVerifiedAt DateTime?
+  tokenVersion    Int        @default(0)
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
   lastLoginAt     DateTime?
@@ -40,6 +41,9 @@ model User {
   paperCashEntries PaperCashLedgerEntry[]
   virtualMiningSessions VirtualMiningSession[]
   virtualMiningLedgerEntries VirtualMiningLedgerEntry[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens PasswordResetToken[]
+  authSessions AuthSession[]
 
   @@index([createdAt])
   @@index([status, role])
@@ -322,4 +326,61 @@ model VirtualMiningLedgerEntry {
 
   @@index([userId, createdAt])
   @@index([sessionId, createdAt])
+}
+
+
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}
+
+model AuthSession {
+  id         String         @id @default(cuid())
+  userId     String
+  userAgent  String?
+  createdAt  DateTime       @default(now())
+  lastUsedAt DateTime       @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  revokeReason String?
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([userId, revokedAt, createdAt])
+  @@index([expiresAt])
+}
+
+model RefreshToken {
+  id        String      @id @default(cuid())
+  sessionId String
+  tokenHash String      @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  revokedAt DateTime?
+  createdAt DateTime    @default(now())
+  session   AuthSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@index([expiresAt])
 }

@@ -6,7 +6,7 @@ Security is a continuous engineering and operational program, not a claim that a
 ## Application controls
 - MFA/passkeys for users and mandatory phishing-resistant MFA for privileged staff.
 - RBAC/ABAC with least privilege, scoped admin roles, separation of duties and time-limited privileged access.
-- Argon2id password hashing, secure session rotation, device/session revocation and breached-password checks.
+- Password hashing with the current bcrypt implementation (12 rounds; migration to Argon2id remains a production security review item), secure refresh-token rotation and device/session revocation.
 - TLS in transit, envelope encryption at rest, KMS-managed keys and documented rotation.
 - Secrets manager for API keys; never send secrets to browsers, mobile bundles, logs, analytics or public config.
 - CSRF protection where cookie sessions are used; strict CORS, CSP, HSTS, secure cookies and output encoding.

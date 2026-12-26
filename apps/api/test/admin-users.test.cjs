@@ -25,8 +25,7 @@ function harness(user = target()) {
       updateMany: async (args) => {
         calls.userUpdate.push(args);
         if (args.where.id !== user.id || args.where.role !== user.role || args.where.status !== user.status || args.where.tokenVersion !== user.tokenVersion) return { count: 0 };
-        Object.assign(user, args.data);
-        if (args.data.tokenVersion?.increment) user.tokenVersion += args.data.tokenVersion.increment;
+        Object.assign(user, { ...args.data, tokenVersion: user.tokenVersion + (args.data.tokenVersion?.increment || 0) });
         return { count: 1 };
       },
     },

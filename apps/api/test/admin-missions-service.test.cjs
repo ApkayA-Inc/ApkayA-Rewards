@@ -2,7 +2,7 @@ require('reflect-metadata');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { UserRole, MissionApprovalStatus, MissionStatus, MissionCadence, MissionTrigger } = require('@prisma/client');
-const { ForbiddenException, BadRequestException } = require('@nestjs/common');
+const { ForbiddenException, BadRequestException, ConflictException } = require('@nestjs/common');
 const { AdminMissionsService } = require('../dist/admin/admin-missions.service.js');
 
 const campaign = (overrides = {}) => ({
@@ -104,4 +104,55 @@ test('campaign cannot be approved when remaining budget is below one full reward
     (error) => error instanceof BadRequestException,
   );
   assert.equal(updates, 0);
+});
+
+test('saving an unchanged campaign budget does not reset approval or pause the campaign', async () => {
+  const before = campaign({
+    status: MissionStatus.ACTIVE,
+    approvalStatus: MissionApprovalStatus.APPROVED,
+    approvedByUserId: 'reviewer-1',
+    approvedAt: new Date('2026-12-27T01:00:00.000Z'),
+  });
+  let updateData;
+  const service = new AdminMissionsService({
+    $transaction: async (callback) => callback({
+      mission: {
+        findUnique: async () => before,
+        update: async ({ data }) => { updateData = data; return before; },
+      },
+      missionProgress: { count: async () => 0 },
+      adminAuditLog: { create: async () => ({}) },
+    }),
+  });
+
+  const result = await service.update(actor('editor-2', UserRole.ADMIN), 'campaign-1', {
+    budgetPoints: '1000',
+    reason: 'Confirming the existing budget.',
+  });
+  assert.equal(result.status, MissionStatus.ACTIVE);
+  assert.equal(result.approvalStatus, MissionApprovalStatus.APPROVED);
+  assert.deepEqual(updateData, {});
+});
+
+test('approval rejects if the campaign version changed after it was reviewed', async () => {
+  let auditWrites = 0;
+  const before = campaign();
+  const service = new AdminMissionsService({
+    $transaction: async (callback) => callback({
+      mission: {
+        findUnique: async () => before,
+        updateMany: async ({ where }) => {
+          assert.equal(where.updatedAt, before.updatedAt);
+          return { count: 0 };
+        },
+      },
+      adminAuditLog: { create: async () => { auditWrites += 1; return {}; } },
+    }),
+  });
+
+  await assert.rejects(
+    () => service.approve(actor('reviewer-4'), 'campaign-1', decision),
+    (error) => error instanceof ConflictException,
+  );
+  assert.equal(auditWrites, 0);
 });

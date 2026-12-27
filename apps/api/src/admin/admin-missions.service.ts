@@ -126,16 +126,18 @@ export class AdminMissionsService {
           throw new BadRequestException('Campaign budget must cover at least one complete reward.');
         }
 
+        const dateChanged = (next: Date | null, previous: Date | null) =>
+          next?.getTime() !== previous?.getTime();
         const configurationChanged =
-          dto.title !== undefined ||
-          dto.description !== undefined ||
-          dto.cadence !== undefined ||
-          dto.trigger !== undefined ||
-          dto.targetCount !== undefined ||
-          dto.rewardAmount !== undefined ||
-          dto.budgetPoints !== undefined ||
-          dto.startsAt !== undefined ||
-          dto.endsAt !== undefined;
+          (dto.title !== undefined && dto.title !== before.title) ||
+          (dto.description !== undefined && dto.description !== before.description) ||
+          (dto.cadence !== undefined && dto.cadence !== before.cadence) ||
+          (dto.trigger !== undefined && dto.trigger !== before.trigger) ||
+          (dto.targetCount !== undefined && dto.targetCount !== before.targetCount) ||
+          (dto.rewardAmount !== undefined && nextReward !== before.rewardAmount) ||
+          (dto.budgetPoints !== undefined && nextBudget !== before.budgetPoints) ||
+          (dto.startsAt !== undefined && dateChanged(startsAt, before.startsAt)) ||
+          (dto.endsAt !== undefined && dateChanged(endsAt, before.endsAt));
 
         if (dto.status === MissionStatus.ACTIVE && configurationChanged) {
           throw new BadRequestException('Save campaign changes first; a different super administrator must approve them before activation.');
@@ -213,7 +215,7 @@ export class AdminMissionsService {
       }
 
       const changed = await tx.mission.updateMany({
-        where: { id: missionId, approvalStatus: MissionApprovalStatus.PENDING_APPROVAL, createdByUserId: mission.createdByUserId, budgetPoints: mission.budgetPoints, issuedPoints: mission.issuedPoints, reservedPoints: mission.reservedPoints },
+        where: { id: missionId, approvalStatus: MissionApprovalStatus.PENDING_APPROVAL, createdByUserId: mission.createdByUserId, budgetPoints: mission.budgetPoints, issuedPoints: mission.issuedPoints, reservedPoints: mission.reservedPoints, updatedAt: mission.updatedAt },
         data: {
           approvalStatus: MissionApprovalStatus.APPROVED,
           approvedByUserId: actor.userId,
@@ -250,7 +252,7 @@ export class AdminMissionsService {
         throw new ForbiddenException('The campaign creator or last editor cannot reject their own campaign.');
       }
       const changed = await tx.mission.updateMany({
-        where: { id: missionId, approvalStatus: MissionApprovalStatus.PENDING_APPROVAL, createdByUserId: mission.createdByUserId },
+        where: { id: missionId, approvalStatus: MissionApprovalStatus.PENDING_APPROVAL, createdByUserId: mission.createdByUserId, updatedAt: mission.updatedAt },
         data: { approvalStatus: MissionApprovalStatus.REJECTED, status: MissionStatus.PAUSED },
       });
       if (changed.count !== 1) throw new ConflictException('Campaign changed while rejection was being processed.');

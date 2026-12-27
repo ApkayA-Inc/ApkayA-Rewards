@@ -3,6 +3,7 @@ CREATE TYPE "MissionApprovalStatus" AS ENUM ('PENDING_APPROVAL', 'APPROVED', 'RE
 ALTER TABLE "Mission"
   ADD COLUMN "budgetPoints" BIGINT,
   ADD COLUMN "issuedPoints" BIGINT NOT NULL DEFAULT 0,
+  ADD COLUMN "reservedPoints" BIGINT NOT NULL DEFAULT 0,
   ADD COLUMN "approvalStatus" "MissionApprovalStatus" NOT NULL DEFAULT 'PENDING_APPROVAL',
   ADD COLUMN "createdByUserId" TEXT,
   ADD COLUMN "approvedByUserId" TEXT,
@@ -24,6 +25,13 @@ SET "issuedPoints" = COALESCE((
   WHERE entry."missionId" = mission."id"
     AND entry."type" = 'MISSION_CLAIM'
     AND entry."amount" > 0
+), 0),
+"reservedPoints" = COALESCE((
+  SELECT SUM(progress."rewardAmountSnapshot")
+  FROM "MissionProgress" AS progress
+  WHERE progress."missionId" = mission."id"
+    AND progress."completedAt" IS NOT NULL
+    AND progress."claimedAt" IS NULL
 ), 0);
 
 ALTER TABLE "Mission"
@@ -31,8 +39,10 @@ ALTER TABLE "Mission"
     CHECK ("budgetPoints" IS NULL OR "budgetPoints" > 0),
   ADD CONSTRAINT "Mission_issuedPoints_nonnegative_check"
     CHECK ("issuedPoints" >= 0),
+  ADD CONSTRAINT "Mission_reservedPoints_nonnegative_check"
+    CHECK ("reservedPoints" >= 0),
   ADD CONSTRAINT "Mission_issuedPoints_within_budget_check"
-    CHECK ("budgetPoints" IS NULL OR "issuedPoints" <= "budgetPoints"),
+    CHECK ("budgetPoints" IS NULL OR "issuedPoints" + "reservedPoints" <= "budgetPoints"),
   ADD CONSTRAINT "Mission_approved_requires_independent_actor_check"
     CHECK (
       "approvalStatus" <> 'APPROVED'

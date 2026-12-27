@@ -15,6 +15,9 @@ ALTER TABLE "RewardLedgerEntry"
   ADD CONSTRAINT "RewardLedgerEntry_reversesEntryId_fkey"
   FOREIGN KEY ("reversesEntryId") REFERENCES "RewardLedgerEntry"("id")
   ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "RewardLedgerEntry"
+  ADD CONSTRAINT "RewardLedgerEntry_reversal_reference_sign_check"
+  CHECK ("reversesEntryId" IS NULL OR ("type" = 'REVERSAL' AND "amount" < 0));
 
 CREATE TYPE "RewardFraudCaseStatus" AS ENUM ('OPEN', 'IN_REVIEW', 'RESOLVED', 'DISMISSED');
 CREATE TYPE "RewardFraudCaseSeverity" AS ENUM ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL');

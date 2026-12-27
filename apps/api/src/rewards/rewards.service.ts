@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { MissionCadence, MissionTrigger, Prisma, RewardLedgerType } from '@prisma/client';
+import { MissionApprovalStatus, MissionCadence, MissionTrigger, Prisma, RewardLedgerType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 const currentPeriodKey = (cadence: MissionCadence, now: Date): string => {
@@ -36,6 +36,8 @@ export class RewardsService {
         OR: [
           {
             status: 'ACTIVE',
+            approvalStatus: MissionApprovalStatus.APPROVED,
+            budgetPoints: { not: null },
             AND: [
               { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
               { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
@@ -129,6 +131,8 @@ export class RewardsService {
         cadence: MissionCadence.DAILY,
         targetCount: 1,
         status: 'ACTIVE',
+        approvalStatus: MissionApprovalStatus.APPROVED,
+        budgetPoints: { not: null },
         AND: [
           { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
           { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
@@ -231,6 +235,21 @@ export class RewardsService {
           pointsBalance: previous.balanceAfter.toString(),
           claimedAt: previous.createdAt,
         };
+      }
+
+      // Reserve the campaign allocation atomically in PostgreSQL. This conditional
+      // update serializes concurrent claims and prevents issued points exceeding budget.
+      const budgetReservation = await tx.$queryRaw<Array<{ id: string }>>`
+        UPDATE "Mission"
+        SET "issuedPoints" = "issuedPoints" + ${progress.rewardAmountSnapshot}
+        WHERE "id" = ${mission.id}
+          AND "approvalStatus" = 'APPROVED'
+          AND "budgetPoints" IS NOT NULL
+          AND "issuedPoints" + ${progress.rewardAmountSnapshot} <= "budgetPoints"
+        RETURNING "id"
+      `;
+      if (budgetReservation.length !== 1) {
+        throw new BadRequestException('This campaign is not approved or its points budget has been exhausted.');
       }
 
       const account = await tx.rewardAccount.upsert({

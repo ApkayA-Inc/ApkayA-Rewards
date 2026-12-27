@@ -3,6 +3,9 @@ ALTER TABLE "Mission"
 
 CREATE INDEX "Mission_rewardExpiresAt_idx" ON "Mission"("rewardExpiresAt");
 
+ALTER TABLE "MissionProgress"
+  ADD COLUMN "rewardExpiresAtSnapshot" TIMESTAMP(3);
+
 ALTER TABLE "RewardLedgerEntry"
   ADD COLUMN "expiresAt" TIMESTAMP(3),
   ADD COLUMN "reversesEntryId" TEXT;

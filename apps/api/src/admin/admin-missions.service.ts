@@ -32,6 +32,7 @@ const snapshot = (mission: Mission) => ({
   approvedAt: mission.approvedAt?.toISOString() ?? null,
   startsAt: mission.startsAt?.toISOString() ?? null,
   endsAt: mission.endsAt?.toISOString() ?? null,
+  rewardExpiresAt: mission.rewardExpiresAt?.toISOString() ?? null,
 });
 
 @Injectable()
@@ -46,6 +47,7 @@ export class AdminMissionsService {
   async create(actor: AuthenticatedUser, dto: CreateMissionDto) {
     const startsAt = dto.startsAt ? new Date(dto.startsAt) : null;
     const endsAt = dto.endsAt ? new Date(dto.endsAt) : null;
+    const rewardExpiresAt = dto.rewardExpiresAt ? new Date(dto.rewardExpiresAt) : null;
     this.assertDateWindow(startsAt, endsAt);
     this.assertSupportedMission(dto.trigger, dto.cadence, dto.targetCount);
     const budgetPoints = BigInt(dto.budgetPoints);
@@ -71,6 +73,7 @@ export class AdminMissionsService {
             issuedPoints: 0n,
             startsAt,
             endsAt,
+            rewardExpiresAt,
             createdByUserId: actor.userId,
           },
         });
@@ -115,6 +118,9 @@ export class AdminMissionsService {
 
         const startsAt = dto.startsAt !== undefined ? (dto.startsAt ? new Date(dto.startsAt) : null) : before.startsAt;
         const endsAt = dto.endsAt !== undefined ? (dto.endsAt ? new Date(dto.endsAt) : null) : before.endsAt;
+        const rewardExpiresAt = dto.rewardExpiresAt !== undefined
+          ? (dto.rewardExpiresAt ? new Date(dto.rewardExpiresAt) : null)
+          : before.rewardExpiresAt;
         this.assertDateWindow(startsAt, endsAt);
 
         const nextReward = dto.rewardAmount !== undefined ? BigInt(dto.rewardAmount) : before.rewardAmount;
@@ -137,7 +143,8 @@ export class AdminMissionsService {
           (dto.rewardAmount !== undefined && nextReward !== before.rewardAmount) ||
           (dto.budgetPoints !== undefined && nextBudget !== before.budgetPoints) ||
           (dto.startsAt !== undefined && dateChanged(startsAt, before.startsAt)) ||
-          (dto.endsAt !== undefined && dateChanged(endsAt, before.endsAt));
+          (dto.endsAt !== undefined && dateChanged(endsAt, before.endsAt)) ||
+          (dto.rewardExpiresAt !== undefined && dateChanged(rewardExpiresAt, before.rewardExpiresAt));
 
         if (dto.status === MissionStatus.ACTIVE && configurationChanged) {
           throw new BadRequestException('Save campaign changes first; a different super administrator must approve them before activation.');
@@ -151,6 +158,9 @@ export class AdminMissionsService {
           }
           if (endsAt && endsAt <= new Date()) {
             throw new BadRequestException('An expired campaign cannot be activated.');
+          }
+          if (rewardExpiresAt && rewardExpiresAt <= new Date()) {
+            throw new BadRequestException('A campaign with an elapsed reward expiry date cannot be activated.');
           }
         }
         if (before.status === MissionStatus.ENDED && dto.status && dto.status !== MissionStatus.ENDED) {
@@ -168,6 +178,7 @@ export class AdminMissionsService {
         if (dto.budgetPoints !== undefined) data.budgetPoints = nextBudget;
         if (dto.startsAt !== undefined) data.startsAt = startsAt;
         if (dto.endsAt !== undefined) data.endsAt = endsAt;
+        if (dto.rewardExpiresAt !== undefined) data.rewardExpiresAt = rewardExpiresAt;
 
         if (configurationChanged) {
           data.status = MissionStatus.PAUSED;

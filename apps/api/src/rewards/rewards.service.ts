@@ -143,15 +143,40 @@ export class RewardsService {
 
     const periodKey = currentPeriodKey(mission.cadence, now);
     try {
-      const progress = await this.prisma.missionProgress.create({
-        data: {
-          userId,
-          missionId: mission.id,
-          periodKey,
-          progress: 1,
-          rewardAmountSnapshot: mission.rewardAmount,
-          completedAt: now,
-        },
+      const progress = await this.prisma.$transaction(async (tx) => {
+        // Reserve the reward when the user earns it, not when they later claim it.
+        // This prevents other users' claims from consuming already-earned rewards.
+        const reservation = await tx.$queryRaw<Array<{ id: string }>>`
+          UPDATE "Mission"
+          SET "reservedPoints" = "reservedPoints" + ${mission.rewardAmount},
+              "status" = CASE
+                WHEN "budgetPoints" - "issuedPoints" - ("reservedPoints" + ${mission.rewardAmount}) < "rewardAmount"
+                  THEN 'PAUSED'::"MissionStatus"
+                ELSE "status"
+              END
+          WHERE "id" = ${mission.id}
+            AND "status" = 'ACTIVE'
+            AND "approvalStatus" = 'APPROVED'
+            AND "budgetPoints" IS NOT NULL
+            AND "issuedPoints" + "reservedPoints" + ${mission.rewardAmount} <= "budgetPoints"
+            AND ("startsAt" IS NULL OR "startsAt" <= ${now})
+            AND ("endsAt" IS NULL OR "endsAt" >= ${now})
+          RETURNING "id"
+        `;
+        if (reservation.length !== 1) {
+          throw new BadRequestException('This campaign has no remaining points budget for a new check-in.');
+        }
+
+        return tx.missionProgress.create({
+          data: {
+            userId,
+            missionId: mission.id,
+            periodKey,
+            progress: 1,
+            rewardAmountSnapshot: mission.rewardAmount,
+            completedAt: now,
+          },
+        });
       });
       return {
         success: true,
@@ -159,7 +184,7 @@ export class RewardsService {
         missionId: mission.id,
         periodKey,
         completedAt: progress.completedAt,
-        message: 'Daily check-in completed. Claim your points from the mission card.',
+        message: 'Daily check-in completed. Your reward is reserved; claim it from the mission card.',
       };
     } catch (error) {
       if (!isUniqueConstraintError(error)) throw error;
@@ -239,22 +264,25 @@ export class RewardsService {
 
       // Reserve the campaign allocation atomically in PostgreSQL. This conditional
       // update serializes concurrent claims and prevents issued points exceeding budget.
+      // Convert the previously reserved amount into issued points. This is
+      // atomic with the user credit and ledger entry; it does not consume budget twice.
       const budgetReservation = await tx.$queryRaw<Array<{ id: string }>>`
         UPDATE "Mission"
         SET "issuedPoints" = "issuedPoints" + ${progress.rewardAmountSnapshot},
+            "reservedPoints" = "reservedPoints" - ${progress.rewardAmountSnapshot},
             "status" = CASE
-              WHEN "issuedPoints" + ${progress.rewardAmountSnapshot} + "rewardAmount" > "budgetPoints"
+              WHEN "budgetPoints" - ("issuedPoints" + ${progress.rewardAmountSnapshot})
+                   - ("reservedPoints" - ${progress.rewardAmountSnapshot}) < "rewardAmount"
                 THEN 'PAUSED'::"MissionStatus"
               ELSE "status"
             END
         WHERE "id" = ${mission.id}
-          AND "approvalStatus" = 'APPROVED'
           AND "budgetPoints" IS NOT NULL
-          AND "issuedPoints" + ${progress.rewardAmountSnapshot} <= "budgetPoints"
+          AND "reservedPoints" >= ${progress.rewardAmountSnapshot}
         RETURNING "id"
       `;
       if (budgetReservation.length !== 1) {
-        throw new BadRequestException('This campaign is not approved or its points budget has been exhausted.');
+        throw new BadRequestException('The earned reward has no matching campaign budget reservation.');
       }
 
       const account = await tx.rewardAccount.upsert({

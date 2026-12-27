@@ -136,6 +136,7 @@ model Mission {
   @@index([trigger, status])
   @@index([approvalStatus, status])
   @@index([createdByUserId, createdAt])
+  @@index([rewardExpiresAt])
 }
 
 model MissionProgress {

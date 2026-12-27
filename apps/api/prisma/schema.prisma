@@ -47,6 +47,8 @@ model User {
   configVersionsCreated PlatformConfigVersion[] @relation("ConfigVersionCreatedBy")
   configVersionsApproved PlatformConfigVersion[] @relation("ConfigVersionApprovedBy")
   configVersionsPublished PlatformConfigVersion[] @relation("ConfigVersionPublishedBy")
+  missionsCreated Mission[] @relation("MissionCreatedBy")
+  missionsApproved Mission[] @relation("MissionApprovedBy")
 
   @@index([createdAt])
   @@index([status, role])
@@ -57,6 +59,12 @@ enum MissionStatus {
   ACTIVE
   PAUSED
   ENDED
+}
+
+enum MissionApprovalStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
 }
 
 enum MissionCadence {
@@ -101,6 +109,14 @@ model Mission {
   trigger      MissionTrigger
   targetCount  Int                @default(1)
   rewardAmount BigInt
+  budgetPoints BigInt?
+  issuedPoints BigInt @default(0)
+  approvalStatus MissionApprovalStatus @default(PENDING_APPROVAL)
+  createdByUserId String?
+  approvedByUserId String?
+  approvedAt DateTime?
+  createdBy User? @relation("MissionCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  approvedBy User? @relation("MissionApprovedBy", fields: [approvedByUserId], references: [id], onDelete: Restrict)
   startsAt     DateTime?
   endsAt       DateTime?
   createdAt    DateTime           @default(now())
@@ -110,6 +126,8 @@ model Mission {
 
   @@index([status, startsAt, endsAt])
   @@index([trigger, status])
+  @@index([approvalStatus, status])
+  @@index([createdByUserId, createdAt])
 }
 
 model MissionProgress {

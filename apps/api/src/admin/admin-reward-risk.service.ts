@@ -388,7 +388,7 @@ export class AdminRewardRiskService {
     });
   }
 
-  async processExpiredRewards(actor: AuthenticatedUser, reason: string, limit = 100) {
+  async processExpiredRewards(actor: AuthenticatedUser, reason: string, limit = 100, cursor?: string) {
     this.assertSuperAdmin(actor);
     const now = new Date();
     const safeLimit = Math.min(Math.max(limit, 1), 250);
@@ -398,12 +398,15 @@ export class AdminRewardRiskService {
         type: { in: [RewardLedgerType.MISSION_CLAIM, RewardLedgerType.ADMIN_ADJUSTMENT] },
         expiresAt: { lte: now },
       },
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       orderBy: [{ expiresAt: 'asc' }, { id: 'asc' }],
-      take: safeLimit,
+      take: safeLimit + 1,
       select: { id: true },
     });
+    const hasMore = candidates.length > safeLimit;
+    const page = candidates.slice(0, safeLimit);
     const results: Array<{ sourceEntryId: string; status: 'EXPIRED' | 'REVIEW_REQUIRED' | 'SKIPPED'; ledgerEntryId?: string }> = [];
-    for (const candidate of candidates) {
+    for (const candidate of page) {
       const result = await this.prisma.$transaction(async (tx) => {
         await tx.$queryRaw<Array<{ id: string }>>`
           SELECT "id" FROM "RewardLedgerEntry" WHERE "id" = ${candidate.id} FOR UPDATE
@@ -490,6 +493,7 @@ export class AdminRewardRiskService {
       processed: results.filter((row) => row.status === 'EXPIRED').length,
       reviewRequired: results.filter((row) => row.status === 'REVIEW_REQUIRED').length,
       skipped: results.filter((row) => row.status === 'SKIPPED').length,
+      nextCursor: hasMore ? page[page.length - 1]?.id ?? null : null,
       results,
     };
   }

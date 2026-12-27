@@ -50,7 +50,7 @@ The starter daily check-in awards 10 points. The check-in action only creates co
 - Database constraints prevent negative points balances, non-positive mission reward amounts and invalid target counts.
 - Points and ledger values are returned as decimal strings.
 - Reward ledger rows are never updated or deleted. Reversals and expiries append negative compensating entries linked to their original positive credit.
-- A reward campaign may set an optional absolute `rewardExpiresAt` timestamp. Credits claimed from that campaign inherit the timestamp; existing credits and campaigns default to no expiry.
+- A reward campaign may set an optional absolute `rewardExpiresAt` timestamp. The timestamp is snapshotted when a user completes the mission and inherited by the later claim; editing the campaign cannot retroactively change already-earned progress. Existing credits and campaigns default to no expiry.
 - Expiry processing is idempotent and Super-Admin initiated. It reverses an expired credit only when the current points balance can cover the remaining un-reversed amount; otherwise it opens a high-severity fraud-review case and does not drive the balance negative.
 - Manual reversals are requested by an administrator and require a different SUPER_ADMIN to approve. The requester cannot approve their own request; the operation checks source-credit capacity and available balance inside a transaction.
 - Fraud cases support a controlled OPEN → IN_REVIEW → RESOLVED/DISMISSED lifecycle, assignment to active ADMIN/SUPER_ADMIN staff, evidence metadata and ledger-entry links. Every mutation requires a reason and writes an audit event.

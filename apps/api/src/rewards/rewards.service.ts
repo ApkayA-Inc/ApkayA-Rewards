@@ -85,6 +85,7 @@ export class RewardsService {
         balanceAfter: true,
         description: true,
         createdAt: true,
+        expiresAt: true,
       },
     });
 

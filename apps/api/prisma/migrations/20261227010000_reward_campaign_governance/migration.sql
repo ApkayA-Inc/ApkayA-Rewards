@@ -1,0 +1,34 @@
+CREATE TYPE "MissionApprovalStatus" AS ENUM ('PENDING_APPROVAL', 'APPROVED', 'REJECTED');
+
+ALTER TABLE "Mission"
+  ADD COLUMN "budgetPoints" BIGINT,
+  ADD COLUMN "issuedPoints" BIGINT NOT NULL DEFAULT 0,
+  ADD COLUMN "approvalStatus" "MissionApprovalStatus" NOT NULL DEFAULT 'PENDING_APPROVAL',
+  ADD COLUMN "createdByUserId" TEXT,
+  ADD COLUMN "approvedByUserId" TEXT,
+  ADD COLUMN "approvedAt" TIMESTAMP(3);
+
+-- Existing missions are paused until an operator assigns a finite budget and a
+-- different SUPER_ADMIN approves them. Existing progress rows are retained.
+UPDATE "Mission"
+SET "status" = 'PAUSED',
+    "approvalStatus" = 'PENDING_APPROVAL',
+    "approvedByUserId" = NULL,
+    "approvedAt" = NULL;
+
+ALTER TABLE "Mission"
+  ADD CONSTRAINT "Mission_budgetPoints_positive_check"
+    CHECK ("budgetPoints" IS NULL OR "budgetPoints" > 0),
+  ADD CONSTRAINT "Mission_issuedPoints_nonnegative_check"
+    CHECK ("issuedPoints" >= 0),
+  ADD CONSTRAINT "Mission_issuedPoints_within_budget_check"
+    CHECK ("budgetPoints" IS NULL OR "issuedPoints" <= "budgetPoints");
+
+ALTER TABLE "Mission"
+  ADD CONSTRAINT "Mission_createdByUserId_fkey"
+    FOREIGN KEY ("createdByUserId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+  ADD CONSTRAINT "Mission_approvedByUserId_fkey"
+    FOREIGN KEY ("approvedByUserId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+CREATE INDEX "Mission_approvalStatus_status_idx" ON "Mission"("approvalStatus", "status");
+CREATE INDEX "Mission_createdByUserId_createdAt_idx" ON "Mission"("createdByUserId", "createdAt");

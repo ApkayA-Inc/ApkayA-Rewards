@@ -1,8 +1,16 @@
-import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
-import { Mission, Prisma } from '@prisma/client';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Mission, MissionApprovalStatus, MissionStatus, Prisma, UserRole } from '@prisma/client';
+import { AuthenticatedUser } from '../auth/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateMissionDto } from './dto/create-mission.dto';
 import { UpdateMissionDto } from './dto/update-mission.dto';
+import { AdminMissionDecisionDto } from './dto/admin-mission-decision.dto';
 
 const snapshot = (mission: Mission) => ({
   id: mission.id,
@@ -10,10 +18,17 @@ const snapshot = (mission: Mission) => ({
   title: mission.title,
   description: mission.description,
   status: mission.status,
+  approvalStatus: mission.approvalStatus,
   cadence: mission.cadence,
   trigger: mission.trigger,
   targetCount: mission.targetCount,
   rewardAmount: mission.rewardAmount.toString(),
+  budgetPoints: mission.budgetPoints?.toString() ?? null,
+  issuedPoints: mission.issuedPoints.toString(),
+  remainingPoints: mission.budgetPoints === null ? null : (mission.budgetPoints - mission.issuedPoints).toString(),
+  createdByUserId: mission.createdByUserId,
+  approvedByUserId: mission.approvedByUserId,
+  approvedAt: mission.approvedAt?.toISOString() ?? null,
   startsAt: mission.startsAt?.toISOString() ?? null,
   endsAt: mission.endsAt?.toISOString() ?? null,
 });
@@ -27,37 +42,44 @@ export class AdminMissionsService {
     return missions.map(snapshot);
   }
 
-  async create(actorUserId: string, dto: CreateMissionDto) {
+  async create(actor: AuthenticatedUser, dto: CreateMissionDto) {
     const startsAt = dto.startsAt ? new Date(dto.startsAt) : null;
     const endsAt = dto.endsAt ? new Date(dto.endsAt) : null;
     this.assertDateWindow(startsAt, endsAt);
-    if (dto.trigger !== 'DAILY_CHECK_IN' || dto.cadence !== 'DAILY' || dto.targetCount !== 1) {
-      throw new BadRequestException('Only one-step daily check-in missions are enabled until additional trusted event verifiers are implemented.');
+    this.assertSupportedMission(dto.trigger, dto.cadence, dto.targetCount);
+    const budgetPoints = BigInt(dto.budgetPoints);
+    const rewardAmount = BigInt(dto.rewardAmount);
+    if (budgetPoints < rewardAmount) {
+      throw new BadRequestException('Campaign budget must cover at least one complete reward.');
     }
-
-    const data = {
-      slug: dto.slug,
-      title: dto.title,
-      description: dto.description,
-      status: dto.status,
-      cadence: dto.cadence,
-      trigger: dto.trigger,
-      targetCount: dto.targetCount,
-      rewardAmount: BigInt(dto.rewardAmount),
-      startsAt,
-      endsAt,
-    };
 
     try {
       const mission = await this.prisma.$transaction(async (tx) => {
-        const created = await tx.mission.create({ data });
+        const created = await tx.mission.create({
+          data: {
+            slug: dto.slug,
+            title: dto.title,
+            description: dto.description,
+            status: MissionStatus.PAUSED,
+            approvalStatus: MissionApprovalStatus.PENDING_APPROVAL,
+            cadence: dto.cadence,
+            trigger: dto.trigger,
+            targetCount: dto.targetCount,
+            rewardAmount,
+            budgetPoints,
+            issuedPoints: 0n,
+            startsAt,
+            endsAt,
+            createdByUserId: actor.userId,
+          },
+        });
         await tx.adminAuditLog.create({
           data: {
-            actorUserId,
-            action: 'MISSION_CREATED',
+            actorUserId: actor.userId,
+            action: 'REWARD_CAMPAIGN_CREATED',
             entityType: 'MISSION',
             entityId: created.id,
-            reason: dto.reason,
+            reason: dto.reason.trim(),
             after: snapshot(created) as Prisma.InputJsonValue,
           },
         });
@@ -66,67 +88,185 @@ export class AdminMissionsService {
       return snapshot(mission);
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException('A mission with this slug already exists.');
+        throw new ConflictException('A campaign with this slug already exists.');
       }
       throw error;
     }
   }
 
-  async update(actorUserId: string, missionId: string, dto: UpdateMissionDto) {
+  async update(actor: AuthenticatedUser, missionId: string, dto: UpdateMissionDto) {
     try {
       return await this.prisma.$transaction(async (tx) => {
-      const before = await tx.mission.findUnique({ where: { id: missionId } });
-      if (!before) throw new NotFoundException('Mission not found.');
+        const before = await tx.mission.findUnique({ where: { id: missionId } });
+        if (!before) throw new NotFoundException('Campaign not found.');
 
-      if (dto.cadence !== undefined || dto.trigger !== undefined || dto.targetCount !== undefined) {
-        const existingProgress = await tx.missionProgress.count({ where: { missionId } });
-        if (existingProgress > 0) {
-          throw new BadRequestException('Cadence, trigger and target cannot change after a mission has recorded user progress.');
+        if (dto.cadence !== undefined || dto.trigger !== undefined || dto.targetCount !== undefined) {
+          const existingProgress = await tx.missionProgress.count({ where: { missionId } });
+          if (existingProgress > 0) {
+            throw new BadRequestException('Cadence, trigger and target cannot change after a campaign has recorded user progress.');
+          }
         }
-      }
 
-      const nextTrigger = dto.trigger ?? before.trigger;
-      const nextCadence = dto.cadence ?? before.cadence;
-      const nextTargetCount = dto.targetCount ?? before.targetCount;
-      if (nextTrigger !== 'DAILY_CHECK_IN' || nextCadence !== 'DAILY' || nextTargetCount !== 1) {
-        throw new BadRequestException('Only one-step daily check-in missions are enabled until additional trusted event verifiers are implemented.');
-      }
+        const nextTrigger = dto.trigger ?? before.trigger;
+        const nextCadence = dto.cadence ?? before.cadence;
+        const nextTargetCount = dto.targetCount ?? before.targetCount;
+        this.assertSupportedMission(nextTrigger, nextCadence, nextTargetCount);
 
-      const startsAt = dto.startsAt ? new Date(dto.startsAt) : before.startsAt;
-      const endsAt = dto.endsAt ? new Date(dto.endsAt) : before.endsAt;
-      this.assertDateWindow(startsAt, endsAt);
+        const startsAt = dto.startsAt !== undefined ? (dto.startsAt ? new Date(dto.startsAt) : null) : before.startsAt;
+        const endsAt = dto.endsAt !== undefined ? (dto.endsAt ? new Date(dto.endsAt) : null) : before.endsAt;
+        this.assertDateWindow(startsAt, endsAt);
 
-      const data: Prisma.MissionUpdateInput = {};
-      if (dto.title !== undefined) data.title = dto.title;
-      if (dto.description !== undefined) data.description = dto.description;
-      if (dto.status !== undefined) data.status = dto.status;
-      if (dto.cadence !== undefined) data.cadence = dto.cadence;
-      if (dto.trigger !== undefined) data.trigger = dto.trigger;
-      if (dto.targetCount !== undefined) data.targetCount = dto.targetCount;
-      if (dto.rewardAmount !== undefined) data.rewardAmount = BigInt(dto.rewardAmount);
-      if (dto.startsAt !== undefined) data.startsAt = startsAt;
-      if (dto.endsAt !== undefined) data.endsAt = endsAt;
+        const nextReward = dto.rewardAmount !== undefined ? BigInt(dto.rewardAmount) : before.rewardAmount;
+        const nextBudget = dto.budgetPoints !== undefined ? BigInt(dto.budgetPoints) : before.budgetPoints;
+        if (nextBudget !== null && nextBudget < before.issuedPoints) {
+          throw new BadRequestException('Campaign budget cannot be reduced below points already issued.');
+        }
+        if (nextBudget !== null && nextBudget < nextReward) {
+          throw new BadRequestException('Campaign budget must cover at least one complete reward.');
+        }
 
-      const updated = await tx.mission.update({ where: { id: missionId }, data });
-      await tx.adminAuditLog.create({
-        data: {
-          actorUserId,
-          action: 'MISSION_UPDATED',
-          entityType: 'MISSION',
-          entityId: missionId,
-          reason: dto.reason,
-          before: snapshot(before) as Prisma.InputJsonValue,
-          after: snapshot(updated) as Prisma.InputJsonValue,
-        },
-      });
-      return snapshot(updated);
+        const configurationChanged =
+          dto.title !== undefined ||
+          dto.description !== undefined ||
+          dto.cadence !== undefined ||
+          dto.trigger !== undefined ||
+          dto.targetCount !== undefined ||
+          dto.rewardAmount !== undefined ||
+          dto.budgetPoints !== undefined ||
+          dto.startsAt !== undefined ||
+          dto.endsAt !== undefined;
+
+        if (dto.status === MissionStatus.ACTIVE && configurationChanged) {
+          throw new BadRequestException('Save campaign changes first; a different super administrator must approve them before activation.');
+        }
+        if (dto.status === MissionStatus.ACTIVE) {
+          if (before.approvalStatus !== MissionApprovalStatus.APPROVED || !before.approvedByUserId) {
+            throw new BadRequestException('A campaign requires independent super-administrator approval before activation.');
+          }
+          if (nextBudget === null || nextBudget <= before.issuedPoints) {
+            throw new BadRequestException('Campaign has no remaining approved points budget.');
+          }
+          if (endsAt && endsAt <= new Date()) {
+            throw new BadRequestException('An expired campaign cannot be activated.');
+          }
+        }
+        if (before.status === MissionStatus.ENDED && dto.status && dto.status !== MissionStatus.ENDED) {
+          throw new BadRequestException('An ended campaign cannot be reopened; create a new campaign version.');
+        }
+
+        const data: Prisma.MissionUpdateInput = {};
+        if (dto.title !== undefined) data.title = dto.title;
+        if (dto.description !== undefined) data.description = dto.description;
+        if (dto.status !== undefined) data.status = dto.status;
+        if (dto.cadence !== undefined) data.cadence = dto.cadence;
+        if (dto.trigger !== undefined) data.trigger = dto.trigger;
+        if (dto.targetCount !== undefined) data.targetCount = dto.targetCount;
+        if (dto.rewardAmount !== undefined) data.rewardAmount = nextReward;
+        if (dto.budgetPoints !== undefined) data.budgetPoints = nextBudget;
+        if (dto.startsAt !== undefined) data.startsAt = startsAt;
+        if (dto.endsAt !== undefined) data.endsAt = endsAt;
+
+        if (configurationChanged) {
+          data.status = MissionStatus.PAUSED;
+          data.approvalStatus = MissionApprovalStatus.PENDING_APPROVAL;
+          data.createdBy = { connect: { id: actor.userId } };
+          data.approvedBy = { disconnect: true };
+          data.approvedAt = null;
+        }
+
+        const updated = await tx.mission.update({ where: { id: missionId }, data });
+        await tx.adminAuditLog.create({
+          data: {
+            actorUserId: actor.userId,
+            action: configurationChanged ? 'REWARD_CAMPAIGN_CHANGED_REQUIRES_APPROVAL' : 'REWARD_CAMPAIGN_STATUS_CHANGED',
+            entityType: 'MISSION',
+            entityId: missionId,
+            reason: dto.reason.trim(),
+            before: snapshot(before) as Prisma.InputJsonValue,
+            after: snapshot(updated) as Prisma.InputJsonValue,
+          },
+        });
+        return snapshot(updated);
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException('This change conflicts with an existing active mission configuration.');
+        throw new ConflictException('This change conflicts with an existing campaign configuration.');
       }
       throw error;
     }
+  }
+
+  async approve(actor: AuthenticatedUser, missionId: string, dto: AdminMissionDecisionDto) {
+    this.assertSuperAdmin(actor);
+    return this.prisma.$transaction(async (tx) => {
+      const mission = await tx.mission.findUnique({ where: { id: missionId } });
+      if (!mission) throw new NotFoundException('Campaign not found.');
+      if (mission.approvalStatus !== MissionApprovalStatus.PENDING_APPROVAL) {
+        throw new BadRequestException('Only a campaign awaiting approval can be approved.');
+      }
+      if (mission.createdByUserId === actor.userId) {
+        throw new ForbiddenException('The campaign creator or last editor cannot approve their own campaign.');
+      }
+      if (mission.budgetPoints === null || mission.budgetPoints < mission.rewardAmount || mission.budgetPoints <= mission.issuedPoints) {
+        throw new BadRequestException('Configure a valid campaign budget with at least one reward remaining before approval.');
+      }
+
+      const changed = await tx.mission.updateMany({
+        where: { id: missionId, approvalStatus: MissionApprovalStatus.PENDING_APPROVAL },
+        data: {
+          approvalStatus: MissionApprovalStatus.APPROVED,
+          approvedByUserId: actor.userId,
+          approvedAt: new Date(),
+        },
+      });
+      if (changed.count !== 1) throw new ConflictException('Campaign changed while approval was being processed.');
+
+      const after = await tx.mission.findUniqueOrThrow({ where: { id: missionId } });
+      await tx.adminAuditLog.create({
+        data: {
+          actorUserId: actor.userId,
+          action: 'REWARD_CAMPAIGN_APPROVED',
+          entityType: 'MISSION',
+          entityId: missionId,
+          reason: dto.reason.trim(),
+          before: snapshot(mission) as Prisma.InputJsonValue,
+          after: snapshot(after) as Prisma.InputJsonValue,
+        },
+      });
+      return snapshot(after);
+    });
+  }
+
+  async reject(actor: AuthenticatedUser, missionId: string, dto: AdminMissionDecisionDto) {
+    this.assertSuperAdmin(actor);
+    return this.prisma.$transaction(async (tx) => {
+      const mission = await tx.mission.findUnique({ where: { id: missionId } });
+      if (!mission) throw new NotFoundException('Campaign not found.');
+      if (mission.approvalStatus !== MissionApprovalStatus.PENDING_APPROVAL) {
+        throw new BadRequestException('Only a campaign awaiting approval can be rejected.');
+      }
+      if (mission.createdByUserId === actor.userId) {
+        throw new ForbiddenException('The campaign creator or last editor cannot reject their own campaign.');
+      }
+      const changed = await tx.mission.updateMany({
+        where: { id: missionId, approvalStatus: MissionApprovalStatus.PENDING_APPROVAL },
+        data: { approvalStatus: MissionApprovalStatus.REJECTED, status: MissionStatus.PAUSED },
+      });
+      if (changed.count !== 1) throw new ConflictException('Campaign changed while rejection was being processed.');
+      const after = await tx.mission.findUniqueOrThrow({ where: { id: missionId } });
+      await tx.adminAuditLog.create({
+        data: {
+          actorUserId: actor.userId,
+          action: 'REWARD_CAMPAIGN_REJECTED',
+          entityType: 'MISSION',
+          entityId: missionId,
+          reason: dto.reason.trim(),
+          before: snapshot(mission) as Prisma.InputJsonValue,
+          after: snapshot(after) as Prisma.InputJsonValue,
+        },
+      });
+      return snapshot(after);
+    });
   }
 
   async listAuditLogs(limit = 50, cursor?: string) {
@@ -135,9 +275,7 @@ export class AdminMissionsService {
       take: safeLimit + 1,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      include: {
-        actor: { select: { id: true, email: true, displayName: true } },
-      },
+      include: { actor: { select: { id: true, email: true, displayName: true } } },
     });
     const hasMore = rows.length > safeLimit;
     const items = rows.slice(0, safeLimit).map((row) => ({
@@ -154,9 +292,21 @@ export class AdminMissionsService {
     return { items, nextCursor: hasMore ? items[items.length - 1]?.id ?? null : null };
   }
 
+  private assertSupportedMission(trigger: string, cadence: string, targetCount: number) {
+    if (trigger !== 'DAILY_CHECK_IN' || cadence !== 'DAILY' || targetCount !== 1) {
+      throw new BadRequestException('Only one-step daily check-in campaigns are enabled until additional trusted event verifiers are implemented.');
+    }
+  }
+
   private assertDateWindow(startsAt: Date | null, endsAt: Date | null) {
     if (startsAt && endsAt && endsAt <= startsAt) {
-      throw new BadRequestException('Mission end time must be later than its start time.');
+      throw new BadRequestException('Campaign end time must be later than its start time.');
+    }
+  }
+
+  private assertSuperAdmin(actor: AuthenticatedUser) {
+    if (actor.role !== UserRole.SUPER_ADMIN) {
+      throw new ForbiddenException('Only a super administrator can approve or reject reward campaigns.');
     }
   }
 }

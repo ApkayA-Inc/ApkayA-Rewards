@@ -1329,7 +1329,7 @@ function App() {
                 <strong>{mission.title}</strong>
                 <span>{mission.slug} · {mission.cadence} · {mission.trigger}</span>
                 <small>{mission.rewardAmount} points per claim · budget {mission.budgetPoints ?? 'not configured'} · issued {mission.issuedPoints} · reserved {mission.reservedPoints} · available {mission.remainingPoints ?? '—'}</small>
-                <small>Approval: {mission.approvalStatus}{mission.approvedByUserId ? ' · approved by ' + mission.approvedByUserId : ''}</small>
+                <small>Approval: {mission.approvalStatus}{mission.approvedByUserId ? ' · independently approved' : ''}</small>
                 <div className="admin-user-role-editor">
                   <label>Campaign points budget<input type="number" min="1" step="1" value={adminBudgetDrafts[mission.id] ?? mission.budgetPoints ?? ''} placeholder="Required budget" onChange={event => setAdminBudgetDrafts(current => ({ ...current, [mission.id]: event.target.value }))} /></label>
                   <button className="outline-button" disabled={adminBusy || !(adminBudgetDrafts[mission.id] ?? mission.budgetPoints)} onClick={() => void saveMissionBudget(mission)}>Save budget</button>

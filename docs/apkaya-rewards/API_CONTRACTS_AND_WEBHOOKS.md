@@ -154,3 +154,22 @@ The current NestJS API implements the versioned configuration routes and workflo
 All drafts require independent SUPER_ADMIN approval before publication. The creator cannot approve or reject their own draft; only the recorded approver can publish. Publication checks the base version and atomically supersedes the prior published version. All changes are reason-required and audited.
 
 The public snapshot is available at `GET /api/v1/config/public` with a bounded cache policy. In this release, payments, deposits, withdrawals, real mining, token transfers, live trading and rewarded ads remain blocked; the configuration registry does not activate missing integrations.
+
+
+## Implemented reward risk and expiry routes (development branch)
+
+All routes below require an authenticated administrator access token. Fraud case and reversal request routes allow ADMIN and SUPER_ADMIN; reversal decisions and expiry processing require SUPER_ADMIN.
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/api/v1/admin/reward-cases?limit=&cursor=&status=` | Cursor-paginated fraud-review queue |
+| POST | `/api/v1/admin/reward-cases` | Create a case and optionally link ledger entries belonging to its subject |
+| GET | `/api/v1/admin/reward-cases/:caseId` | Read case details, evidence metadata, linked ledger entries and reversal requests |
+| PATCH | `/api/v1/admin/reward-cases/:caseId` | Assign, change severity or move through the allowed case lifecycle; reason required |
+| GET | `/api/v1/admin/reward-reversals?limit=&cursor=&status=` | List reversal requests |
+| POST | `/api/v1/admin/reward-reversals` | Request a full or partial reversal of a positive reward credit; idempotency key and reason required |
+| POST | `/api/v1/admin/reward-reversals/:requestId/approve` | Apply the reversal after independent SUPER_ADMIN approval |
+| POST | `/api/v1/admin/reward-reversals/:requestId/reject` | Reject a pending reversal after independent SUPER_ADMIN review |
+| POST | `/api/v1/admin/reward-expiry/process?limit=` | Process due campaign reward expiries; SUPER_ADMIN only |
+
+Campaign create/update accepts optional `rewardExpiresAt` as an ISO-8601 timestamp. When present, it is an absolute expiry instant inherited by reward credits at claim time. It is not a relative validity duration. Existing campaigns and rewards default to no expiry. The current API does not expose an expiry policy duration or automatically schedule the expiry processor.

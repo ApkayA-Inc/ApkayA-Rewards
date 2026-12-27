@@ -108,7 +108,7 @@ test('daily check-in records one completed UTC-day progress row using the server
   assert.match(calls.progress[0].periodKey, /^\d{4}-\d{2}-\d{2}$/);
   assert.match(calls.reservationSql, /reservedPoints/);
   assert.match(calls.reservationSql, /budgetPoints/);
-  assert.deepEqual(calls.reservationValues.slice(0, 4), [25n, 25n, 25n, 'mission-1']);
+  assert.deepEqual(calls.reservationValues.slice(0, 4), [25n, 25n, 'mission-1', 25n]);
 });
 
 test('daily check-in does not create progress when no campaign budget can be reserved', async () => {

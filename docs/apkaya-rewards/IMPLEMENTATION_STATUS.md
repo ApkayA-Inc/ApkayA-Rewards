@@ -195,14 +195,14 @@ The configuration registry is not a live payments or provider integration. Produ
 
 ## Reward expiry, reversals and fraud review on the current development branch
 
-- Adds optional `Mission.rewardExpiresAt`. A campaign's new reward credits inherit this absolute expiry timestamp when claimed. Existing missions and credits remain non-expiring unless explicitly configured; no duration is assumed.
+- Adds optional `Mission.rewardExpiresAt`. The absolute expiry timestamp is snapshotted when a user completes the mission and inherited by the later claim, so later campaign edits cannot retroactively alter earned progress. Existing missions and credits remain non-expiring unless explicitly configured; no duration is assumed.
 - Adds `RewardLedgerEntry.expiresAt` and a self-reference to the original credit for compensating reversals. The append-only reward ledger is never updated or deleted.
-- Adds an idempotent, SUPER_ADMIN-only expiry processor at `POST /api/v1/admin/reward-expiry/process`. It appends a negative REVERSAL entry when the current balance can cover the remaining expired amount. If the balance is insufficient, it opens a high-severity fraud-review case and leaves the account balance unchanged.
+- Adds a cursor-paginated, idempotent, SUPER_ADMIN-only expiry processor at `POST /api/v1/admin/reward-expiry/process`. It appends a negative REVERSAL entry when the current balance can cover the remaining expired amount. If the balance is insufficient, it opens a high-severity fraud-review case and leaves the account balance unchanged.
 - Adds fraud case creation, listing, detail and update APIs. Cases can link ledger entries belonging to the subject user, include structured evidence metadata, be assigned to active ADMIN/SUPER_ADMIN staff and transition OPEN → IN_REVIEW → RESOLVED/DISMISSED.
 - Adds manual reversal requests for positive MISSION_CLAIM or ADMIN_ADJUSTMENT entries. Pending requests reserve part of the source credit so concurrent requests cannot exceed the original award.
 - Reversal approval/rejection is SUPER_ADMIN-only and maker-checker enforced. The requester cannot decide their own request. Approval checks source-credit capacity and available points balance, then atomically debits the account, appends a negative REVERSAL ledger entry linked to the source, updates the request and records an audit event.
 - Adds database relations and constraints for fraud cases, case-to-ledger links, reversal requests, idempotency keys and positive reversal-request amounts.
-- Adds four mocked service tests covering requester self-approval protection, reversal over-allocation, expiry balance shortfall escalation and successful expiry reversal.
+- Adds six mocked service tests covering requester self-approval protection, reversal over-allocation, independent reversal application, invalid fraud-case transitions, expiry balance shortfall escalation and successful expiry reversal.
 
 Current limitations:
 - Expiry processing is manually triggered; no scheduled worker or retry/alert operations are installed.

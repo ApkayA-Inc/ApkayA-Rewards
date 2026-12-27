@@ -7,6 +7,7 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { CreateMissionDto } from './dto/create-mission.dto';
 import { UpdateMissionDto } from './dto/update-mission.dto';
+import { AdminMissionDecisionDto } from './dto/admin-mission-decision.dto';
 import { AdminMissionsService } from './admin-missions.service';
 
 @Controller('admin/missions')
@@ -23,7 +24,19 @@ export class AdminMissionsController {
   @Post()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateMissionDto) {
-    return this.missions.create(user.userId, dto);
+    return this.missions.create(user, dto);
+  }
+
+  @Post(':missionId/approve')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  approve(@CurrentUser() user: AuthenticatedUser, @Param('missionId') missionId: string, @Body() dto: AdminMissionDecisionDto) {
+    return this.missions.approve(user, missionId, dto);
+  }
+
+  @Post(':missionId/reject')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  reject(@CurrentUser() user: AuthenticatedUser, @Param('missionId') missionId: string, @Body() dto: AdminMissionDecisionDto) {
+    return this.missions.reject(user, missionId, dto);
   }
 
   @Patch(':missionId')
@@ -33,6 +46,6 @@ export class AdminMissionsController {
     @Param('missionId') missionId: string,
     @Body() dto: UpdateMissionDto,
   ) {
-    return this.missions.update(user.userId, missionId, dto);
+    return this.missions.update(user, missionId, dto);
   }
 }

@@ -106,6 +106,6 @@ export class AdminRewardExpiryController {
     @Body() dto: ProcessRewardExpiryDto,
     @Query('limit', new DefaultValuePipe(100), ParseIntPipe) limit: number,
   ) {
-    return this.risk.processExpiredRewards(actor, limit, dto.reason);
+    return this.risk.processExpiredRewards(actor, dto.reason, limit);
   }
 }

@@ -58,7 +58,7 @@ type PublicUser = { id: string; email: string; displayName: string; role: string
 type AuthSession = { accessToken: string; tokenType: string; expiresIn: string; user: PublicUser }
 type RewardMission = { id: string; slug: string; title: string; description: string | null; cadence: string; trigger: string; targetCount: number; rewardAmount: string; periodKey: string; progress: number; completedAt: string | null; claimedAt: string | null; canClaim: boolean }
 type RewardsOverview = { economy: 'NON_REDEEMABLE_POINTS'; pointsBalance: string; missions: RewardMission[]; recentEntries: { id: string; type: string; amount: string; balanceAfter: string; description: string; createdAt: string }[] }
-type AdminMission = { id: string; slug: string; title: string; description: string | null; status: string; approvalStatus: string; cadence: string; trigger: string; targetCount: number; rewardAmount: string; budgetPoints: string | null; issuedPoints: string; remainingPoints: string | null; createdByUserId: string | null; approvedByUserId: string | null; approvedAt: string | null; startsAt: string | null; endsAt: string | null }
+type AdminMission = { id: string; slug: string; title: string; description: string | null; status: string; approvalStatus: string; cadence: string; trigger: string; targetCount: number; rewardAmount: string; budgetPoints: string | null; issuedPoints: string; remainingPoints: string | null; reservedPoints: string; createdByUserId: string | null; approvedByUserId: string | null; approvedAt: string | null; startsAt: string | null; endsAt: string | null }
 type AdminAuditEntry = { id: string; actor: { displayName: string; email: string }; action: string; entityType: string; entityId: string; reason: string; createdAt: string }
 type AdminUser = { id: string; email: string; displayName: string; role: string; status: string; emailVerifiedAt: string | null; createdAt: string; lastLoginAt: string | null; sessionCount: number }
 type AdminUserDetail = AdminUser & { recentSessions: { id: string; userAgent: string | null; createdAt: string; lastUsedAt: string; expiresAt: string; revokedAt: string | null; revokeReason: string | null }[] }
@@ -1328,7 +1328,7 @@ function App() {
               <div>
                 <strong>{mission.title}</strong>
                 <span>{mission.slug} · {mission.cadence} · {mission.trigger}</span>
-                <small>{mission.rewardAmount} points per claim · budget {mission.budgetPoints ?? 'not configured'} · issued {mission.issuedPoints} · remaining {mission.remainingPoints ?? '—'}</small>
+                <small>{mission.rewardAmount} points per claim · budget {mission.budgetPoints ?? 'not configured'} · issued {mission.issuedPoints} · reserved {mission.reservedPoints} · available {mission.remainingPoints ?? '—'}</small>
                 <small>Approval: {mission.approvalStatus}{mission.approvedByUserId ? ' · approved by ' + mission.approvedByUserId : ''}</small>
                 <div className="admin-user-role-editor">
                   <label>Campaign points budget<input type="number" min="1" step="1" value={adminBudgetDrafts[mission.id] ?? mission.budgetPoints ?? ''} placeholder="Required budget" onChange={event => setAdminBudgetDrafts(current => ({ ...current, [mission.id]: event.target.value }))} /></label>
@@ -1339,7 +1339,7 @@ function App() {
                 <span className={'admin-status ' + mission.status.toLowerCase()}>{mission.status}</span>
                 {mission.approvalStatus === 'PENDING_APPROVAL' && session?.user.role === 'SUPER_ADMIN' && mission.createdByUserId !== session.user.id && <button className="outline-button" disabled={adminBusy} onClick={() => void reviewAdminMission(mission, 'approve')}>Approve</button>}
                 {mission.approvalStatus === 'PENDING_APPROVAL' && session?.user.role === 'SUPER_ADMIN' && mission.createdByUserId !== session.user.id && <button className="text-button" disabled={adminBusy} onClick={() => void reviewAdminMission(mission, 'reject')}>Reject</button>}
-                {mission.status === 'ACTIVE' ? <button className="outline-button" disabled={adminBusy} onClick={() => void changeMissionStatus(mission, 'PAUSED')}>Pause</button> : mission.approvalStatus === 'APPROVED' && mission.status !== 'ENDED' && <button className="outline-button" disabled={adminBusy || mission.remainingPoints === '0'} onClick={() => void changeMissionStatus(mission, 'ACTIVE')}>Activate</button>}
+                {mission.status === 'ACTIVE' ? <button className="outline-button" disabled={adminBusy} onClick={() => void changeMissionStatus(mission, 'PAUSED')}>Pause</button> : mission.approvalStatus === 'APPROVED' && mission.status !== 'ENDED' && <button className="outline-button" disabled={adminBusy || mission.remainingPoints === null || BigInt(mission.remainingPoints) < BigInt(mission.rewardAmount)} onClick={() => void changeMissionStatus(mission, 'ACTIVE')}>Activate</button>}
                 <button className="text-button" disabled={adminBusy || mission.status === 'ENDED'} onClick={() => void changeMissionStatus(mission, 'ENDED')}>End</button>
               </div>
             </div>)}

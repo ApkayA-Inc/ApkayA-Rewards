@@ -299,6 +299,22 @@ export class AdminRewardRiskService {
       if (alreadyReversed + pendingAmount > source.amount) {
         throw new ConflictException('Source credit reversal reservations are inconsistent.');
       }
+      const reservedDecision = await tx.rewardReversalRequest.updateMany({
+        where: {
+          id: request.id,
+          status: RewardReversalRequestStatus.PENDING_APPROVAL,
+          updatedAt: request.updatedAt,
+        },
+        data: {
+          status: RewardReversalRequestStatus.APPLIED,
+          reviewedByUserId: actor.userId,
+          reviewedAt: new Date(),
+          decisionReason: dto.reason.trim(),
+        },
+      });
+      if (reservedDecision.count !== 1) {
+        throw new ConflictException('The reversal request changed while approval was being processed.');
+      }
       const account = await tx.rewardAccount.findUnique({ where: { userId: source.userId } });
       if (!account || account.pointsBalance < request.amount) {
         throw new BadRequestException('The user has insufficient available points for this reversal. Open or retain a fraud case for manual review.');
@@ -321,10 +337,7 @@ export class AdminRewardRiskService {
       });
       const updated = await tx.rewardReversalRequest.update({
         where: { id: request.id },
-        data: {
-          status: RewardReversalRequestStatus.APPLIED, reviewedByUserId: actor.userId,
-          reviewedAt: new Date(), decisionReason: dto.reason.trim(), appliedLedgerEntryId: ledger.id,
-        },
+        data: { appliedLedgerEntryId: ledger.id },
       });
       await tx.adminAuditLog.create({
         data: {

@@ -16,6 +16,16 @@ SET "status" = 'PAUSED',
     "approvedByUserId" = NULL,
     "approvedAt" = NULL;
 
+-- Reconstruct historical campaign issuance before enforcing new finite budgets.
+UPDATE "Mission" AS mission
+SET "issuedPoints" = COALESCE((
+  SELECT SUM(entry."amount")
+  FROM "RewardLedgerEntry" AS entry
+  WHERE entry."missionId" = mission."id"
+    AND entry."type" = 'MISSION_CLAIM'
+    AND entry."amount" > 0
+), 0);
+
 ALTER TABLE "Mission"
   ADD CONSTRAINT "Mission_budgetPoints_positive_check"
     CHECK ("budgetPoints" IS NULL OR "budgetPoints" > 0),

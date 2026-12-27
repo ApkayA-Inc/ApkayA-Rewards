@@ -1,6 +1,8 @@
 ALTER TABLE "Mission"
   ADD COLUMN "rewardExpiresAt" TIMESTAMP(3);
 
+CREATE INDEX "Mission_rewardExpiresAt_idx" ON "Mission"("rewardExpiresAt");
+
 ALTER TABLE "RewardLedgerEntry"
   ADD COLUMN "expiresAt" TIMESTAMP(3),
   ADD COLUMN "reversesEntryId" TEXT;

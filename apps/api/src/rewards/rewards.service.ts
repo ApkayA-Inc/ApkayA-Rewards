@@ -106,7 +106,7 @@ export class RewardsService {
           slug: mission.slug,
           title: mission.title,
           description: mission.description,
-          rewardExpiresAt: mission.rewardExpiresAt,
+          rewardExpiresAt: progress?.rewardExpiresAtSnapshot ?? mission.rewardExpiresAt,
           cadence: mission.cadence,
           trigger: mission.trigger,
           targetCount: mission.targetCount,
@@ -178,6 +178,7 @@ export class RewardsService {
             periodKey,
             progress: 1,
             rewardAmountSnapshot: mission.rewardAmount,
+            rewardExpiresAtSnapshot: mission.rewardExpiresAt,
             completedAt: now,
           },
         });
@@ -307,7 +308,7 @@ export class RewardsService {
           idempotencyKey,
           description: 'Mission reward: ' + mission.title,
           metadata: { periodKey: progress.periodKey, missionSlug: mission.slug },
-          expiresAt: mission.rewardExpiresAt,
+          expiresAt: progress.rewardExpiresAtSnapshot,
         },
       });
 

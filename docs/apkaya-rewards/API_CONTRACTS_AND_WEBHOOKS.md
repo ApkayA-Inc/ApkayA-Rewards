@@ -170,6 +170,6 @@ All routes below require an authenticated administrator access token. Fraud case
 | POST | `/api/v1/admin/reward-reversals` | Request a full or partial reversal of a positive reward credit; idempotency key and reason required |
 | POST | `/api/v1/admin/reward-reversals/:requestId/approve` | Apply the reversal after independent SUPER_ADMIN approval |
 | POST | `/api/v1/admin/reward-reversals/:requestId/reject` | Reject a pending reversal after independent SUPER_ADMIN review |
-| POST | `/api/v1/admin/reward-expiry/process?limit=` | Process due campaign reward expiries; SUPER_ADMIN only; body requires a reason |
+| POST | `/api/v1/admin/reward-expiry/process?limit=&cursor=` | Process a cursor-paginated batch of due campaign reward expiries; SUPER_ADMIN only; body requires a reason |
 
 Campaign create/update accepts optional `rewardExpiresAt` as an ISO-8601 timestamp. When present, it is an absolute expiry instant inherited by reward credits at claim time. It is not a relative validity duration. Existing campaigns and rewards default to no expiry. The current API does not expose an expiry policy duration or automatically schedule the expiry processor.

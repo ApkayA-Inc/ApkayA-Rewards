@@ -392,6 +392,12 @@ export class AdminRewardRiskService {
     this.assertSuperAdmin(actor);
     const now = new Date();
     const safeLimit = Math.min(Math.max(limit, 1), 250);
+    if (cursor) {
+      const cursorExists = await this.prisma.rewardLedgerEntry.findUnique({
+        where: { id: cursor }, select: { id: true },
+      });
+      if (!cursorExists) throw new BadRequestException('The reward-expiry cursor is invalid or expired.');
+    }
     const candidates = await this.prisma.rewardLedgerEntry.findMany({
       where: {
         amount: { gt: 0n },

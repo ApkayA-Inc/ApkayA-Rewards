@@ -137,3 +137,71 @@ test('expired reward is reversed with an immutable compensating ledger entry', a
   assert.equal(ledgerData.idempotencyKey, 'reward-expiry:ledger-credit-1');
   assert.deepEqual(balanceUpdate, { pointsBalance: { decrement: 50n } });
 });
+
+test('independent reversal approval debits the balance and appends a linked negative ledger entry', async () => {
+  const pending = request();
+  const original = source();
+  let ledgerData;
+  let requestDecision;
+  const service = new AdminRewardRiskService({
+    $transaction: async (callback) => callback({
+      rewardReversalRequest: {
+        findUnique: async () => pending,
+        updateMany: async ({ where, data }) => {
+          assert.equal(where.status, RewardReversalRequestStatus.PENDING_APPROVAL);
+          requestDecision = data;
+          return { count: 1 };
+        },
+        update: async ({ data }) => ({ ...pending, ...data, status: RewardReversalRequestStatus.APPLIED }),
+      },
+      $queryRaw: async () => [{ id: original.id }],
+      rewardLedgerEntry: {
+        findUnique: async () => original,
+        aggregate: async () => ({ _sum: { amount: 0n } }),
+        create: async ({ data }) => {
+          ledgerData = data;
+          return { id: 'reversal-ledger-1', ...data };
+        },
+      },
+      rewardAccount: {
+        findUnique: async () => ({ id: 'account-1', pointsBalance: 100n }),
+        updateMany: async () => ({ count: 1 }),
+        findUniqueOrThrow: async () => ({ id: 'account-1', pointsBalance: 80n }),
+      },
+      adminAuditLog: { create: async () => ({}) },
+    }),
+  });
+
+  const result = await service.approveReversal(actor('super-admin-2'), pending.id, {
+    reason: 'Independent review confirms the duplicate credit.',
+  });
+  assert.equal(result.status, RewardReversalRequestStatus.APPLIED);
+  assert.equal(result.amount, '-20');
+  assert.equal(ledgerData.type, RewardLedgerType.REVERSAL);
+  assert.equal(ledgerData.amount, -20n);
+  assert.equal(ledgerData.reversesEntryId, original.id);
+  assert.equal(requestDecision.reviewedByUserId, 'super-admin-2');
+});
+
+test('fraud cases cannot skip directly from OPEN to RESOLVED', async () => {
+  const opened = {
+    id: 'case-1', userId: 'user-1', status: RewardFraudCaseStatus.OPEN,
+    severity: RewardFraudCaseSeverity.MEDIUM, category: RewardFraudCaseCategory.OTHER,
+    summary: 'Investigate unusual reward activity.', assignedToUserId: null,
+    createdByUserId: 'admin-1', resolvedByUserId: null, resolutionNotes: null,
+    createdAt: new Date(), updatedAt: new Date(), resolvedAt: null,
+  };
+  const service = new AdminRewardRiskService({
+    $transaction: async (callback) => callback({
+      rewardFraudCase: { findUnique: async () => opened },
+    }),
+  });
+  await assert.rejects(
+    () => service.updateCase(actor('admin-2', UserRole.ADMIN), 'case-1', {
+      status: RewardFraudCaseStatus.RESOLVED,
+      resolutionNotes: 'Reviewed and closed.',
+      reason: 'Attempt to close without review state.',
+    }),
+    (error) => error instanceof BadRequestException,
+  );
+});

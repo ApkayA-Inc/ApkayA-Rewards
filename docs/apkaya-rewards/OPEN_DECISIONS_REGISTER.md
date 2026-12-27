@@ -178,3 +178,16 @@ See [International Business and Financial Model](INTERNATIONAL_BUSINESS_AND_FINA
 | D-102 | Define emergency rollback and config-version retention policy, including whether rollback requires a fresh approval cycle | Open | Published versions are immutable history; a safe rollback should publish a new version rather than rewrite history | Operations + security |
 | D-103 | Roll out domain-specific configuration forms, prioritizing countries/currencies/providers/networks | Partially implemented: structured country, currency, network and provider editors are in place; feature flags remain advanced JSON | Improves operator usability while preserving API-side schema validation; feature-flag controls and usability review remain | Product + frontend |
 | D-104 | Define the Astryx beta upgrade cadence, supported version window and visual regression approval owner | Open | Astryx is beta; aligned package versions, controlled upgrades and regression evidence are required | Frontend + QA |
+
+
+## 13. Reward expiry, reversals and fraud operations — open decisions (27 December 2026)
+
+| ID | Decision required | Current state | Why it matters | Owner / evidence needed |
+|---|---|---|---|---|
+| D-105 | Reward expiry policy: absolute campaign expiry versus a validity period from earning/claiming; advance notice and grace period | Open. API supports an optional absolute campaign timestamp only; no expiry is applied by default | Defines user expectations, consumer disclosures and expiry liability | Product + legal + finance |
+| D-106 | Points consumption/allocation order when points are spent (FIFO, earliest-expiry-first or another documented method) | Open. Points cannot currently be spent or redeemed | Required to identify which earned lots remain available when an award expires or is reversed | Product + finance + engineering |
+| D-107 | Customer dispute and appeal process for reward reversals, fraud holds and expiry shortfalls | Open. Internal cases are available; no customer appeal flow exists | Protects legitimate users from false positives and mistaken reversals | Product + support + legal |
+| D-108 | Fraud evidence schema, permitted data categories, retention period and access policy | Open. Current API accepts structured metadata; production evidence governance is not approved | Avoids over-collection of personal/device data and preserves defensible investigations | Privacy + security + legal |
+| D-109 | Expiry processor schedule, timezone, batch size, retry policy, alerting and operational owner | Open. A SUPER_ADMIN can manually trigger the idempotent processor | Expiry must be predictable, observable and recoverable before automation | Operations + engineering |
+| D-110 | Whether all reversals require independent SUPER_ADMIN approval or only reversals above an approved risk/value threshold | Current development default: every manual reversal requires a different SUPER_ADMIN | Defines staff workload and the maker-checker control boundary | Founder + finance + security |
+| D-111 | Handling of already-spent or otherwise unavailable expired/reversed points | Current fail-closed behavior: do not create a negative balance; open a high-severity review case | Avoids silently creating user debt or corrupting balances | Product + finance + legal |

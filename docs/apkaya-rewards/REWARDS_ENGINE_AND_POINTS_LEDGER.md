@@ -1,6 +1,6 @@
 # Rewards Engine and Non-Redeemable Points Ledger
 
-**Implementation stage:** first server-backed rewards slice.  
+**Implementation stage:** campaign governance is merged; expiry, reversals and fraud-review APIs are in the current development branch and are not yet build-verified.  
 **Scope:** closed-loop loyalty points only. This is not a financial ledger and does not create redeemable value.
 
 ## Economy separation
@@ -17,7 +17,9 @@ No automatic conversion between these economies is permitted.
 - `RewardAccount`: one points account per user; stores the current integer points balance.
 - `Mission`: server-controlled mission definition, cadence, trigger, active window and reward amount.
 - `MissionProgress`: user progress keyed by user, mission and period; prevents duplicate daily progress.
-- `RewardLedgerEntry`: append-only record of each points award with amount, post-award balance and unique idempotency key.
+- `RewardLedgerEntry`: append-only record of each points award or compensating reversal with amount, post-entry balance, unique idempotency key, optional expiry timestamp and optional source-entry reference for reversals.
+- `RewardFraudCase` and `RewardFraudCaseEntry`: audited fraud-review cases with severity, category, structured evidence metadata and linked ledger entries.
+- `RewardReversalRequest`: maker-checker workflow for full or partial reversals of eligible positive reward credits.
 
 Amounts use PostgreSQL `BIGINT` and Prisma `BigInt`. API responses serialize amounts as decimal strings; clients must not use floating-point arithmetic for points or future monetary values.
 
@@ -47,6 +49,11 @@ The starter daily check-in awards 10 points. The check-in action only creates co
 - A deterministic idempotency key prevents a second ledger award for the same progress record.
 - Database constraints prevent negative points balances, non-positive mission reward amounts and invalid target counts.
 - Points and ledger values are returned as decimal strings.
+- Reward ledger rows are never updated or deleted. Reversals and expiries append negative compensating entries linked to their original positive credit.
+- A reward campaign may set an optional absolute `rewardExpiresAt` timestamp. The timestamp is snapshotted when a user completes the mission and inherited by the later claim; editing the campaign cannot retroactively change already-earned progress. Existing credits and campaigns default to no expiry.
+- Expiry processing is idempotent and Super-Admin initiated. It reverses an expired credit only when the current points balance can cover the remaining un-reversed amount; otherwise it opens a high-severity fraud-review case and does not drive the balance negative.
+- Manual reversals are requested by an administrator and require a different SUPER_ADMIN to approve. The requester cannot approve their own request; the operation checks source-credit capacity and available balance inside a transaction.
+- Fraud cases support a controlled OPEN → IN_REVIEW → RESOLVED/DISMISSED lifecycle, assignment to active ADMIN/SUPER_ADMIN staff, evidence metadata and ledger-entry links. Every mutation requires a reason and writes an audit event.
 
 ## Campaign budgets and independent approval
 
@@ -70,6 +77,11 @@ Admin endpoints:
 | POST | `/api/v1/admin/missions/:missionId/approve` | Independently approve a pending campaign (different SUPER_ADMIN) |
 | POST | `/api/v1/admin/missions/:missionId/reject` | Reject a pending campaign (different SUPER_ADMIN) |
 | GET | `/api/v1/admin/missions` | View budgets, issuance, remaining allocation and approval state |
+| GET/POST/PATCH | `/api/v1/admin/reward-cases`, `/api/v1/admin/reward-cases/:caseId` | List, create, inspect and update fraud-review cases |
+| GET/POST | `/api/v1/admin/reward-reversals` | List and request manual reward reversals |
+| POST | `/api/v1/admin/reward-reversals/:requestId/approve` | Apply a pending reversal (different SUPER_ADMIN) |
+| POST | `/api/v1/admin/reward-reversals/:requestId/reject` | Reject a pending reversal (different SUPER_ADMIN) |
+| POST | `/api/v1/admin/reward-expiry/process` | Process due reward expiries (SUPER_ADMIN only) |
 
 
 - Admin mission list/create/update and campaign approval/rejection endpoints are protected by database-backed `ADMIN` or `SUPER_ADMIN` roles; approval and rejection additionally require `SUPER_ADMIN`.
@@ -84,8 +96,10 @@ Admin endpoints:
 - Campaign version history and rollback. Configuration changes currently invalidate approval and require a fresh independent review; immutable historical versions and rollback are not yet implemented.
 - Verified event ingestion for ads, referrals, profile completion or paper trades.
 - Daily/weekly caps across campaign budgets and per-user cohorts.
-- Fraud scoring, device/account graph analysis, referral abuse controls and manual review queues.
-- Expiry, reversals, dispute workflows and audited operator adjustments.
+- Automated fraud scoring, device/account graph analysis, referral-ring detection and trusted provider-event ingestion. The current fraud cases are operator-managed; signals are not automatically treated as proof.
+- A scheduled worker for expiry processing. The current expiry endpoint is manually triggered by a SUPER_ADMIN and must be scheduled only after operations approves the policy.
+- Product-approved expiry duration, user notice/grace period, point-consumption ordering and appeal policy. Expiry is opt-in by explicit campaign timestamp; no default expiry period is assumed.
+- A customer-facing dispute/appeal workflow and a complete audited operator-adjustment grant workflow.
 - Redeemable reward inventory, fulfilment, tax, jurisdiction, provider and liability workflows.
 - Full automated unit, integration, concurrency and authorization test coverage.
 
@@ -93,4 +107,4 @@ Do not enable a trigger merely by exposing a frontend button. Each trigger must 
 
 ## Release gate
 
-This code is a development foundation. It has not yet passed dependency installation, Prisma migration validation, TypeScript compilation, database integration tests, concurrency tests or browser smoke tests. It must not be represented as production-ready or as proof that users can redeem or withdraw points.
+This code is a development foundation. The campaign-governance work is merged in PR #19; expiry, reversal and fraud-review changes are still on a development branch. No local dependency installation, Prisma migration validation, TypeScript compilation, database integration tests, concurrency tests or browser smoke tests have been performed for the current branch. It must not be represented as production-ready or as proof that users can redeem or withdraw points.

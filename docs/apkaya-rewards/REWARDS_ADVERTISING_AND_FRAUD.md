@@ -1,6 +1,6 @@
 # Rewards, Advertising and Fraud Controls
 
-**Status:** Product and engineering specification. Ad networks and offer providers are not yet selected or approved.
+**Status:** Product and engineering specification. Ad networks and offer providers are not yet selected or approved. Reward case management, maker-checker reversal requests and opt-in reward expiry processing are implemented in the current development branch; automated fraud scoring and provider event verification are not.
 
 ## 1. Reward funding principle
 
@@ -82,3 +82,18 @@ Track funded budget, earned liability, provider-reported revenue, settlement rec
 ## 9. Acceptance tests
 
 Test invalid signatures, replayed callbacks, duplicate claims, expired campaigns, changed client reward amounts, referral loops, budget exhaustion, provider outage, late reversals, concurrent claims and admin self-approval attempts.
+
+
+## 10. Implemented reward-risk controls (development branch)
+
+The current API branch adds:
+- Admin-managed fraud cases with severity, category, summary, structured evidence metadata, assignee, resolution notes and linked reward-ledger entries.
+- A constrained case lifecycle: OPEN → IN_REVIEW → RESOLVED or DISMISSED. Closed cases cannot be edited or reopened through the current API.
+- Manual reversal requests against positive reward credits. Requests reserve part of the source credit so concurrent requests cannot over-allocate the same credit.
+- Independent SUPER_ADMIN approval or rejection. The requester cannot approve or reject their own request. Approval atomically debits the available points balance and appends a negative REVERSAL ledger entry referencing the source credit.
+- Optional campaign-level absolute reward expiry timestamps. New credits inherit the configured timestamp; no expiry is applied by default.
+- An idempotent expiry processor restricted to SUPER_ADMIN. It appends a negative compensating ledger entry only when the remaining expired amount is covered by the user's current points balance. A shortfall creates a high-severity review case and leaves the balance unchanged.
+
+These controls do not constitute an automated fraud-detection system. Risk signals must be evidence for human review, not automatic proof of abuse. The expiry processor is currently manually triggered; do not schedule it until the expiry duration, notice, grace period, consumption ordering and appeal policies are approved. The current product does not implement points redemption or spending, so future redemption must add explicit lot-consumption allocation before expiry can safely reason about partially spent awards.
+
+Evidence fields must contain minimal, purpose-limited metadata. Do not store passwords, access tokens, payment credentials, full identity documents, raw card data or unnecessary device/location data in case evidence.

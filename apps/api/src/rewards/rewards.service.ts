@@ -41,6 +41,7 @@ export class RewardsService {
             AND: [
               { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
               { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+              { OR: [{ rewardExpiresAt: null }, { rewardExpiresAt: { gt: now } }] },
             ],
           },
           {
@@ -84,6 +85,7 @@ export class RewardsService {
         balanceAfter: true,
         description: true,
         createdAt: true,
+        expiresAt: true,
       },
     });
 
@@ -104,6 +106,7 @@ export class RewardsService {
           slug: mission.slug,
           title: mission.title,
           description: mission.description,
+          rewardExpiresAt: progress ? progress.rewardExpiresAtSnapshot : mission.rewardExpiresAt,
           cadence: mission.cadence,
           trigger: mission.trigger,
           targetCount: mission.targetCount,
@@ -136,6 +139,7 @@ export class RewardsService {
         AND: [
           { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
           { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+          { OR: [{ rewardExpiresAt: null }, { rewardExpiresAt: { gt: now } }] },
         ],
       },
     });
@@ -174,6 +178,7 @@ export class RewardsService {
             periodKey,
             progress: 1,
             rewardAmountSnapshot: mission.rewardAmount,
+            rewardExpiresAtSnapshot: mission.rewardExpiresAt,
             completedAt: now,
           },
         });
@@ -303,6 +308,7 @@ export class RewardsService {
           idempotencyKey,
           description: 'Mission reward: ' + mission.title,
           metadata: { periodKey: progress.periodKey, missionSlug: mission.slug },
+          expiresAt: progress.rewardExpiresAtSnapshot,
         },
       });
 

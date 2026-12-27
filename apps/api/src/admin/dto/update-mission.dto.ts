@@ -43,6 +43,9 @@ export class UpdateMissionDto {
   @IsOptional() @IsDateString()
   endsAt?: string;
 
+  @IsOptional() @IsDateString()
+  rewardExpiresAt?: string | null;
+
   @IsString() @Length(5, 500)
   reason!: string;
 }

@@ -105,7 +105,8 @@ export class AdminRewardExpiryController {
     @CurrentUser() actor: AuthenticatedUser,
     @Body() dto: ProcessRewardExpiryDto,
     @Query('limit', new DefaultValuePipe(100), ParseIntPipe) limit: number,
+    @Query('cursor') cursor?: string,
   ) {
-    return this.risk.processExpiredRewards(actor, dto.reason, limit);
+    return this.risk.processExpiredRewards(actor, dto.reason, limit, cursor);
   }
 }

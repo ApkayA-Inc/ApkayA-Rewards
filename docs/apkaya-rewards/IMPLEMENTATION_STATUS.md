@@ -1,8 +1,8 @@
 # Implementation Status
 
-**Current milestone:** Reward campaign budgets and independent approval governance  
-**Branch:** `feat/reward-campaign-governance` (based on `main` after PR #18 merged)  
-**Status:** Campaign budget, maker-checker approval, atomic issuance reservation and Admin UI changes are implemented on this working branch. They are not merged or build-verified. The preceding rewards-ledger test correction was merged in PR #18.
+**Current milestone:** Reward expiry, reversals and fraud review  
+**Branch:** `feat/reward-expiry-reversals-fraud-review` (stacked on the campaign-approval correction in PR #20)  
+**Repository state:** PR #19 campaign budgets and independent approval governance is merged into `main`. PR #20 is open with two governance corrections. This branch contains the next reward-risk milestone and is not merged or build-verified. GitHub Actions currently reports no workflow runs for this repository.
 
 ## Merged foundations
 
@@ -11,7 +11,7 @@
 - React sign-in, registration, email verification and password recovery are connected to the API.
 - Browser sessions use HttpOnly refresh cookies and in-memory access tokens; per-device revocation is available in Settings.
 
-## Rewards engine delivered on this branch
+## Rewards engine delivered
 
 - PostgreSQL/Prisma models for missions, mission progress, points accounts and reward ledger entries.
 - Database migration with a seeded daily check-in mission awarding 10 points.
@@ -38,13 +38,15 @@
 - Only the daily check-in trigger is active. Other trigger types are reserved and must not be enabled without trusted event ingestion.
 - Role-protected admin mission list/create/update endpoints and cursor-paginated audit reads; mission changes require a reason and produce before/after audit snapshots.
 - Role-gated React Admin tab for daily check-in mission creation, status changes and recent audit history.
-- Campaign budgets, independent SUPER_ADMIN approval/rejection, atomic budget reservations and Admin UI controls are implemented on the current working branch. Immutable campaign version history and rollback are not implemented.
-- Fraud review, device/account abuse detection, point expiry, reversal workflows and operator adjustments remain future work.
+- Campaign budgets, independent SUPER_ADMIN approval/rejection, atomic budget reservations and Admin UI controls are merged in PR #19. Immutable campaign version history and rollback are not implemented.
+- The current development branch adds operator-managed fraud cases, maker-checker manual reversal requests and an opt-in campaign reward-expiry processor. Automated fraud scoring, device/account graph analysis, customer appeals and an expiry scheduler remain future work.
+- Expiry is configured as an optional absolute timestamp on a campaign; no default validity duration or expiry is applied to existing rewards. Expiry processing is a manual SUPER_ADMIN action until policy and operational scheduling are approved.
+- Points redemption/spending is not implemented. Future spending must introduce explicit award-lot consumption/allocation before partially spent expiring credits can be handled safely.
 - Redeemable rewards are a separate future subsystem; points cannot be converted or withdrawn.
 - Dashboard wallet, mining, collection and game metrics still contain illustrative prototype content.
 - Email verification, password recovery and server-managed browser sessions have implementation foundations; MFA, privileged step-up controls, suspicious-login monitoring and production security review remain outstanding.
 
-## Reward campaign governance implemented on the current working branch
+## Reward campaign governance merged in PR #19
 
 - Requires every newly created campaign to declare a finite BIGINT points budget and starts it paused in `PENDING_APPROVAL`.
 - Adds budget, issued-points and remaining-points visibility to the Admin mission catalogue.
@@ -61,7 +63,7 @@ The migration intentionally pauses the seeded daily check-in mission until a fin
 
 ## Rewards-ledger automated safety coverage
 
-The current test branch adds service-level tests for:
+The rewards implementation includes service-level tests for:
 - BIGINT points serialization without JavaScript precision loss.
 - Empty reward-overview behavior.
 - Server-controlled reward snapshots on daily check-in.
@@ -73,13 +75,13 @@ The current test branch adds service-level tests for:
 - Unknown and incomplete mission rejection.
 - Repeated-claim replay behavior and concurrent claim loser handling.
 
-These tests exercise service logic with mocked Prisma boundaries. They do not replace PostgreSQL integration tests, real concurrent-transaction tests, API authorization tests or browser tests. The branch has not been locally executed; GitHub Actions must pass before merge.
+These tests exercise service logic with mocked Prisma boundaries. They do not replace PostgreSQL integration tests, real concurrent-transaction tests, API authorization tests or browser tests. The test suite has not been executed in this environment; GitHub Actions currently reports no workflow runs.
 
 ## Verification status
 
 No local installation, Prisma generation/migration application, TypeScript build, automated tests, concurrency tests or browser smoke tests have been performed in this environment. The implementation is not build-verified or production-ready. The owner plans to run local verification after the coding milestones are complete; until then, all commits must be reviewed carefully and verification claims must remain explicit.
 
-## Paper-trading foundation delivered on this branch
+## Paper-trading foundation delivered
 
 - Prisma models and migration for isolated paper accounts, synthetic instruments, positions, orders and cash ledger entries.
 - Seeds BTC/USD, ETH/USD and SOL/USD as fixed synthetic demonstration instruments.
@@ -96,7 +98,7 @@ No local installation, Prisma generation/migration application, TypeScript build
 
 No exchange API, live market data, real funds, deposits, withdrawals, transfers, partial fills, limit/stop orders, backtesting or AI execution is connected. All prices and performance are synthetic demonstration data.
 
-## Account profile foundation delivered on this branch
+## Account profile foundation delivered
 
 - Adds authenticated `GET /api/v1/users/me` and `PATCH /api/v1/users/me` endpoints.
 - Allows the signed-in user to update only their display name.
@@ -107,7 +109,7 @@ No exchange API, live market data, real funds, deposits, withdrawals, transfers,
 
 Email verification, password recovery, email changes, MFA and session revocation remain outstanding identity work.
 
-## Virtual mining simulation foundation delivered on this branch
+## Virtual mining simulation foundation delivered
 
 - Adds per-user virtual mining sessions with a database-enforced one-active-session limit.
 - Adds server-time accrual at a fixed demonstration rate of one simulated credit per hour.
@@ -119,7 +121,7 @@ Email verification, password recovery, email changes, MFA and session revocation
 
 The simulation is not an APKYA token ledger, real mining service, proof-of-work implementation, mining pool client, investment product or cash-equivalent balance. Its rate and hashrate are fixed demonstration parameters and are not production economic settings.
 
-## Account verification and recovery foundation delivered on this branch
+## Account verification and recovery foundation delivered
 
 - Registration creates an unverified account and no longer issues an access token before verification.
 - Adds single-use email verification links with a 24-hour expiry.
@@ -170,7 +172,7 @@ Not yet implemented: native iOS/Android secure-storage token transport, MFA, ema
 The branch has not yet passed CI, Prisma migration deployment, TypeScript build, browser tests or PostgreSQL-backed concurrency tests. MFA for privileged staff, first-super-admin bootstrap, maker-checker approvals and independent audit export remain open production gates.
 
 
-## Admin configuration center delivered on the current working branch
+## Admin configuration center delivered
 
 - Adds versioned platform configuration records and a PostgreSQL migration.
 - Adds strict schema validation for country, currency, network, payment-provider sandbox, ad-provider sandbox and feature-flag registries.
@@ -189,3 +191,23 @@ The branch has not yet passed CI, Prisma migration deployment, TypeScript build,
 - Pins Astryx Core and Neutral theme to 0.7.37 and adds the StyleX peer dependency; existing ApkayA branding and shell remain in place.
 
 The configuration registry is not a live payments or provider integration. Production payment, deposit, withdrawal, real-mining, token-transfer, live-trading and rewarded-ad flags are rejected by the current schema. Structured feature-flag controls, provider adapters, secret-manager connectivity, signed snapshots, rollback tooling and independent audit export remain future work.
+
+
+## Reward expiry, reversals and fraud review on the current development branch
+
+- Adds optional `Mission.rewardExpiresAt`. A campaign's new reward credits inherit this absolute expiry timestamp when claimed. Existing missions and credits remain non-expiring unless explicitly configured; no duration is assumed.
+- Adds `RewardLedgerEntry.expiresAt` and a self-reference to the original credit for compensating reversals. The append-only reward ledger is never updated or deleted.
+- Adds an idempotent, SUPER_ADMIN-only expiry processor at `POST /api/v1/admin/reward-expiry/process`. It appends a negative REVERSAL entry when the current balance can cover the remaining expired amount. If the balance is insufficient, it opens a high-severity fraud-review case and leaves the account balance unchanged.
+- Adds fraud case creation, listing, detail and update APIs. Cases can link ledger entries belonging to the subject user, include structured evidence metadata, be assigned to active ADMIN/SUPER_ADMIN staff and transition OPEN → IN_REVIEW → RESOLVED/DISMISSED.
+- Adds manual reversal requests for positive MISSION_CLAIM or ADMIN_ADJUSTMENT entries. Pending requests reserve part of the source credit so concurrent requests cannot exceed the original award.
+- Reversal approval/rejection is SUPER_ADMIN-only and maker-checker enforced. The requester cannot decide their own request. Approval checks source-credit capacity and available points balance, then atomically debits the account, appends a negative REVERSAL ledger entry linked to the source, updates the request and records an audit event.
+- Adds database relations and constraints for fraud cases, case-to-ledger links, reversal requests, idempotency keys and positive reversal-request amounts.
+- Adds four mocked service tests covering requester self-approval protection, reversal over-allocation, expiry balance shortfall escalation and successful expiry reversal.
+
+Current limitations:
+- Expiry processing is manually triggered; no scheduled worker or retry/alert operations are installed.
+- The campaign expiry timestamp is supported by the API, but the Admin UI does not yet expose an expiry-date editor.
+- No default expiry duration, advance notice, grace period, point-consumption ordering or customer appeal policy has been approved.
+- No points-spending or redemption flow exists. The current shortfall behavior deliberately fails closed instead of creating a negative balance.
+- Fraud review is a human-operated case workflow, not automated fraud scoring or device/account graph detection.
+- The branch has not been locally built, Prisma-validated, migrated against PostgreSQL or tested. The mocked tests are not claimed as passing.

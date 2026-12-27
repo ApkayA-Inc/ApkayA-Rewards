@@ -455,6 +455,9 @@ export class AdminRewardRiskService {
                 dedupeKey, createdByUserId: actor.userId,
               },
             });
+            await tx.rewardFraudCaseEntry.create({
+              data: { caseId: fraudCase.id, ledgerEntryId: source.id },
+            });
             await tx.adminAuditLog.create({
               data: {
                 actorUserId: actor.userId, action: 'REWARD_EXPIRY_REVIEW_OPENED',

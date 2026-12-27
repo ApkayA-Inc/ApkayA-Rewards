@@ -637,7 +637,7 @@ function App() {
   const saveMissionBudget = async (mission: AdminMission) => {
     if (!session || !adminReason.trim()) { setAdminError('Enter an operator reason before changing a campaign budget.'); return }
     const budgetPoints = adminBudgetDrafts[mission.id] ?? mission.budgetPoints ?? ''
-    if (!/^\\d+$/.test(budgetPoints) || BigInt(budgetPoints) <= 0n) { setAdminError('Enter a positive whole-number points budget.'); return }
+    if (!/^\d+$/.test(budgetPoints) || BigInt(budgetPoints) <= 0n) { setAdminError('Enter a positive whole-number points budget.'); return }
     const requestToken = session.accessToken
     setAdminBusy(true); setAdminError('')
     try {

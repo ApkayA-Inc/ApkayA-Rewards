@@ -13,6 +13,7 @@ const mission = (overrides = {}) => ({
   approvalStatus: 'APPROVED',
   budgetPoints: 1000n,
   issuedPoints: 0n,
+  reservedPoints: 0n,
   cadence: MissionCadence.DAILY,
   trigger: MissionTrigger.DAILY_CHECK_IN,
   targetCount: 1,
@@ -85,12 +86,15 @@ test('daily check-in records one completed UTC-day progress row using the server
   const calls = [];
   const prisma = {
     mission: { findFirst: async () => mission({ rewardAmount: 25n }) },
-    missionProgress: {
-      create: async ({ data }) => {
-        calls.push(data);
-        return { completedAt: data.completedAt };
+    $transaction: async (callback) => callback({
+      $queryRaw: async () => [{ id: 'mission-1' }],
+      missionProgress: {
+        create: async ({ data }) => {
+          calls.push(data);
+          return { completedAt: data.completedAt };
+        },
       },
-    },
+    }),
   };
 
   const result = await new RewardsService(prisma).checkIn('user-1');
@@ -108,10 +112,11 @@ test('daily check-in returns an idempotent response when the UTC-day row already
   const existingDate = new Date('2026-12-27T00:00:00.000Z');
   const prisma = {
     mission: { findFirst: async () => mission() },
-    missionProgress: {
-      create: async () => { throw uniqueError(); },
-      findUnique: async () => ({ completedAt: existingDate }),
-    },
+    $transaction: async (callback) => callback({
+      $queryRaw: async () => [{ id: 'mission-1' }],
+      missionProgress: { create: async () => { throw uniqueError(); } },
+    }),
+    missionProgress: { findUnique: async () => ({ completedAt: existingDate }) },
   };
 
   const result = await new RewardsService(prisma).checkIn('user-1');
@@ -160,6 +165,7 @@ test('claim credits only the snapshotted server amount and writes a matching imm
   assert.equal(result.amount, '37');
   assert.equal(result.pointsBalance, '137');
   assert.match(calls.budgetSql, /issuedPoints/);
+  assert.match(calls.budgetSql, /reservedPoints/);
   assert.match(calls.budgetSql, /budgetPoints/);
   assert.match(calls.budgetSql, /PAUSED/);
   assert.deepEqual(calls.budgetValues, [37n, 'mission-1', 37n]);

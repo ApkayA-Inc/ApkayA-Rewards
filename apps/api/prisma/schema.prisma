@@ -126,6 +126,7 @@ model Mission {
   approvedBy User? @relation("MissionApprovedBy", fields: [approvedByUserId], references: [id], onDelete: Restrict)
   startsAt     DateTime?
   endsAt       DateTime?
+  rewardExpiresAt DateTime?
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
   progress     MissionProgress[]

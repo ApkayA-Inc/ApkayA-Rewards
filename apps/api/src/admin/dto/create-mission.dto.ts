@@ -44,6 +44,9 @@ export class CreateMissionDto {
   @IsOptional() @IsDateString()
   endsAt?: string;
 
+  @IsOptional() @IsDateString()
+  rewardExpiresAt?: string;
+
   @IsString() @Length(5, 500)
   reason!: string;
 }

@@ -388,7 +388,7 @@ export class AdminRewardRiskService {
     });
   }
 
-  async processExpiredRewards(actor: AuthenticatedUser, limit = 100, reason: string) {
+  async processExpiredRewards(actor: AuthenticatedUser, reason: string, limit = 100) {
     this.assertSuperAdmin(actor);
     const now = new Date();
     const safeLimit = Math.min(Math.max(limit, 1), 250);

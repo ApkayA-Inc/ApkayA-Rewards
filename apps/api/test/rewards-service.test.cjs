@@ -30,6 +30,7 @@ const progress = (overrides = {}) => ({
   periodKey: '2026-12-27',
   progress: 1,
   rewardAmountSnapshot: 10n,
+  rewardExpiresAtSnapshot: null,
   completedAt: new Date('2026-12-27T00:00:00.000Z'),
   claimedAt: null,
   createdAt: new Date('2026-12-27T00:00:00.000Z'),

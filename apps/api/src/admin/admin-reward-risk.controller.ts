@@ -12,6 +12,7 @@ import { CreateRewardFraudCaseDto } from './dto/create-reward-fraud-case.dto';
 import { UpdateRewardFraudCaseDto } from './dto/update-reward-fraud-case.dto';
 import { CreateRewardReversalRequestDto } from './dto/create-reward-reversal-request.dto';
 import { RewardReversalDecisionDto } from './dto/reward-reversal-decision.dto';
+import { ProcessRewardExpiryDto } from './dto/process-reward-expiry.dto';
 
 @Controller('admin/reward-cases')
 @UseGuards(AuthGuard('jwt'), RolesGuard)
@@ -100,7 +101,11 @@ export class AdminRewardExpiryController {
 
   @Post('process')
   @Throttle({ default: { limit: 2, ttl: 60_000 } })
-  process(@CurrentUser() actor: AuthenticatedUser, @Query('limit', new DefaultValuePipe(100), ParseIntPipe) limit: number) {
-    return this.risk.processExpiredRewards(actor, limit);
+  process(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Body() dto: ProcessRewardExpiryDto,
+    @Query('limit', new DefaultValuePipe(100), ParseIntPipe) limit: number,
+  ) {
+    return this.risk.processExpiredRewards(actor, limit, dto.reason);
   }
 }

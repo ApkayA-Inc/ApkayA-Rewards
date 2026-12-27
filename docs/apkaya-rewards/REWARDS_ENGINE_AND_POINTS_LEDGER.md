@@ -57,8 +57,9 @@ Every new reward campaign must define a finite points budget before it can be re
 - Approval and rejection are restricted to a different `SUPER_ADMIN`, with a reason recorded in the append-only audit log.
 - Approval does not automatically activate a campaign. An administrator may activate it only after independent approval and while enough budget remains for at least one full reward.
 - Changes to reward amount, budget, title, description, trigger, cadence, target or campaign dates pause the campaign and reset approval. A different `SUPER_ADMIN` must review the changed configuration again.
-- Campaign budget reservation occurs in the same database transaction as the points-account increment and immutable reward-ledger insert.
-- PostgreSQL conditionally increments `issuedPoints` only when the approved campaign has enough remaining allocation. Concurrent claims therefore cannot exceed the configured budget; failed reservations roll back the progress claim and account credit.
+- Budget is reserved when a user completes an eligible mission, in the same transaction as creation of the completed progress row. This protects earned rewards from later users consuming the remaining allocation.
+- Claiming atomically moves the reserved amount into issued points in the same transaction as the points-account increment and immutable reward-ledger insert.
+- PostgreSQL conditionally increments `reservedPoints` only when an active, approved campaign has enough unallocated budget. At claim time, the reservation is moved to `issuedPoints`; concurrent completions cannot over-commit the cap, and failed reservations roll back progress creation.
 - Existing missions are paused by the migration and require an operator to set a finite budget, then a different `SUPER_ADMIN` to approve them. Existing mission progress is retained. Historical issued points are reconstructed from the reward ledger before the budget controls are enabled.
 
 Admin endpoints:

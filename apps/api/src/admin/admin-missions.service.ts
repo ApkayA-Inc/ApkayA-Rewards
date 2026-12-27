@@ -25,7 +25,8 @@ const snapshot = (mission: Mission) => ({
   rewardAmount: mission.rewardAmount.toString(),
   budgetPoints: mission.budgetPoints?.toString() ?? null,
   issuedPoints: mission.issuedPoints.toString(),
-  remainingPoints: mission.budgetPoints === null ? null : (mission.budgetPoints - mission.issuedPoints).toString(),
+  reservedPoints: mission.reservedPoints.toString(),
+  remainingPoints: mission.budgetPoints === null ? null : (mission.budgetPoints - mission.issuedPoints - mission.reservedPoints).toString(),
   createdByUserId: mission.createdByUserId,
   approvedByUserId: mission.approvedByUserId,
   approvedAt: mission.approvedAt?.toISOString() ?? null,
@@ -118,10 +119,10 @@ export class AdminMissionsService {
 
         const nextReward = dto.rewardAmount !== undefined ? BigInt(dto.rewardAmount) : before.rewardAmount;
         const nextBudget = dto.budgetPoints !== undefined ? BigInt(dto.budgetPoints) : before.budgetPoints;
-        if (nextBudget !== null && nextBudget < before.issuedPoints) {
+        if (nextBudget !== null && nextBudget < before.issuedPoints + before.reservedPoints) {
           throw new BadRequestException('Campaign budget cannot be reduced below points already issued.');
         }
-        if (nextBudget !== null && nextBudget - before.issuedPoints < nextReward) {
+        if (nextBudget !== null && nextBudget - before.issuedPoints - before.reservedPoints < nextReward) {
           throw new BadRequestException('Campaign budget must cover at least one complete reward.');
         }
 
@@ -212,7 +213,7 @@ export class AdminMissionsService {
       }
 
       const changed = await tx.mission.updateMany({
-        where: { id: missionId, approvalStatus: MissionApprovalStatus.PENDING_APPROVAL, createdByUserId: mission.createdByUserId, budgetPoints: mission.budgetPoints, issuedPoints: mission.issuedPoints },
+        where: { id: missionId, approvalStatus: MissionApprovalStatus.PENDING_APPROVAL, createdByUserId: mission.createdByUserId, budgetPoints: mission.budgetPoints, issuedPoints: mission.issuedPoints, reservedPoints: mission.reservedPoints },
         data: {
           approvalStatus: MissionApprovalStatus.APPROVED,
           approvedByUserId: actor.userId,

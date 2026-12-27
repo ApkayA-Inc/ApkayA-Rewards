@@ -241,7 +241,12 @@ export class RewardsService {
       // update serializes concurrent claims and prevents issued points exceeding budget.
       const budgetReservation = await tx.$queryRaw<Array<{ id: string }>>`
         UPDATE "Mission"
-        SET "issuedPoints" = "issuedPoints" + ${progress.rewardAmountSnapshot}
+        SET "issuedPoints" = "issuedPoints" + ${progress.rewardAmountSnapshot},
+            "status" = CASE
+              WHEN "issuedPoints" + ${progress.rewardAmountSnapshot} + "rewardAmount" > "budgetPoints"
+                THEN 'PAUSED'::"MissionStatus"
+              ELSE "status"
+            END
         WHERE "id" = ${mission.id}
           AND "approvalStatus" = 'APPROVED'
           AND "budgetPoints" IS NOT NULL

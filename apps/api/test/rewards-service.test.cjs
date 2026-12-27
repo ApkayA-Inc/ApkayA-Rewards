@@ -83,14 +83,14 @@ test('overview returns an empty mission list without querying progress rows', as
 });
 
 test('daily check-in records one completed UTC-day progress row using the server reward snapshot', async () => {
-  const calls = [];
+  const calls = { progress: [], reservationSql: '', reservationValues: [] };
   const prisma = {
     mission: { findFirst: async () => mission({ rewardAmount: 25n }) },
     $transaction: async (callback) => callback({
-      $queryRaw: async () => [{ id: 'mission-1' }],
+      $queryRaw: async (strings, ...values) => { calls.reservationSql = strings.join('?'); calls.reservationValues = values; return [{ id: 'mission-1' }]; },
       missionProgress: {
         create: async ({ data }) => {
-          calls.push(data);
+          calls.progress.push(data);
           return { completedAt: data.completedAt };
         },
       },
@@ -101,11 +101,30 @@ test('daily check-in records one completed UTC-day progress row using the server
   assert.equal(result.success, true);
   assert.equal(result.alreadyCheckedIn, false);
   assert.equal(result.missionId, 'mission-1');
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].userId, 'user-1');
-  assert.equal(calls[0].progress, 1);
-  assert.equal(calls[0].rewardAmountSnapshot, 25n);
-  assert.match(calls[0].periodKey, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(calls.progress.length, 1);
+  assert.equal(calls.progress[0].userId, 'user-1');
+  assert.equal(calls.progress[0].progress, 1);
+  assert.equal(calls.progress[0].rewardAmountSnapshot, 25n);
+  assert.match(calls.progress[0].periodKey, /^\d{4}-\d{2}-\d{2}$/);
+  assert.match(calls.reservationSql, /reservedPoints/);
+  assert.match(calls.reservationSql, /budgetPoints/);
+  assert.deepEqual(calls.reservationValues.slice(0, 4), [25n, 25n, 25n, 'mission-1']);
+});
+
+test('daily check-in does not create progress when no campaign budget can be reserved', async () => {
+  let progressCreates = 0;
+  const service = new RewardsService({
+    mission: { findFirst: async () => mission() },
+    $transaction: async (callback) => callback({
+      $queryRaw: async () => [],
+      missionProgress: { create: async () => { progressCreates += 1; } },
+    }),
+  });
+  await assert.rejects(
+    () => service.checkIn('user-1'),
+    (error) => error.getStatus() === 400,
+  );
+  assert.equal(progressCreates, 0);
 });
 
 test('daily check-in returns an idempotent response when the UTC-day row already exists', async () => {

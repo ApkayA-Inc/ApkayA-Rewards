@@ -1,8 +1,8 @@
 # Implementation Status
 
 **Current milestone:** Reward campaign budgets and independent approval governance  
-**Branch:** `feat/reward-campaign-governance` (based on the open rewards-ledger test correction branch)  
-**Status:** Campaign budget, maker-checker approval, atomic issuance reservation and Admin UI changes are implemented on this working branch. They are not merged or build-verified. The preceding rewards-ledger test correction is tracked separately in PR #18; confirm its state before merging this dependent branch.
+**Branch:** `feat/reward-campaign-governance` (based on `main` after PR #18 merged)  
+**Status:** Campaign budget, maker-checker approval, atomic issuance reservation and Admin UI changes are implemented on this working branch. They are not merged or build-verified. The preceding rewards-ledger test correction was merged in PR #18.
 
 ## Merged foundations
 

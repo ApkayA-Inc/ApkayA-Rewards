@@ -161,6 +161,7 @@ test('claim credits only the snapshotted server amount and writes a matching imm
   assert.equal(result.pointsBalance, '137');
   assert.match(calls.budgetSql, /issuedPoints/);
   assert.match(calls.budgetSql, /budgetPoints/);
+  assert.match(calls.budgetSql, /PAUSED/);
   assert.deepEqual(calls.budgetValues, [37n, 'mission-1', 37n]);
   assert.equal(calls.progressLock[0].where.id, 'progress-1');
   assert.equal(calls.progressLock[0].data.claimedAt instanceof Date, true);

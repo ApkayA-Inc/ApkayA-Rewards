@@ -52,7 +52,8 @@
 - Records approval/rejection decisions and campaign configuration/status changes in the append-only administrator audit log with operator reasons and before/after snapshots.
 - Requires fresh independent approval after a change to campaign configuration, reward amount, budget or schedule.
 - Allows activation only after approval and only while the remaining budget covers at least one full reward.
-- Reserves points against the campaign budget with a conditional PostgreSQL update in the same transaction as progress claiming, account credit and ledger insertion. A failed reservation rolls the transaction back.
+- Reserves points at mission completion with a conditional PostgreSQL update in the same transaction as progress creation, protecting already-earned rewards from later campaign activity.
+- Converts reserved points into issued points atomically with the account credit and immutable ledger insert at claim time; campaigns automatically pause when remaining unallocated budget cannot cover another full reward.
 - Adds an Admin UI for campaign budget entry, budget updates, approval/rejection and lifecycle controls.
 - Pauses existing missions during migration, retains their progress, and reconstructs historical issuance from the reward ledger. An operator must configure a finite budget and obtain independent approval before these missions can resume.
 
@@ -67,7 +68,7 @@ The current test branch adds service-level tests for:
 - Duplicate UTC-day check-in idempotency.
 - Missing active check-in mission handling.
 - Atomic claim behavior, ledger amount/balance consistency, idempotency keys and conditional campaign-budget reservation.
-- Fail-closed behavior when a campaign budget cannot cover a claim.
+- Fail-closed behavior when a campaign budget cannot cover a new completion or an earned reward has no reservation.
 - Unknown and incomplete mission rejection.
 - Repeated-claim replay behavior and concurrent claim loser handling.
 

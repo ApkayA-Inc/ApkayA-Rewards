@@ -106,7 +106,7 @@ export class RewardsService {
           slug: mission.slug,
           title: mission.title,
           description: mission.description,
-          rewardExpiresAt: progress?.rewardExpiresAtSnapshot ?? mission.rewardExpiresAt,
+          rewardExpiresAt: progress ? progress.rewardExpiresAtSnapshot : mission.rewardExpiresAt,
           cadence: mission.cadence,
           trigger: mission.trigger,
           targetCount: mission.targetCount,

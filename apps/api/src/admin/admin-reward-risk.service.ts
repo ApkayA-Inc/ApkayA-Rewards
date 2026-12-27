@@ -42,6 +42,9 @@ export class AdminRewardRiskService {
 
   async listCases(limit = 25, cursor?: string, status?: RewardFraudCaseStatus) {
     const safeLimit = Math.min(Math.max(limit, 1), 100);
+    if (status && !Object.values(RewardFraudCaseStatus).includes(status)) {
+      throw new BadRequestException('Invalid reward fraud case status filter.');
+    }
     const rows = await this.prisma.rewardFraudCase.findMany({
       where: status ? { status } : {},
       take: safeLimit + 1,
@@ -246,6 +249,9 @@ export class AdminRewardRiskService {
 
   async listReversalRequests(limit = 25, cursor?: string, status?: RewardReversalRequestStatus) {
     const safeLimit = Math.min(Math.max(limit, 1), 100);
+    if (status && !Object.values(RewardReversalRequestStatus).includes(status)) {
+      throw new BadRequestException('Invalid reward reversal status filter.');
+    }
     const rows = await this.prisma.rewardReversalRequest.findMany({
       where: status ? { status } : {},
       take: safeLimit + 1,

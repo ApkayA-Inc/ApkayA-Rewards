@@ -129,13 +129,13 @@ test('daily check-in fails closed when no active check-in mission exists', async
 });
 
 test('claim credits only the snapshotted server amount and writes a matching immutable ledger entry', async () => {
-  const calls = { progressLock: [], account: [], ledger: [] };
+  const calls = { progressLock: [], account: [], ledger: [], budgetSql: '', budgetValues: [] };
   const earned = progress({ rewardAmountSnapshot: 37n });
   const prisma = {
     mission: { findUnique: async () => mission({ title: 'Daily Check-in' }) },
     missionProgress: { findFirst: async () => earned },
     $transaction: async (callback) => callback({
-      $queryRaw: async () => [{ id: 'mission-1' }],
+      $queryRaw: async (strings, ...values) => { calls.budgetSql = strings.join('?'); calls.budgetValues = values; return [{ id: 'mission-1' }]; },
       missionProgress: {
         updateMany: async (args) => { calls.progressLock.push(args); return { count: 1 }; },
       },
@@ -159,12 +159,36 @@ test('claim credits only the snapshotted server amount and writes a matching imm
   assert.equal(result.economy, 'NON_REDEEMABLE_POINTS');
   assert.equal(result.amount, '37');
   assert.equal(result.pointsBalance, '137');
+  assert.match(calls.budgetSql, /issuedPoints/);
+  assert.match(calls.budgetSql, /budgetPoints/);
+  assert.deepEqual(calls.budgetValues, [37n, 'mission-1', 37n]);
   assert.equal(calls.progressLock[0].where.id, 'progress-1');
   assert.equal(calls.progressLock[0].data.claimedAt instanceof Date, true);
   assert.equal(calls.account[0].update.pointsBalance.increment, 37n);
   assert.equal(calls.ledger[0].amount, 37n);
   assert.equal(calls.ledger[0].balanceAfter, 137n);
   assert.equal(calls.ledger[0].idempotencyKey, 'mission-claim:progress-1');
+});
+
+test('claim fails closed when the campaign budget cannot cover the reward', async () => {
+  let accountWrites = 0;
+  let ledgerWrites = 0;
+  const service = new RewardsService({
+    mission: { findUnique: async () => mission() },
+    missionProgress: { findFirst: async () => progress({ rewardAmountSnapshot: 37n }) },
+    $transaction: async (callback) => callback({
+      missionProgress: { updateMany: async () => ({ count: 1 }) },
+      $queryRaw: async () => [],
+      rewardAccount: { upsert: async () => { accountWrites += 1; } },
+      rewardLedgerEntry: { create: async () => { ledgerWrites += 1; } },
+    }),
+  });
+  await assert.rejects(
+    () => service.claimMission('user-1', 'mission-1'),
+    (error) => error.getStatus() === 400,
+  );
+  assert.equal(accountWrites, 0);
+  assert.equal(ledgerWrites, 0);
 });
 
 test('claim rejects an unknown mission', async () => {

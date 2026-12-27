@@ -32,7 +32,26 @@ ALTER TABLE "Mission"
   ADD CONSTRAINT "Mission_issuedPoints_nonnegative_check"
     CHECK ("issuedPoints" >= 0),
   ADD CONSTRAINT "Mission_issuedPoints_within_budget_check"
-    CHECK ("budgetPoints" IS NULL OR "issuedPoints" <= "budgetPoints");
+    CHECK ("budgetPoints" IS NULL OR "issuedPoints" <= "budgetPoints"),
+  ADD CONSTRAINT "Mission_approved_requires_independent_actor_check"
+    CHECK (
+      "approvalStatus" <> 'APPROVED'
+      OR (
+        "approvedByUserId" IS NOT NULL
+        AND "approvedAt" IS NOT NULL
+        AND ("createdByUserId" IS NULL OR "approvedByUserId" <> "createdByUserId")
+      )
+    ),
+  ADD CONSTRAINT "Mission_active_requires_approved_budget_check"
+    CHECK (
+      "status" <> 'ACTIVE'
+      OR (
+        "approvalStatus" = 'APPROVED'
+        AND "approvedByUserId" IS NOT NULL
+        AND "budgetPoints" IS NOT NULL
+        AND "budgetPoints" - "issuedPoints" >= "rewardAmount"
+      )
+    );
 
 ALTER TABLE "Mission"
   ADD CONSTRAINT "Mission_createdByUserId_fkey"

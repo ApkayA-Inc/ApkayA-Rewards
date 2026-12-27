@@ -69,6 +69,7 @@ The current test branch adds service-level tests for:
 - Missing active check-in mission handling.
 - Atomic claim behavior, ledger amount/balance consistency, idempotency keys and conditional campaign-budget reservation.
 - Fail-closed behavior when a campaign budget cannot cover a new completion or an earned reward has no reservation.
+- Maker-checker approval tests covering role restriction, creator self-approval rejection, independent approval audit writes and insufficient remaining budget.
 - Unknown and incomplete mission rejection.
 - Repeated-claim replay behavior and concurrent claim loser handling.
 

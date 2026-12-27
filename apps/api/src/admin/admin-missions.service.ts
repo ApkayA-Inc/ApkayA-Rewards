@@ -48,6 +48,9 @@ export class AdminMissionsService {
     const startsAt = dto.startsAt ? new Date(dto.startsAt) : null;
     const endsAt = dto.endsAt ? new Date(dto.endsAt) : null;
     const rewardExpiresAt = dto.rewardExpiresAt ? new Date(dto.rewardExpiresAt) : null;
+    if (rewardExpiresAt && rewardExpiresAt <= new Date()) {
+      throw new BadRequestException('Reward expiry must be in the future when creating a campaign.');
+    }
     this.assertDateWindow(startsAt, endsAt);
     this.assertSupportedMission(dto.trigger, dto.cadence, dto.targetCount);
     const budgetPoints = BigInt(dto.budgetPoints);

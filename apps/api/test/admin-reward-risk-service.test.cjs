@@ -90,6 +90,7 @@ test('expired reward with insufficient account balance is escalated to a fraud c
           };
         },
       },
+      rewardFraudCaseEntry: { create: async () => ({}) },
       adminAuditLog: { create: async () => ({}) },
     }),
   });

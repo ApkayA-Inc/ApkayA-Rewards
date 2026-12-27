@@ -121,7 +121,7 @@ export class AdminMissionsService {
         if (nextBudget !== null && nextBudget < before.issuedPoints) {
           throw new BadRequestException('Campaign budget cannot be reduced below points already issued.');
         }
-        if (nextBudget !== null && nextBudget < nextReward) {
+        if (nextBudget !== null && nextBudget - before.issuedPoints < nextReward) {
           throw new BadRequestException('Campaign budget must cover at least one complete reward.');
         }
 
@@ -143,7 +143,7 @@ export class AdminMissionsService {
           if (before.approvalStatus !== MissionApprovalStatus.APPROVED || !before.approvedByUserId) {
             throw new BadRequestException('A campaign requires independent super-administrator approval before activation.');
           }
-          if (nextBudget === null || nextBudget <= before.issuedPoints) {
+          if (nextBudget === null || nextBudget - before.issuedPoints < nextReward) {
             throw new BadRequestException('Campaign has no remaining approved points budget.');
           }
           if (endsAt && endsAt <= new Date()) {
@@ -207,12 +207,12 @@ export class AdminMissionsService {
       if (mission.createdByUserId === actor.userId) {
         throw new ForbiddenException('The campaign creator or last editor cannot approve their own campaign.');
       }
-      if (mission.budgetPoints === null || mission.budgetPoints < mission.rewardAmount || mission.budgetPoints <= mission.issuedPoints) {
+      if (mission.budgetPoints === null || mission.budgetPoints - mission.issuedPoints < mission.rewardAmount) {
         throw new BadRequestException('Configure a valid campaign budget with at least one reward remaining before approval.');
       }
 
       const changed = await tx.mission.updateMany({
-        where: { id: missionId, approvalStatus: MissionApprovalStatus.PENDING_APPROVAL },
+        where: { id: missionId, approvalStatus: MissionApprovalStatus.PENDING_APPROVAL, createdByUserId: mission.createdByUserId, budgetPoints: mission.budgetPoints, issuedPoints: mission.issuedPoints },
         data: {
           approvalStatus: MissionApprovalStatus.APPROVED,
           approvedByUserId: actor.userId,
@@ -249,7 +249,7 @@ export class AdminMissionsService {
         throw new ForbiddenException('The campaign creator or last editor cannot reject their own campaign.');
       }
       const changed = await tx.mission.updateMany({
-        where: { id: missionId, approvalStatus: MissionApprovalStatus.PENDING_APPROVAL },
+        where: { id: missionId, approvalStatus: MissionApprovalStatus.PENDING_APPROVAL, createdByUserId: mission.createdByUserId },
         data: { approvalStatus: MissionApprovalStatus.REJECTED, status: MissionStatus.PAUSED },
       });
       if (changed.count !== 1) throw new ConflictException('Campaign changed while rejection was being processed.');

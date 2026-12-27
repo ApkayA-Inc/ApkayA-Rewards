@@ -111,6 +111,7 @@ model Mission {
   rewardAmount BigInt
   budgetPoints BigInt?
   issuedPoints BigInt @default(0)
+  reservedPoints BigInt @default(0)
   approvalStatus MissionApprovalStatus @default(PENDING_APPROVAL)
   createdByUserId String?
   approvedByUserId String?

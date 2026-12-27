@@ -168,7 +168,7 @@ test('claim credits only the snapshotted server amount and writes a matching imm
   assert.match(calls.budgetSql, /reservedPoints/);
   assert.match(calls.budgetSql, /budgetPoints/);
   assert.match(calls.budgetSql, /PAUSED/);
-  assert.deepEqual(calls.budgetValues, [37n, 'mission-1', 37n]);
+  assert.deepEqual(calls.budgetValues, [37n, 37n, 37n, 'mission-1', 37n]);
   assert.equal(calls.progressLock[0].where.id, 'progress-1');
   assert.equal(calls.progressLock[0].data.claimedAt instanceof Date, true);
   assert.equal(calls.account[0].update.pointsBalance.increment, 37n);
@@ -177,7 +177,7 @@ test('claim credits only the snapshotted server amount and writes a matching imm
   assert.equal(calls.ledger[0].idempotencyKey, 'mission-claim:progress-1');
 });
 
-test('claim fails closed when the campaign budget cannot cover the reward', async () => {
+test('claim fails closed when the earned reward has no budget reservation', async () => {
   let accountWrites = 0;
   let ledgerWrites = 0;
   const service = new RewardsService({

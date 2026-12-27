@@ -144,7 +144,7 @@ export class AdminMissionsService {
           if (before.approvalStatus !== MissionApprovalStatus.APPROVED || !before.approvedByUserId) {
             throw new BadRequestException('A campaign requires independent super-administrator approval before activation.');
           }
-          if (nextBudget === null || nextBudget - before.issuedPoints < nextReward) {
+          if (nextBudget === null || nextBudget - before.issuedPoints - before.reservedPoints < nextReward) {
             throw new BadRequestException('Campaign has no remaining approved points budget.');
           }
           if (endsAt && endsAt <= new Date()) {

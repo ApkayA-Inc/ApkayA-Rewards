@@ -10,6 +10,9 @@ const mission = (overrides = {}) => ({
   title: 'Daily Check-in',
   description: 'Check in once per day.',
   status: 'ACTIVE',
+  approvalStatus: 'APPROVED',
+  budgetPoints: 1000n,
+  issuedPoints: 0n,
   cadence: MissionCadence.DAILY,
   trigger: MissionTrigger.DAILY_CHECK_IN,
   targetCount: 1,
@@ -132,6 +135,7 @@ test('claim credits only the snapshotted server amount and writes a matching imm
     mission: { findUnique: async () => mission({ title: 'Daily Check-in' }) },
     missionProgress: { findFirst: async () => earned },
     $transaction: async (callback) => callback({
+      $queryRaw: async () => [{ id: 'mission-1' }],
       missionProgress: {
         updateMany: async (args) => { calls.progressLock.push(args); return { count: 1 }; },
       },
@@ -227,6 +231,7 @@ test('concurrent claim loser reads the winner ledger row and does not issue anot
     mission: { findUnique: async () => mission() },
     missionProgress: { findFirst: async () => progress() },
     $transaction: async (callback) => callback({
+      $queryRaw: async () => [{ id: 'mission-1' }],
       missionProgress: { updateMany: async () => ({ count: 0 }) },
       rewardLedgerEntry: {
         findUnique: async () => ({

@@ -41,7 +41,6 @@ export class RewardsService {
             AND: [
               { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
               { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
-          { OR: [{ rewardExpiresAt: null }, { rewardExpiresAt: { gt: now } }] },
               { OR: [{ rewardExpiresAt: null }, { rewardExpiresAt: { gt: now } }] },
             ],
           },
@@ -139,6 +138,7 @@ export class RewardsService {
         AND: [
           { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
           { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+          { OR: [{ rewardExpiresAt: null }, { rewardExpiresAt: { gt: now } }] },
         ],
       },
     });

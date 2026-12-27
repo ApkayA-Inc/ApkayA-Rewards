@@ -59,7 +59,7 @@ ALTER TABLE "Mission"
         "approvalStatus" = 'APPROVED'
         AND "approvedByUserId" IS NOT NULL
         AND "budgetPoints" IS NOT NULL
-        AND "budgetPoints" - "issuedPoints" >= "rewardAmount"
+        AND "budgetPoints" - "issuedPoints" - "reservedPoints" >= "rewardAmount"
       )
     );
 

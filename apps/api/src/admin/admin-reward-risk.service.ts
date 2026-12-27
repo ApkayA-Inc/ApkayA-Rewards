@@ -388,7 +388,7 @@ export class AdminRewardRiskService {
     });
   }
 
-  async processExpiredRewards(actor: AuthenticatedUser, limit = 100) {
+  async processExpiredRewards(actor: AuthenticatedUser, limit = 100, reason: string) {
     this.assertSuperAdmin(actor);
     const now = new Date();
     const safeLimit = Math.min(Math.max(limit, 1), 250);
@@ -450,7 +450,7 @@ export class AdminRewardRiskService {
               data: {
                 actorUserId: actor.userId, action: 'REWARD_EXPIRY_REVIEW_OPENED',
                 entityType: 'REWARD_FRAUD_CASE', entityId: fraudCase.id,
-                reason: 'Expiry processor found an insufficient available points balance.',
+                reason: reason.trim(),
                 after: caseSnapshot(fraudCase) as Prisma.InputJsonValue,
               },
             });
@@ -477,7 +477,7 @@ export class AdminRewardRiskService {
           data: {
             actorUserId: actor.userId, action: 'REWARD_POINTS_EXPIRED',
             entityType: 'REWARD_LEDGER_ENTRY', entityId: ledger.id,
-            reason: 'Reward credit reached its configured expiry date.',
+            reason: reason.trim(),
             before: { sourceEntryId: source.id, amount: remaining.toString() } as Prisma.InputJsonValue,
             after: { ledgerEntryId: ledger.id, amount: ledger.amount.toString(), balanceAfter: ledger.balanceAfter.toString() } as Prisma.InputJsonValue,
           },

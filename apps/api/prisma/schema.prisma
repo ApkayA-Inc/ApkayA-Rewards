@@ -146,6 +146,7 @@ model MissionProgress {
   periodKey   String
   progress    Int       @default(0)
   rewardAmountSnapshot BigInt
+  rewardExpiresAtSnapshot DateTime?
   completedAt DateTime?
   claimedAt   DateTime?
   createdAt   DateTime  @default(now())

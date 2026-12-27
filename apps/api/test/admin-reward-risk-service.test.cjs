@@ -94,7 +94,7 @@ test('expired reward with insufficient account balance is escalated to a fraud c
     }),
   });
 
-  const result = await service.processExpiredRewards(actor('super-admin-1'), 10);
+  const result = await service.processExpiredRewards(actor('super-admin-1'), 'Run the configured reward expiry batch.', 10);
   assert.equal(result.reviewRequired, 1);
   assert.equal(result.processed, 0);
   assert.equal(caseCreated.category, RewardFraudCaseCategory.EXPIRY_BALANCE_SHORTFALL);

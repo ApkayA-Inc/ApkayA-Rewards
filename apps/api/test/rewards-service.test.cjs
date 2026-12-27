@@ -10,6 +10,10 @@ const mission = (overrides = {}) => ({
   title: 'Daily Check-in',
   description: 'Check in once per day.',
   status: 'ACTIVE',
+  approvalStatus: 'APPROVED',
+  budgetPoints: 1000n,
+  issuedPoints: 0n,
+  reservedPoints: 0n,
   cadence: MissionCadence.DAILY,
   trigger: MissionTrigger.DAILY_CHECK_IN,
   targetCount: 1,
@@ -79,36 +83,59 @@ test('overview returns an empty mission list without querying progress rows', as
 });
 
 test('daily check-in records one completed UTC-day progress row using the server reward snapshot', async () => {
-  const calls = [];
+  const calls = { progress: [], reservationSql: '', reservationValues: [] };
   const prisma = {
     mission: { findFirst: async () => mission({ rewardAmount: 25n }) },
-    missionProgress: {
-      create: async ({ data }) => {
-        calls.push(data);
-        return { completedAt: data.completedAt };
+    $transaction: async (callback) => callback({
+      $queryRaw: async (strings, ...values) => { calls.reservationSql = strings.join('?'); calls.reservationValues = values; return [{ id: 'mission-1' }]; },
+      missionProgress: {
+        create: async ({ data }) => {
+          calls.progress.push(data);
+          return { completedAt: data.completedAt };
+        },
       },
-    },
+    }),
   };
 
   const result = await new RewardsService(prisma).checkIn('user-1');
   assert.equal(result.success, true);
   assert.equal(result.alreadyCheckedIn, false);
   assert.equal(result.missionId, 'mission-1');
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].userId, 'user-1');
-  assert.equal(calls[0].progress, 1);
-  assert.equal(calls[0].rewardAmountSnapshot, 25n);
-  assert.match(calls[0].periodKey, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(calls.progress.length, 1);
+  assert.equal(calls.progress[0].userId, 'user-1');
+  assert.equal(calls.progress[0].progress, 1);
+  assert.equal(calls.progress[0].rewardAmountSnapshot, 25n);
+  assert.match(calls.progress[0].periodKey, /^\d{4}-\d{2}-\d{2}$/);
+  assert.match(calls.reservationSql, /reservedPoints/);
+  assert.match(calls.reservationSql, /budgetPoints/);
+  assert.deepEqual(calls.reservationValues.slice(0, 4), [25n, 25n, 'mission-1', 25n]);
+});
+
+test('daily check-in does not create progress when no campaign budget can be reserved', async () => {
+  let progressCreates = 0;
+  const service = new RewardsService({
+    mission: { findFirst: async () => mission() },
+    $transaction: async (callback) => callback({
+      $queryRaw: async () => [],
+      missionProgress: { create: async () => { progressCreates += 1; } },
+    }),
+  });
+  await assert.rejects(
+    () => service.checkIn('user-1'),
+    (error) => error.getStatus() === 400,
+  );
+  assert.equal(progressCreates, 0);
 });
 
 test('daily check-in returns an idempotent response when the UTC-day row already exists', async () => {
   const existingDate = new Date('2026-12-27T00:00:00.000Z');
   const prisma = {
     mission: { findFirst: async () => mission() },
-    missionProgress: {
-      create: async () => { throw uniqueError(); },
-      findUnique: async () => ({ completedAt: existingDate }),
-    },
+    $transaction: async (callback) => callback({
+      $queryRaw: async () => [{ id: 'mission-1' }],
+      missionProgress: { create: async () => { throw uniqueError(); } },
+    }),
+    missionProgress: { findUnique: async () => ({ completedAt: existingDate }) },
   };
 
   const result = await new RewardsService(prisma).checkIn('user-1');
@@ -126,12 +153,13 @@ test('daily check-in fails closed when no active check-in mission exists', async
 });
 
 test('claim credits only the snapshotted server amount and writes a matching immutable ledger entry', async () => {
-  const calls = { progressLock: [], account: [], ledger: [] };
+  const calls = { progressLock: [], account: [], ledger: [], budgetSql: '', budgetValues: [] };
   const earned = progress({ rewardAmountSnapshot: 37n });
   const prisma = {
     mission: { findUnique: async () => mission({ title: 'Daily Check-in' }) },
     missionProgress: { findFirst: async () => earned },
     $transaction: async (callback) => callback({
+      $queryRaw: async (strings, ...values) => { calls.budgetSql = strings.join('?'); calls.budgetValues = values; return [{ id: 'mission-1' }]; },
       missionProgress: {
         updateMany: async (args) => { calls.progressLock.push(args); return { count: 1 }; },
       },
@@ -155,12 +183,38 @@ test('claim credits only the snapshotted server amount and writes a matching imm
   assert.equal(result.economy, 'NON_REDEEMABLE_POINTS');
   assert.equal(result.amount, '37');
   assert.equal(result.pointsBalance, '137');
+  assert.match(calls.budgetSql, /issuedPoints/);
+  assert.match(calls.budgetSql, /reservedPoints/);
+  assert.match(calls.budgetSql, /budgetPoints/);
+  assert.match(calls.budgetSql, /PAUSED/);
+  assert.deepEqual(calls.budgetValues, [37n, 37n, 37n, 'mission-1', 37n]);
   assert.equal(calls.progressLock[0].where.id, 'progress-1');
   assert.equal(calls.progressLock[0].data.claimedAt instanceof Date, true);
   assert.equal(calls.account[0].update.pointsBalance.increment, 37n);
   assert.equal(calls.ledger[0].amount, 37n);
   assert.equal(calls.ledger[0].balanceAfter, 137n);
   assert.equal(calls.ledger[0].idempotencyKey, 'mission-claim:progress-1');
+});
+
+test('claim fails closed when the earned reward has no budget reservation', async () => {
+  let accountWrites = 0;
+  let ledgerWrites = 0;
+  const service = new RewardsService({
+    mission: { findUnique: async () => mission() },
+    missionProgress: { findFirst: async () => progress({ rewardAmountSnapshot: 37n }) },
+    $transaction: async (callback) => callback({
+      missionProgress: { updateMany: async () => ({ count: 1 }) },
+      $queryRaw: async () => [],
+      rewardAccount: { upsert: async () => { accountWrites += 1; } },
+      rewardLedgerEntry: { create: async () => { ledgerWrites += 1; } },
+    }),
+  });
+  await assert.rejects(
+    () => service.claimMission('user-1', 'mission-1'),
+    (error) => error.getStatus() === 400,
+  );
+  assert.equal(accountWrites, 0);
+  assert.equal(ledgerWrites, 0);
 });
 
 test('claim rejects an unknown mission', async () => {
@@ -227,6 +281,7 @@ test('concurrent claim loser reads the winner ledger row and does not issue anot
     mission: { findUnique: async () => mission() },
     missionProgress: { findFirst: async () => progress() },
     $transaction: async (callback) => callback({
+      $queryRaw: async () => [{ id: 'mission-1' }],
       missionProgress: { updateMany: async () => ({ count: 0 }) },
       rewardLedgerEntry: {
         findUnique: async () => ({

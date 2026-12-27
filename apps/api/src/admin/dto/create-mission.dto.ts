@@ -10,7 +10,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { MissionCadence, MissionStatus, MissionTrigger } from '@prisma/client';
+import { MissionCadence, MissionTrigger } from '@prisma/client';
 import { IsPositivePostgresBigInt } from '../../common/validators/is-positive-postgres-bigint.validator';
 
 export class CreateMissionDto {
@@ -23,9 +23,6 @@ export class CreateMissionDto {
   @IsOptional() @IsString() @MaxLength(500)
   description?: string;
 
-  @IsOptional() @IsEnum(MissionStatus)
-  status?: MissionStatus;
-
   @IsEnum(MissionCadence)
   cadence!: MissionCadence;
 
@@ -37,6 +34,9 @@ export class CreateMissionDto {
 
   @IsString() @IsPositivePostgresBigInt()
   rewardAmount!: string;
+
+  @IsString() @IsPositivePostgresBigInt()
+  budgetPoints!: string;
 
   @IsOptional() @IsDateString()
   startsAt?: string;

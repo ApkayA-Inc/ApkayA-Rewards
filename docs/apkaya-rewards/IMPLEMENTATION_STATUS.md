@@ -1,8 +1,8 @@
 # Implementation Status
 
-**Current milestone:** Rewards-ledger automated safety coverage  
-**Branch:** `test/rewards-ledger-safety-coverage`  
-**Status:** PR #13 through #16 are merged into `main`. PR #16 added structured country, currency, network, payment-provider sandbox and advertising-provider sandbox editors on top of the versioned configuration center. The current branch adds automated service-level tests for the non-redeemable points ledger and claim idempotency; CI verification is pending.
+**Current milestone:** Reward campaign budgets and independent approval governance  
+**Branch:** `feat/reward-campaign-governance` (based on `main` after PR #18 merged)  
+**Status:** Campaign budget, maker-checker approval, atomic issuance reservation and Admin UI changes are implemented on this working branch. They are not merged or build-verified. The preceding rewards-ledger test correction was merged in PR #18.
 
 ## Merged foundations
 
@@ -38,11 +38,26 @@
 - Only the daily check-in trigger is active. Other trigger types are reserved and must not be enabled without trusted event ingestion.
 - Role-protected admin mission list/create/update endpoints and cursor-paginated audit reads; mission changes require a reason and produce before/after audit snapshots.
 - Role-gated React Admin tab for daily check-in mission creation, status changes and recent audit history.
-- Mission administration, campaign budget controls, approval/versioning and rollback are not implemented.
+- Campaign budgets, independent SUPER_ADMIN approval/rejection, atomic budget reservations and Admin UI controls are implemented on the current working branch. Immutable campaign version history and rollback are not implemented.
 - Fraud review, device/account abuse detection, point expiry, reversal workflows and operator adjustments remain future work.
 - Redeemable rewards are a separate future subsystem; points cannot be converted or withdrawn.
 - Dashboard wallet, mining, collection and game metrics still contain illustrative prototype content.
 - Email verification, password recovery and server-managed browser sessions have implementation foundations; MFA, privileged step-up controls, suspicious-login monitoring and production security review remain outstanding.
+
+## Reward campaign governance implemented on the current working branch
+
+- Requires every newly created campaign to declare a finite BIGINT points budget and starts it paused in `PENDING_APPROVAL`.
+- Adds budget, issued-points and remaining-points visibility to the Admin mission catalogue.
+- Requires approval or rejection by a different `SUPER_ADMIN` from the campaign creator or last editor.
+- Records approval/rejection decisions and campaign configuration/status changes in the append-only administrator audit log with operator reasons and before/after snapshots.
+- Requires fresh independent approval after a change to campaign configuration, reward amount, budget or schedule.
+- Allows activation only after approval and only while the remaining budget covers at least one full reward.
+- Reserves points at mission completion with a conditional PostgreSQL update in the same transaction as progress creation, protecting already-earned rewards from later campaign activity.
+- Converts reserved points into issued points atomically with the account credit and immutable ledger insert at claim time; campaigns automatically pause when remaining unallocated budget cannot cover another full reward.
+- Adds an Admin UI for campaign budget entry, budget updates, approval/rejection and lifecycle controls.
+- Pauses existing missions during migration, retains their progress, and reconstructs historical issuance from the reward ledger. An operator must configure a finite budget and obtain independent approval before these missions can resume.
+
+The migration intentionally pauses the seeded daily check-in mission until a finite budget is assigned and a different SUPER_ADMIN approves it. This prevents a pre-existing unbounded campaign from continuing to issue points after governance is introduced.
 
 ## Rewards-ledger automated safety coverage
 
@@ -52,7 +67,9 @@ The current test branch adds service-level tests for:
 - Server-controlled reward snapshots on daily check-in.
 - Duplicate UTC-day check-in idempotency.
 - Missing active check-in mission handling.
-- Atomic claim behavior, ledger amount/balance consistency and idempotency keys.
+- Atomic claim behavior, ledger amount/balance consistency, idempotency keys and conditional campaign-budget reservation.
+- Fail-closed behavior when a campaign budget cannot cover a new completion or an earned reward has no reservation.
+- Maker-checker approval tests covering role restriction, creator self-approval rejection, independent approval audit writes and insufficient remaining budget.
 - Unknown and incomplete mission rejection.
 - Repeated-claim replay behavior and concurrent claim loser handling.
 

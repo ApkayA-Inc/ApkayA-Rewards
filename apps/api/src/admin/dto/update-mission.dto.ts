@@ -34,6 +34,9 @@ export class UpdateMissionDto {
   @IsOptional() @IsString() @IsPositivePostgresBigInt()
   rewardAmount?: string;
 
+  @IsOptional() @IsString() @IsPositivePostgresBigInt()
+  budgetPoints?: string;
+
   @IsOptional() @IsDateString()
   startsAt?: string;
 

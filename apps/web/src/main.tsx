@@ -58,7 +58,7 @@ type PublicUser = { id: string; email: string; displayName: string; role: string
 type AuthSession = { accessToken: string; tokenType: string; expiresIn: string; user: PublicUser }
 type RewardMission = { id: string; slug: string; title: string; description: string | null; cadence: string; trigger: string; targetCount: number; rewardAmount: string; periodKey: string; progress: number; completedAt: string | null; claimedAt: string | null; canClaim: boolean }
 type RewardsOverview = { economy: 'NON_REDEEMABLE_POINTS'; pointsBalance: string; missions: RewardMission[]; recentEntries: { id: string; type: string; amount: string; balanceAfter: string; description: string; createdAt: string }[] }
-type AdminMission = { id: string; slug: string; title: string; description: string | null; status: string; cadence: string; trigger: string; targetCount: number; rewardAmount: string; startsAt: string | null; endsAt: string | null }
+type AdminMission = { id: string; slug: string; title: string; description: string | null; status: string; approvalStatus: string; cadence: string; trigger: string; targetCount: number; rewardAmount: string; budgetPoints: string | null; issuedPoints: string; remainingPoints: string | null; reservedPoints: string; createdByUserId: string | null; approvedByUserId: string | null; approvedAt: string | null; startsAt: string | null; endsAt: string | null }
 type AdminAuditEntry = { id: string; actor: { displayName: string; email: string }; action: string; entityType: string; entityId: string; reason: string; createdAt: string }
 type AdminUser = { id: string; email: string; displayName: string; role: string; status: string; emailVerifiedAt: string | null; createdAt: string; lastLoginAt: string | null; sessionCount: number }
 type AdminUserDetail = AdminUser & { recentSessions: { id: string; userAgent: string | null; createdAt: string; lastUsedAt: string; expiresAt: string; revokedAt: string | null; revokeReason: string | null }[] }
@@ -130,6 +130,8 @@ function App() {
   const [adminTitle, setAdminTitle] = useState('')
   const [adminDescription, setAdminDescription] = useState('')
   const [adminReward, setAdminReward] = useState('10')
+  const [adminBudget, setAdminBudget] = useState('')
+  const [adminBudgetDrafts, setAdminBudgetDrafts] = useState<Record<string, string>>({})
   const [adminReason, setAdminReason] = useState('')
   const [paperMarket, setPaperMarket] = useState<PaperMarket | null>(null)
   const [paperPortfolio, setPaperPortfolio] = useState<PaperPortfolio | null>(null)
@@ -601,14 +603,60 @@ function App() {
     const requestToken = session.accessToken
     setAdminBusy(true); setAdminError('')
     try {
-      const response = await apiFetch(apiBase + '/admin/missions', { method: 'POST', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: adminSlug, title: adminTitle, description: adminDescription, cadence: 'DAILY', trigger: 'DAILY_CHECK_IN', targetCount: 1, rewardAmount: adminReward, reason: adminReason }) })
+      const response = await apiFetch(apiBase + '/admin/missions', { method: 'POST', headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: adminSlug, title: adminTitle, description: adminDescription, cadence: 'DAILY', trigger: 'DAILY_CHECK_IN', targetCount: 1, rewardAmount: adminReward, budgetPoints: adminBudget, reason: adminReason }) })
       const data = await response.json()
       if (activeSessionToken.current !== requestToken) return
       if (!response.ok) throw new Error(data.message || 'Unable to create mission.')
-      setAdminSlug(''); setAdminTitle(''); setAdminDescription(''); setAdminReason('')
+      setAdminSlug(''); setAdminTitle(''); setAdminDescription(''); setAdminBudget(''); setAdminReason('')
       await loadAdmin(); setNotice('Mission created and audit record saved.')
     } catch (error) { if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to create mission.') }
     finally { if (activeSessionToken.current === requestToken) setAdminBusy(false) }
+  }
+  const reviewAdminMission = async (mission: AdminMission, action: 'approve' | 'reject') => {
+    if (!session || !adminReason.trim()) { setAdminError('Enter an approval or rejection reason first.'); return }
+    const requestToken = session.accessToken
+    setAdminBusy(true); setAdminError('')
+    try {
+      const response = await apiFetch(apiBase + '/admin/missions/' + mission.id + '/' + action, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: adminReason })
+      })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) throw new Error(data.message || 'Unable to review campaign.')
+      setAdminReason('')
+      await loadAdmin()
+      setNotice(action === 'approve' ? 'Campaign independently approved. It can now be activated.' : 'Campaign rejected and kept paused.')
+    } catch (error) {
+      if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to review campaign.')
+    } finally {
+      if (activeSessionToken.current === requestToken) setAdminBusy(false)
+    }
+  }
+  const saveMissionBudget = async (mission: AdminMission) => {
+    if (!session || !adminReason.trim()) { setAdminError('Enter an operator reason before changing a campaign budget.'); return }
+    const budgetPoints = adminBudgetDrafts[mission.id] ?? mission.budgetPoints ?? ''
+    if (!/^\d+$/.test(budgetPoints) || BigInt(budgetPoints) <= 0n) { setAdminError('Enter a positive whole-number points budget.'); return }
+    const requestToken = session.accessToken
+    setAdminBusy(true); setAdminError('')
+    try {
+      const response = await apiFetch(apiBase + '/admin/missions/' + mission.id, {
+        method: 'PATCH',
+        headers: { Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ budgetPoints, reason: adminReason })
+      })
+      const data = await response.json()
+      if (activeSessionToken.current !== requestToken) return
+      if (!response.ok) throw new Error(data.message || 'Unable to update campaign budget.')
+      setAdminReason('')
+      await loadAdmin()
+      setNotice('Budget updated. The campaign is paused and requires independent re-approval.')
+    } catch (error) {
+      if (activeSessionToken.current === requestToken) setAdminError(error instanceof Error ? error.message : 'Unable to update campaign budget.')
+    } finally {
+      if (activeSessionToken.current === requestToken) setAdminBusy(false)
+    }
   }
   const changeMissionStatus = async (mission: AdminMission, status: 'ACTIVE' | 'PAUSED' | 'ENDED') => {
     if (!session || !adminReason.trim()) { setAdminError('Enter an operator reason before changing mission status.'); return }
@@ -1266,7 +1314,9 @@ function App() {
               <label>Mission slug<input value={adminSlug} onChange={e => setAdminSlug(e.target.value)} pattern="[a-z0-9]+(-[a-z0-9]+)*" minLength={2} maxLength={80} required placeholder="daily-check-in-bonus" /></label>
               <label>Mission title<input value={adminTitle} onChange={e => setAdminTitle(e.target.value)} minLength={2} maxLength={120} required placeholder="Daily check-in bonus" /></label>
               <label>Description<input value={adminDescription} onChange={e => setAdminDescription(e.target.value)} maxLength={500} placeholder="What the user needs to do" /></label>
-              <label>Points reward<input type="number" inputMode="numeric" min="1" step="1" value={adminReward} onChange={e => setAdminReward(e.target.value)} required /></label>
+              <label>Points reward per eligible user<input type="number" inputMode="numeric" min="1" step="1" value={adminReward} onChange={e => setAdminReward(e.target.value)} required /></label>
+              <label>Total campaign points budget<input type="number" inputMode="numeric" min="1" step="1" value={adminBudget} onChange={e => setAdminBudget(e.target.value)} required placeholder="Set a finite points cap" /></label>
+              <p className="admin-note">New campaigns start paused. A different SUPER_ADMIN must approve them before an administrator can activate them.</p>
               <label className="admin-reason">Operator reason<input value={adminReason} onChange={e => setAdminReason(e.target.value)} minLength={5} maxLength={500} required placeholder="Why is this mission being created?" /></label>
               <button className="primary-button" type="submit" disabled={adminBusy}>Create mission <ChevronRight size={15}/></button>
             </form>
@@ -1274,7 +1324,25 @@ function App() {
           <div className="panel admin-mission-list"><div className="panel-heading"><div><div className="panel-kicker">CONFIGURATION</div><h3>Mission catalogue</h3></div><button className="subtle-button" onClick={() => void loadAdmin()}>Refresh <Activity size={14}/></button></div>
             {adminLoading && <p className="rewards-empty">Loading administrator data…</p>}
             {!adminLoading && adminMissions.length === 0 && <p className="rewards-empty">No missions configured.</p>}
-            {adminMissions.map(mission => <div className="admin-mission-row" key={mission.id}><div><strong>{mission.title}</strong><span>{mission.slug} · {mission.cadence} · {mission.trigger}</span><small>{mission.rewardAmount} points · {mission.targetCount} action</small></div><div className="admin-mission-controls"><span className={'admin-status ' + mission.status.toLowerCase()}>{mission.status}</span>{mission.status === 'ACTIVE' ? <button className="outline-button" disabled={adminBusy} onClick={() => void changeMissionStatus(mission, 'PAUSED')}>Pause</button> : <button className="outline-button" disabled={adminBusy} onClick={() => void changeMissionStatus(mission, 'ACTIVE')}>Activate</button>}<button className="text-button" disabled={adminBusy || mission.status === 'ENDED'} onClick={() => void changeMissionStatus(mission, 'ENDED')}>End</button></div></div>)}
+            {adminMissions.map(mission => <div className="admin-mission-row" key={mission.id}>
+              <div>
+                <strong>{mission.title}</strong>
+                <span>{mission.slug} · {mission.cadence} · {mission.trigger}</span>
+                <small>{mission.rewardAmount} points per claim · budget {mission.budgetPoints ?? 'not configured'} · issued {mission.issuedPoints} · reserved {mission.reservedPoints} · available {mission.remainingPoints ?? '—'}</small>
+                <small>Approval: {mission.approvalStatus}{mission.approvedByUserId ? ' · independently approved' : ''}</small>
+                <div className="admin-user-role-editor">
+                  <label>Campaign points budget<input type="number" min="1" step="1" value={adminBudgetDrafts[mission.id] ?? mission.budgetPoints ?? ''} placeholder="Required budget" onChange={event => setAdminBudgetDrafts(current => ({ ...current, [mission.id]: event.target.value }))} /></label>
+                  <button className="outline-button" disabled={adminBusy || !(adminBudgetDrafts[mission.id] ?? mission.budgetPoints)} onClick={() => void saveMissionBudget(mission)}>Save budget</button>
+                </div>
+              </div>
+              <div className="admin-mission-controls">
+                <span className={'admin-status ' + mission.status.toLowerCase()}>{mission.status}</span>
+                {mission.approvalStatus === 'PENDING_APPROVAL' && session?.user.role === 'SUPER_ADMIN' && mission.createdByUserId !== session.user.id && <button className="outline-button" disabled={adminBusy} onClick={() => void reviewAdminMission(mission, 'approve')}>Approve</button>}
+                {mission.approvalStatus === 'PENDING_APPROVAL' && session?.user.role === 'SUPER_ADMIN' && mission.createdByUserId !== session.user.id && <button className="text-button" disabled={adminBusy} onClick={() => void reviewAdminMission(mission, 'reject')}>Reject</button>}
+                {mission.status === 'ACTIVE' ? <button className="outline-button" disabled={adminBusy} onClick={() => void changeMissionStatus(mission, 'PAUSED')}>Pause</button> : mission.approvalStatus === 'APPROVED' && mission.status !== 'ENDED' && <button className="outline-button" disabled={adminBusy || mission.remainingPoints === null || BigInt(mission.remainingPoints) < BigInt(mission.rewardAmount)} onClick={() => void changeMissionStatus(mission, 'ACTIVE')}>Activate</button>}
+                <button className="text-button" disabled={adminBusy || mission.status === 'ENDED'} onClick={() => void changeMissionStatus(mission, 'ENDED')}>End</button>
+              </div>
+            </div>)}
           </div>
           <div className="panel admin-audit"><div className="panel-kicker">IMMUTABLE HISTORY</div><h3>Recent administrator actions</h3>
             {adminAudit.length === 0 && <p className="rewards-empty">Admin changes will appear here.</p>}

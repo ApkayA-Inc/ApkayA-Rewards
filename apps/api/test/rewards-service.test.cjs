@@ -85,8 +85,9 @@ test('overview returns an empty mission list without querying progress rows', as
 
 test('daily check-in records one completed UTC-day progress row using the server reward snapshot', async () => {
   const calls = { progress: [], reservationSql: '', reservationValues: [] };
+  const expirySnapshot = new Date('2027-01-15T00:00:00.000Z');
   const prisma = {
-    mission: { findFirst: async () => mission({ rewardAmount: 25n }) },
+    mission: { findFirst: async () => mission({ rewardAmount: 25n, rewardExpiresAt: expirySnapshot }) },
     $transaction: async (callback) => callback({
       $queryRaw: async (strings, ...values) => { calls.reservationSql = strings.join('?'); calls.reservationValues = values; return [{ id: 'mission-1' }]; },
       missionProgress: {
@@ -106,6 +107,7 @@ test('daily check-in records one completed UTC-day progress row using the server
   assert.equal(calls.progress[0].userId, 'user-1');
   assert.equal(calls.progress[0].progress, 1);
   assert.equal(calls.progress[0].rewardAmountSnapshot, 25n);
+  assert.equal(calls.progress[0].rewardExpiresAtSnapshot, expirySnapshot);
   assert.match(calls.progress[0].periodKey, /^\d{4}-\d{2}-\d{2}$/);
   assert.match(calls.reservationSql, /reservedPoints/);
   assert.match(calls.reservationSql, /budgetPoints/);
@@ -155,9 +157,10 @@ test('daily check-in fails closed when no active check-in mission exists', async
 
 test('claim credits only the snapshotted server amount and writes a matching immutable ledger entry', async () => {
   const calls = { progressLock: [], account: [], ledger: [], budgetSql: '', budgetValues: [] };
-  const earned = progress({ rewardAmountSnapshot: 37n });
+  const expirySnapshot = new Date('2027-01-15T00:00:00.000Z');
+  const earned = progress({ rewardAmountSnapshot: 37n, rewardExpiresAtSnapshot: expirySnapshot });
   const prisma = {
-    mission: { findUnique: async () => mission({ title: 'Daily Check-in' }) },
+    mission: { findUnique: async () => mission({ title: 'Daily Check-in', rewardExpiresAt: new Date('2027-02-01T00:00:00.000Z') }) },
     missionProgress: { findFirst: async () => earned },
     $transaction: async (callback) => callback({
       $queryRaw: async (strings, ...values) => { calls.budgetSql = strings.join('?'); calls.budgetValues = values; return [{ id: 'mission-1' }]; },
@@ -195,6 +198,7 @@ test('claim credits only the snapshotted server amount and writes a matching imm
   assert.equal(calls.ledger[0].amount, 37n);
   assert.equal(calls.ledger[0].balanceAfter, 137n);
   assert.equal(calls.ledger[0].idempotencyKey, 'mission-claim:progress-1');
+  assert.equal(calls.ledger[0].expiresAt, expirySnapshot);
 });
 
 test('claim fails closed when the earned reward has no budget reservation', async () => {

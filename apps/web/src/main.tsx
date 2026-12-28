@@ -27,8 +27,9 @@ import {
 } from 'lucide-react'
 import './styles.css'
 import { AdminRewardRiskWorkspace } from './AdminRewardRiskWorkspace'
+import { CreatorPromotionWorkspace } from './CreatorPromotionWorkspace'
 
-type Tab = 'Overview' | 'Rewards' | 'Wallet' | 'Mining' | 'Game Hub' | 'Marketplace' | 'Paper Trading' | 'Settings' | 'Admin'
+type Tab = 'Overview' | 'Rewards' | 'Wallet' | 'Mining' | 'Game Hub' | 'Marketplace' | 'Promotions' | 'Paper Trading' | 'Settings' | 'Admin'
 
 const nav: { label: Tab; icon: React.ElementType }[] = [
   { label: 'Overview', icon: LayoutDashboard },
@@ -37,6 +38,7 @@ const nav: { label: Tab; icon: React.ElementType }[] = [
   { label: 'Mining', icon: Pickaxe },
   { label: 'Game Hub', icon: Swords },
   { label: 'Marketplace', icon: Gem },
+  { label: 'Promotions', icon: Globe2 },
   { label: 'Paper Trading', icon: Activity },
   { label: 'Settings', icon: Settings },
   { label: 'Admin', icon: ShieldCheck },
@@ -1350,7 +1352,7 @@ function App() {
             {adminAudit.length === 0 && <p className="rewards-empty">Admin changes will appear here.</p>}
             {adminAudit.map(entry => <div className="reward-history-row" key={entry.id}><div><strong>{entry.action} · {entry.entityType}</strong><span>{entry.actor.displayName} · {entry.reason} · {new Date(entry.createdAt).toLocaleString()}</span></div></div>)}
           </div>
-        </section> : <section className="tab-placeholder panel"><div className="placeholder-icon">{tab === 'Wallet' ? <Wallet/> : tab === 'Mining' ? <Pickaxe/> : tab === 'Game Hub' ? <Swords/> : tab === 'Rewards' ? <Gift/> : <Gem/>}</div><div className="panel-kicker">APKAYA {tab.toUpperCase()}</div><h2>{tab} experience</h2><p>This area is part of the product prototype. Connect approved services and complete the required security, legal and operational reviews before enabling live features.</p><div className="placeholder-cards"><div><ShieldCheck/><strong>Secure by design</strong><span>Server-authoritative actions and audited changes.</span></div><div><Settings/><strong>Admin configurable</strong><span>Country, provider and feature availability.</span></div><div><Globe2/><strong>Built to expand</strong><span>Multi-region and multi-currency ready architecture.</span></div></div><button className="primary-button" onClick={() => choose('Overview')}>Back to overview <ChevronRight size={16}/></button></section>}
+        </section> : tab === 'Promotions' ? <CreatorPromotionWorkspace apiBase={apiBase} session={session} apiFetch={apiFetch}/> : <section className="tab-placeholder panel"><div className="placeholder-icon">{tab === 'Wallet' ? <Wallet/> : tab === 'Mining' ? <Pickaxe/> : tab === 'Game Hub' ? <Swords/> : tab === 'Rewards' ? <Gift/> : <Gem/>}</div><div className="panel-kicker">APKAYA {tab.toUpperCase()}</div><h2>{tab} experience</h2><p>This area is part of the product prototype. Connect approved services and complete the required security, legal and operational reviews before enabling live features.</p><div className="placeholder-cards"><div><ShieldCheck/><strong>Secure by design</strong><span>Server-authoritative actions and audited changes.</span></div><div><Settings/><strong>Admin configurable</strong><span>Country, provider and feature availability.</span></div><div><Globe2/><strong>Built to expand</strong><span>Multi-region and multi-currency ready architecture.</span></div></div><button className="primary-button" onClick={() => choose('Overview')}>Back to overview <ChevronRight size={16}/></button></section>}
         <footer className="footer"><span>© 2026 APKAYA. All rights reserved.</span><span>Preview environment · No real assets, mining or payouts connected.</span><span><ShieldCheck size={13}/> Built with security in mind</span></footer>
       </div>
     </main>

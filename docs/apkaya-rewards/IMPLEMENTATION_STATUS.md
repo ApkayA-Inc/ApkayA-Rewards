@@ -33,7 +33,7 @@ The merged creator promotion work is campaign intake and manual moderation only.
 
 1. Review and verify the merged PR #23 migration, Prisma schema, DTO validation, authorization, URL handling, rate limiting and audit behavior.
 2. Establish reliable CI that runs Prisma generation/validation, API build and API tests on pull requests; add PostgreSQL-backed migration/integration coverage.
-3. Build the creator-facing campaign management UI and Admin moderation UI against the existing API, with no public serving or payment activation.
+3. Review and verify the Creator Studio and Admin moderation UI implementation proposed on `feat/creator-promotion-workspace-ui`; it is not merged or build-verified.
 4. Add public sponsored placement delivery only as a separate gated milestone after policy/legal, moderation operations, privacy, budget-ledger, disclosure, provider and security sign-offs.
 
 ---

@@ -118,6 +118,10 @@ export function CreatorPromotionWorkspace({ apiBase, session, apiFetch }: Props)
       setError('Enter at least one valid two-letter ISO country code, separated by commas.')
       return
     }
+    if (countries.length > 20) {
+      setError('A campaign can target no more than 20 countries.')
+      return
+    }
     const payload = {
       title: form.title.trim(),
       description: form.description.trim(),

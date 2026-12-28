@@ -243,3 +243,18 @@ See CREATOR_PROMOTION_MARKETPLACE.md. Official policy references include YouTube
 ### Verification status
 
 No local build, Prisma validation, migration application, automated test execution or browser smoke test has been performed for this working branch. The new Admin workspace is code-complete as an initial UI integration but remains unverified. Do not describe the workspace or marketplace as production-ready.
+
+
+## Creator Promotion API foundation — 29 December 2026
+
+- Adds a Prisma campaign model and migration for creator-submitted promotional campaigns with DRAFT, PENDING_REVIEW, APPROVED, REJECTED, PAUSED and CANCELLED lifecycle states.
+- Adds authenticated creator endpoints to create, list, read, edit and submit campaigns.
+- Creator submission requires an active, email-verified standard USER account, content-rights confirmation and policy acceptance.
+- Adds an ADMIN/SUPER_ADMIN moderation queue and approve/reject/pause endpoints with required reasons and append-only administrator audit records.
+- Enforces campaign ownership, allowed status transitions, strict HTTPS YouTube host/path validation and canonical video URL normalization.
+- No public discovery feed, delivery/placement serving, billing, creator payouts, thumbnail uploads, YouTube OAuth/API/Analytics, playback tracking or reward triggers are implemented.
+- The API intentionally contains no field or event for YouTube subscribers, views, likes, comments, shares or watch time. It cannot be used to buy or reward those metrics.
+
+### Verification status
+
+No local TypeScript build, Prisma validation/generation, migration application, automated test execution or browser/API smoke test has been run. Tests were added for URL validation, verified creator gating, policy acceptance and moderation-state guards, but remain unexecuted. The migration and API must pass CI before this branch is considered ready for merge. Public campaign serving and commercial activation remain disabled.

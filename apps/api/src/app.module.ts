@@ -11,6 +11,7 @@ import { AdminModule } from './admin/admin.module';
 import { PaperTradingModule } from './paper-trading/paper-trading.module';
 import { UsersModule } from './users/users.module';
 import { VirtualMiningModule } from './virtual-mining/virtual-mining.module';
+import { PromotionsModule } from './promotions/promotions.module';
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -53,6 +54,7 @@ const envSchema = z.object({
     PaperTradingModule,
     UsersModule,
     VirtualMiningModule,
+    PromotionsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

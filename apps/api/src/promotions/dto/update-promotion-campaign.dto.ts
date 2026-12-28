@@ -1,4 +1,4 @@
-import { IsArray, IsBoolean, IsISO8601, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsISO8601, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
 
 export class UpdatePromotionCampaignDto {
   @IsOptional() @IsString() @Length(3, 120)
@@ -13,7 +13,7 @@ export class UpdatePromotionCampaignDto {
   @IsOptional() @IsString() @Length(2, 100)
   channelName?: string;
 
-  @IsOptional() @IsArray() @IsString({ each: true })
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @IsString({ each: true })
   @Matches(/^[A-Z]{2}$/, { each: true })
   targetCountries?: string[];
 

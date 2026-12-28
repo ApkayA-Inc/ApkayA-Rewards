@@ -55,6 +55,8 @@ model User {
   rewardFraudCasesResolved RewardFraudCase[] @relation("FraudCaseResolvedBy")
   rewardReversalRequestsCreated RewardReversalRequest[] @relation("RewardReversalRequestedBy")
   rewardReversalRequestsReviewed RewardReversalRequest[] @relation("RewardReversalReviewedBy")
+  promotionCampaignsCreated PromotionCampaign[] @relation("PromotionCampaignCreator")
+  promotionCampaignsReviewed PromotionCampaign[] @relation("PromotionCampaignReviewer")
 
   @@index([createdAt])
   @@index([status, role])
@@ -285,6 +287,44 @@ model RewardReversalRequest {
   @@index([caseId])
 }
 
+
+
+enum PromotionCampaignStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  PAUSED
+  CANCELLED
+}
+
+model PromotionCampaign {
+  id                    String                  @id @default(cuid())
+  creatorUserId         String
+  title                 String
+  description           String
+  destinationUrl        String
+  channelName           String
+  targetCountries       String[]                @default([])
+  language              String?
+  startsAt              DateTime?
+  endsAt                DateTime?
+  status                PromotionCampaignStatus @default(DRAFT)
+  creatorRightsConfirmed Boolean                @default(false)
+  policyAcceptedAt      DateTime?
+  submittedAt           DateTime?
+  reviewedByUserId      String?
+  reviewedAt            DateTime?
+  reviewReason          String?
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+  creator               User                    @relation("PromotionCampaignCreator", fields: [creatorUserId], references: [id], onDelete: Restrict)
+  reviewedBy            User?                   @relation("PromotionCampaignReviewer", fields: [reviewedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([creatorUserId, createdAt])
+  @@index([status, submittedAt])
+  @@index([reviewedByUserId, reviewedAt])
+}
 
 model AdminAuditLog {
   id          String   @id @default(cuid())

@@ -26,6 +26,7 @@ import {
   X, Zap, LogOut
 } from 'lucide-react'
 import './styles.css'
+import { AdminRewardRiskWorkspace } from './AdminRewardRiskWorkspace'
 
 type Tab = 'Overview' | 'Rewards' | 'Wallet' | 'Mining' | 'Game Hub' | 'Marketplace' | 'Paper Trading' | 'Settings' | 'Admin'
 
@@ -1093,6 +1094,7 @@ function App() {
         </section> : tab === 'Admin' ? <section className="admin-page">
           <div className="rewards-summary panel"><div><div className="panel-kicker">ADMIN CONTROL PLANE</div><h2>Account and mission management</h2><p>Administrative changes are role-protected and recorded in the append-only audit log.</p></div><div className="rewards-summary-icon"><ShieldCheck size={30}/></div></div>
           {adminError && <div className="auth-error" role="alert">{adminError}</div>}
+          <AdminRewardRiskWorkspace apiBase={apiBase} session={session} apiFetch={apiFetch}/>
           <Card className="admin-config-astryx" padding={4}>
             <AstryxStack gap={3}>
               <div className="admin-config-heading">

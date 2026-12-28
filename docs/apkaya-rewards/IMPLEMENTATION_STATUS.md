@@ -211,3 +211,35 @@ Current limitations:
 - No points-spending or redemption flow exists. The current shortfall behavior deliberately fails closed instead of creating a negative balance.
 - Fraud review is a human-operated case workflow, not automated fraud scoring or device/account graph detection.
 - The branch has not been locally built, Prisma-validated, migrated against PostgreSQL or tested. The mocked tests are not claimed as passing.
+
+
+## Reward-risk Admin workspace and creator-promotion planning — 29 December 2026
+
+### Repository / merge-chain clarification
+
+PR #20 was merged into main. PR #21 was then merged into the PR #20 branch, not directly into main. This working branch is based on the PR #21 merge commit so the reward-expiry, reversal and fraud-review backend is included in the proposed change set. Do not treat PR #21 as already present on main until this branch's changes are reviewed and merged through a PR targeting main.
+
+### Admin reward-risk workspace UI
+
+- Adds a React Admin reward-risk workspace connected to the existing reward-case, reversal-request and expiry-processing endpoints.
+- Displays a manual fraud-case queue with status, user, severity/category context and linked-ledger counts.
+- Opens case details and linked ledger entries; supports OPEN → IN_REVIEW and IN_REVIEW → RESOLVED/DISMISSED with required resolution notes and operator reason.
+- Displays reversal requests and exposes approve/reject controls only to SUPER_ADMIN users who are not the requester. The API remains authoritative for maker-checker enforcement.
+- Exposes a SUPER_ADMIN-only, reason-required, bounded expiry batch action with confirmation and review-required count feedback.
+- Keeps fraud determinations human-operated; no automated scoring or automatic account suspension is introduced.
+
+This UI has not yet been locally built or browser-tested. It depends on the reward-risk backend and Prisma migration already included in the branch ancestry.
+
+### Creator Promotion Marketplace — proposed, not implemented
+
+- Adds a product and technical specification for a sponsored creator-discovery marketplace using ApkayA-owned promotional placements.
+- Explicitly excludes paid or rewarded YouTube views, watch time, subscribers, likes, comments, shares, sub4sub, view exchanges, bots, forced playback and metric guarantees.
+- MVP proposal uses creator-submitted metadata and destination links, manual pre-approval, sponsored disclosure, internal sandbox budgets and reporting limited to ApkayA placement delivery.
+- No YouTube OAuth, YouTube Analytics ingestion, YouTube API data or reward integration is included in the first phase.
+- Commercial campaigns remain disabled until country-level legal review, provider approval, moderation operations, budget/ledger controls, privacy assessment and security review are complete.
+
+See CREATOR_PROMOTION_MARKETPLACE.md. Official policy references include YouTube's Fake Engagement policy and YouTube API Services Developer Policies. The policy documents must be rechecked before each release.
+
+### Verification status
+
+No local build, Prisma validation, migration application, automated test execution or browser smoke test has been performed for this working branch. The new Admin workspace is code-complete as an initial UI integration but remains unverified. Do not describe the workspace or marketplace as production-ready.

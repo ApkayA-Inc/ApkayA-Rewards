@@ -46,6 +46,7 @@ For a new developer or AI coding agent, read [AI Developer Handoff](AI_DEVELOPER
 - [Mining, Blockchain and APKYA Technical Plan](MINING_BLOCKCHAIN_AND_APKYA.md)
 - [Mobile and Game Technical Plan](MOBILE_AND_GAME_TECHNICAL_PLAN.md)
 - [Episodes and Gamification Plan](EPISODES_AND_GAMIFICATION_PLAN.md)
+- [Creator Promotion Marketplace](CREATOR_PROMOTION_MARKETPLACE.md)
 
 See [SUMMARY.md](SUMMARY.md) for the complete table of contents.
 

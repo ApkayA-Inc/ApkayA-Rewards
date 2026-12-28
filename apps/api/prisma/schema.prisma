@@ -301,12 +301,12 @@ enum PromotionCampaignStatus {
 model PromotionCampaign {
   id                    String                  @id @default(cuid())
   creatorUserId         String
-  title                 String
-  description           String
+  title                 String                  @db.VarChar(120)
+  description           String                  @db.VarChar(1000)
   destinationUrl        String
-  channelName           String
+  channelName           String                  @db.VarChar(100)
   targetCountries       String[]                @default([])
-  language              String?
+  language              String?                 @db.VarChar(35)
   startsAt              DateTime?
   endsAt                DateTime?
   status                PromotionCampaignStatus @default(DRAFT)
@@ -315,7 +315,7 @@ model PromotionCampaign {
   submittedAt           DateTime?
   reviewedByUserId      String?
   reviewedAt            DateTime?
-  reviewReason          String?
+  reviewReason          String?                 @db.VarChar(1000)
   createdAt             DateTime                @default(now())
   updatedAt             DateTime                @updatedAt
   creator               User                    @relation("PromotionCampaignCreator", fields: [creatorUserId], references: [id], onDelete: Restrict)

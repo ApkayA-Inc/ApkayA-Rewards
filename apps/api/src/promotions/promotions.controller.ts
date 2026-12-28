@@ -2,6 +2,7 @@ import {
   Body, Controller, DefaultValuePipe, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { Throttle } from '@nestjs/throttler';
 import { UserRole } from '@prisma/client';
 import { AuthenticatedUser, CurrentUser } from '../auth/current-user.decorator';
 import { Roles } from '../auth/roles.decorator';
@@ -17,6 +18,7 @@ export class CreatorPromotionsController {
   constructor(private readonly promotions: PromotionsService) {}
 
   @Post()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   create(@CurrentUser() actor: AuthenticatedUser, @Body() dto: CreatePromotionCampaignDto) {
     return this.promotions.create(actor, dto);
   }
@@ -37,6 +39,7 @@ export class CreatorPromotionsController {
   }
 
   @Post(':campaignId/submit')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   submit(@CurrentUser() actor: AuthenticatedUser, @Param('campaignId') id: string) {
     return this.promotions.submit(actor, id);
   }

@@ -1,5 +1,44 @@
 # Implementation Status
 
+## Current repository state — 29 December 2026
+
+**Default branch:** `main`  
+**Latest completed implementation slice:** Creator campaign submission and admin moderation API (PR #23).  
+**Latest known merge commit:** `80319303f03b36bbff5350bf41ecbd0c0dd3b33d`.
+
+### Confirmed merged pull requests
+
+- PR #20 — campaign approval version checks.
+- PR #21 — reward expiry, reversals and fraud review backend.
+- PR #22 — reward-risk Admin workspace and creator-promotion policy.
+- PR #23 — creator campaign intake and admin moderation API.
+
+All four pull requests are closed and reported as merged by GitHub. PR #23 adds 12 files, including the Prisma migration/schema changes, creator/admin controllers and service, DTOs, tests, and documentation.
+
+### Current verification facts
+
+- The PR #23 head commit has no GitHub Actions workflow runs returned for the `pull_request` event.
+- The PR #23 merge commit has no GitHub Actions workflow runs returned for the `push` event.
+- The available combined commit statuses show GitBook checks passing; they do not demonstrate that the API builds or tests pass.
+- The API package defines `prebuild: prisma generate`, `build: nest build`, and `test: node --test test/*.test.cjs`. These commands have not been verified in this environment.
+- No local TypeScript build, Prisma validation/generation, migration application, automated test execution, PostgreSQL integration/concurrency test or browser smoke test has been performed here.
+
+**Verification conclusion:** the code is merged, but the application remains unverified. Do not describe the merged work as build-verified, tested, or production-ready.
+
+### Creator promotion capability boundary
+
+The merged creator promotion work is campaign intake and manual moderation only. It does not provide public discovery, campaign delivery/placement serving, billing, payouts, impression accounting, YouTube OAuth/API/Analytics, playback tracking, or reward triggers. Approval is not publication. No paid/rewarded YouTube views, subscribers, watch time, likes, comments, shares, or engagement exchanges may be implemented.
+
+### Next implementation priorities
+
+1. Review and verify the merged PR #23 migration, Prisma schema, DTO validation, authorization, URL handling, rate limiting and audit behavior.
+2. Establish reliable CI that runs Prisma generation/validation, API build and API tests on pull requests; add PostgreSQL-backed migration/integration coverage.
+3. Build the creator-facing campaign management UI and Admin moderation UI against the existing API, with no public serving or payment activation.
+4. Add public sponsored placement delivery only as a separate gated milestone after policy/legal, moderation operations, privacy, budget-ledger, disclosure, provider and security sign-offs.
+
+---
+
+
 **Current milestone:** Reward expiry, reversals and fraud review  
 **Branch:** `feat/reward-expiry-reversals-fraud-review` (stacked on the campaign-approval correction in PR #20)  
 **Repository state:** PR #19 campaign budgets and independent approval governance is merged into `main`. PR #20 is open with two governance corrections. This branch contains the next reward-risk milestone and is not merged or build-verified. GitHub Actions currently reports no workflow runs for this repository.

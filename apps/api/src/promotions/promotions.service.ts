@@ -121,8 +121,8 @@ export class PromotionsService {
       if (![PromotionCampaignStatus.DRAFT, PromotionCampaignStatus.REJECTED].includes(before.status)) {
         throw new ConflictException('Only draft or rejected campaigns can be edited. Submit a new campaign after review if needed.');
       }
-      if (dto.acceptsPromotionPolicy !== true || dto.creatorRightsConfirmed !== true) {
-        throw new BadRequestException('Confirm content rights and accept the Creator Promotion Policy to save changes.');
+      if (dto.acceptsPromotionPolicy === false || dto.creatorRightsConfirmed === false) {
+        throw new BadRequestException('Content rights confirmation and Creator Promotion Policy acceptance cannot be withdrawn on an active draft.');
       }
       const startsAt = dto.startsAt !== undefined ? (dto.startsAt ? new Date(dto.startsAt) : null) : before.startsAt;
       const endsAt = dto.endsAt !== undefined ? (dto.endsAt ? new Date(dto.endsAt) : null) : before.endsAt;

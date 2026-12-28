@@ -127,7 +127,7 @@ export function AdminRewardRiskWorkspace({ apiBase, session, apiFetch }: Props) 
       const result = await request('/admin/reward-expiry/process?limit=100', {
         method: 'POST', body: JSON.stringify({ reason: expiryReason.trim() }),
       })
-      setExpiryReason(''); setNotice('Expiry batch completed. ' + (result.processed ?? 0) + ' entries processed; ' + (result.flagged ?? 0) + ' cases flagged.')
+      setExpiryReason(''); setNotice('Expiry batch completed. ' + (result.processed ?? 0) + ' entries processed; ' + (result.reviewRequired ?? 0) + ' cases flagged.')
       await load()
     } catch (err) { setError(err instanceof Error ? err.message : 'Unable to process expiry batch.') }
     finally { setBusy('') }

@@ -122,6 +122,7 @@ export function CreatorPromotionWorkspace({ apiBase, session, apiFetch }: Props)
       setError('A campaign can target no more than 20 countries.')
       return
     }
+    const wasEditing = Boolean(editingId)
     const payload = {
       title: form.title.trim(),
       description: form.description.trim(),
@@ -141,7 +142,7 @@ export function CreatorPromotionWorkspace({ apiBase, session, apiFetch }: Props)
         body: JSON.stringify(payload),
       })
       resetForm()
-      setNotice(editingId ? 'Draft updated. Submit it again when it is ready for review.' : 'Draft created. Review the details and submit it for manual moderation.')
+      setNotice(wasEditing ? 'Draft updated. Submit it again when it is ready for review.' : 'Draft created. Review the details and submit it for manual moderation.')
       await load()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save campaign draft.')

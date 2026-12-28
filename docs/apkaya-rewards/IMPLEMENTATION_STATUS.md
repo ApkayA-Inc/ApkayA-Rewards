@@ -21,6 +21,7 @@ All four pull requests are closed and reported as merged by GitHub. PR #23 adds 
 - The PR #23 merge commit has no GitHub Actions workflow runs returned for the `push` event.
 - The available combined commit statuses show GitBook checks passing; they do not demonstrate that the API builds or tests pass.
 - The API package defines `prebuild: prisma generate`, `build: nest build`, and `test: node --test test/*.test.cjs`. These commands have not been verified in this environment.
+- No root `package-lock.json` was found on `main`; the web package also uses floating `latest` dependency declarations. Reproducible CI should first pin those dependencies and commit a workspace lockfile.
 - No local TypeScript build, Prisma validation/generation, migration application, automated test execution, PostgreSQL integration/concurrency test or browser smoke test has been performed here.
 
 **Verification conclusion:** the code is merged, but the application remains unverified. Do not describe the merged work as build-verified, tested, or production-ready.

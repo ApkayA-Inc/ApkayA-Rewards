@@ -49,6 +49,12 @@ model User {
   configVersionsPublished PlatformConfigVersion[] @relation("ConfigVersionPublishedBy")
   missionsCreated Mission[] @relation("MissionCreatedBy")
   missionsApproved Mission[] @relation("MissionApprovedBy")
+  rewardFraudCases RewardFraudCase[] @relation("FraudCaseSubject")
+  rewardFraudCasesCreated RewardFraudCase[] @relation("FraudCaseCreatedBy")
+  rewardFraudCasesAssigned RewardFraudCase[] @relation("FraudCaseAssignedTo")
+  rewardFraudCasesResolved RewardFraudCase[] @relation("FraudCaseResolvedBy")
+  rewardReversalRequestsCreated RewardReversalRequest[] @relation("RewardReversalRequestedBy")
+  rewardReversalRequestsReviewed RewardReversalRequest[] @relation("RewardReversalReviewedBy")
 
   @@index([createdAt])
   @@index([status, role])
@@ -120,6 +126,7 @@ model Mission {
   approvedBy User? @relation("MissionApprovedBy", fields: [approvedByUserId], references: [id], onDelete: Restrict)
   startsAt     DateTime?
   endsAt       DateTime?
+  rewardExpiresAt DateTime?
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
   progress     MissionProgress[]
@@ -129,6 +136,7 @@ model Mission {
   @@index([trigger, status])
   @@index([approvalStatus, status])
   @@index([createdByUserId, createdAt])
+  @@index([rewardExpiresAt])
 }
 
 model MissionProgress {
@@ -138,6 +146,7 @@ model MissionProgress {
   periodKey   String
   progress    Int       @default(0)
   rewardAmountSnapshot BigInt
+  rewardExpiresAtSnapshot DateTime?
   completedAt DateTime?
   claimedAt   DateTime?
   createdAt   DateTime  @default(now())
@@ -161,14 +170,119 @@ model RewardLedgerEntry {
   idempotencyKey String           @unique
   description    String
   metadata       Json?
+  expiresAt      DateTime?
+  reversesEntryId String?
   createdAt      DateTime         @default(now())
   user           User             @relation(fields: [userId], references: [id], onDelete: Restrict)
   account        RewardAccount    @relation(fields: [accountId], references: [id], onDelete: Restrict)
   mission        Mission?         @relation(fields: [missionId], references: [id], onDelete: Restrict)
+  reversesEntry  RewardLedgerEntry? @relation("RewardLedgerReversals", fields: [reversesEntryId], references: [id], onDelete: Restrict)
+  reversalEntries RewardLedgerEntry[] @relation("RewardLedgerReversals")
+  fraudCaseLinks RewardFraudCaseEntry[]
+  reversalRequestsSource RewardReversalRequest[] @relation("RewardReversalSource")
+  reversalRequestApplied RewardReversalRequest? @relation("RewardReversalApplied")
 
   @@index([userId, createdAt])
   @@index([accountId, createdAt])
   @@index([missionId])
+  @@index([expiresAt, type])
+  @@index([reversesEntryId])
+}
+
+
+enum RewardFraudCaseStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+enum RewardFraudCaseSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum RewardFraudCaseCategory {
+  SUSPICIOUS_ACTIVITY
+  DUPLICATE_REWARD
+  REFERRAL_ABUSE
+  PROVIDER_EVENT
+  EXPIRY_BALANCE_SHORTFALL
+  OTHER
+}
+
+enum RewardReversalRequestStatus {
+  PENDING_APPROVAL
+  REJECTED
+  APPLIED
+}
+
+model RewardFraudCase {
+  id                String                  @id @default(cuid())
+  userId            String
+  status            RewardFraudCaseStatus   @default(OPEN)
+  severity          RewardFraudCaseSeverity
+  category          RewardFraudCaseCategory
+  summary           String
+  evidence          Json?
+  dedupeKey         String?                 @unique
+  createdByUserId   String
+  assignedToUserId  String?
+  resolvedByUserId  String?
+  resolutionNotes   String?
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+  resolvedAt        DateTime?
+  user              User                    @relation("FraudCaseSubject", fields: [userId], references: [id], onDelete: Restrict)
+  createdBy         User                    @relation("FraudCaseCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  assignedTo        User?                   @relation("FraudCaseAssignedTo", fields: [assignedToUserId], references: [id], onDelete: Restrict)
+  resolvedBy        User?                   @relation("FraudCaseResolvedBy", fields: [resolvedByUserId], references: [id], onDelete: Restrict)
+  ledgerEntries     RewardFraudCaseEntry[]
+  reversalRequests  RewardReversalRequest[]
+
+  @@index([status, severity, createdAt])
+  @@index([userId, createdAt])
+  @@index([assignedToUserId, status])
+}
+
+model RewardFraudCaseEntry {
+  id             String            @id @default(cuid())
+  caseId         String
+  ledgerEntryId  String
+  createdAt      DateTime          @default(now())
+  fraudCase      RewardFraudCase   @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  ledgerEntry    RewardLedgerEntry @relation(fields: [ledgerEntryId], references: [id], onDelete: Restrict)
+
+  @@unique([caseId, ledgerEntryId])
+  @@index([ledgerEntryId])
+}
+
+model RewardReversalRequest {
+  id                  String                      @id @default(cuid())
+  sourceEntryId       String
+  caseId              String?
+  amount              BigInt
+  status              RewardReversalRequestStatus @default(PENDING_APPROVAL)
+  reason              String
+  decisionReason      String?
+  requestedByUserId   String
+  reviewedByUserId    String?
+  appliedLedgerEntryId String?                    @unique
+  idempotencyKey      String                      @unique
+  createdAt           DateTime                    @default(now())
+  updatedAt           DateTime                    @updatedAt
+  reviewedAt          DateTime?
+  sourceEntry         RewardLedgerEntry           @relation("RewardReversalSource", fields: [sourceEntryId], references: [id], onDelete: Restrict)
+  fraudCase           RewardFraudCase?            @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  requestedBy         User                        @relation("RewardReversalRequestedBy", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  reviewedBy          User?                       @relation("RewardReversalReviewedBy", fields: [reviewedByUserId], references: [id], onDelete: Restrict)
+  appliedLedgerEntry  RewardLedgerEntry?          @relation("RewardReversalApplied", fields: [appliedLedgerEntryId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@index([sourceEntryId, status])
+  @@index([caseId])
 }
 
 

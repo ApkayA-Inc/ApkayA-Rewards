@@ -165,7 +165,7 @@ Admin routes require ADMIN or SUPER_ADMIN. A creator cannot review their own cam
 
 ## Creator Studio and Admin moderation UI — implementation branch
 
-The web client now has a proposed Promotions workspace on `feat/creator-promotion-workspace-ui`:
+The web client has a proposed Promotions workspace in [PR #24](https://github.com/ApkayA-Inc/ApkayA-Rewards/pull/24), branch `feat/creator-promotion-workspace-ui`:
 
 - Standard USER accounts can create campaign drafts, edit DRAFT/REJECTED campaigns, review their own submission status and submit drafts for manual review.
 - The form captures title, channel display name, YouTube destination, description, country targeting, language, optional schedule, content-rights confirmation and promotion-policy acceptance.

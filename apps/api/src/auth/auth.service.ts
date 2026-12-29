@@ -24,6 +24,7 @@ const publicUser = (user: User) => ({
   role: user.role,
   status: user.status,
   emailVerifiedAt: user.emailVerifiedAt,
+  mfaEnabledAt: user.mfaEnabledAt,
   createdAt: user.createdAt,
 });
 

@@ -67,14 +67,20 @@ export class MfaService {
     return String(binary % 1_000_000).padStart(6, '0');
   }
 
-  private validTotp(secret: string, supplied: string): boolean {
-    if (!/^\d{6}$/.test(supplied)) return false;
+  private matchingTotpCounter(secret: string, supplied: string): number | null {
+    if (!/^\d{6}$/.test(supplied)) return null;
     const candidate = Buffer.from(supplied);
-    for (const drift of [-30_000, 0, 30_000]) {
-      const expected = Buffer.from(this.totp(secret, Date.now() + drift));
-      if (timingSafeEqual(candidate, expected)) return true;
+    const current = Math.floor(Date.now() / 30_000);
+    for (const drift of [-1, 0, 1]) {
+      const counter = current + drift;
+      const expected = Buffer.from(this.totp(secret, counter * 30_000));
+      if (timingSafeEqual(candidate, expected)) return counter;
     }
-    return false;
+    return null;
+  }
+
+  private validTotp(secret: string, supplied: string): boolean {
+    return this.matchingTotpCounter(secret, supplied) !== null;
   }
 
   async beginSetup(userId: string, email: string) {
@@ -97,7 +103,7 @@ export class MfaService {
     await this.prisma.$transaction(async (tx) => {
       const changed = await tx.user.updateMany({
         where: { id: userId, mfaEnabledAt: null, mfaPendingSecretCiphertext: user.mfaPendingSecretCiphertext },
-        data: { mfaSecretCiphertext: user.mfaPendingSecretCiphertext, mfaPendingSecretCiphertext: null, mfaEnabledAt: new Date() },
+        data: { mfaSecretCiphertext: user.mfaPendingSecretCiphertext, mfaPendingSecretCiphertext: null, mfaEnabledAt: new Date(), mfaLastCounter: BigInt(this.matchingTotpCounter(secret, code)!) },
       });
       if (changed.count !== 1) throw new ConflictException('MFA setup changed. Start again.');
       await tx.mfaRecoveryCode.deleteMany({ where: { userId } });
@@ -131,7 +137,11 @@ export class MfaService {
       throw new UnauthorizedException('MFA challenge is invalid or expired. Sign in again.');
     }
     const secret = this.decrypt(record.user.mfaSecretCiphertext);
-    const totpValid = this.validTotp(secret, code);
+    const matchedCounter = this.matchingTotpCounter(secret, code);
+    const totpValid = matchedCounter !== null;
+    if (matchedCounter !== null && record.user.mfaLastCounter !== null && BigInt(matchedCounter) <= record.user.mfaLastCounter) {
+      throw new UnauthorizedException('This authenticator code has already been used. Wait for the next code.');
+    }
     const recoveryHash = hashToken(code.toUpperCase());
     const recovery = totpValid ? null : await this.prisma.mfaRecoveryCode.findFirst({ where: { userId: record.userId, codeHash: recoveryHash, usedAt: null } });
     if (!totpValid && !recovery) {
@@ -141,6 +151,13 @@ export class MfaService {
     await this.prisma.$transaction(async (tx) => {
       const consumed = await tx.mfaLoginChallenge.updateMany({ where: { id: record.id, consumedAt: null, expiresAt: { gt: now }, attempts: { lt: 5 } }, data: { consumedAt: now } });
       if (consumed.count !== 1) throw new UnauthorizedException('MFA challenge is invalid or expired. Sign in again.');
+      if (matchedCounter !== null) {
+        const counterUpdate = await tx.user.updateMany({
+          where: { id: record.userId, mfaLastCounter: record.user.mfaLastCounter },
+          data: { mfaLastCounter: BigInt(matchedCounter) },
+        });
+        if (counterUpdate.count !== 1) throw new UnauthorizedException('This authenticator code has already been used. Wait for the next code.');
+      }
       if (recovery) {
         const used = await tx.mfaRecoveryCode.updateMany({ where: { id: recovery.id, usedAt: null }, data: { usedAt: now } });
         if (used.count !== 1) throw new UnauthorizedException('Recovery code has already been used.');

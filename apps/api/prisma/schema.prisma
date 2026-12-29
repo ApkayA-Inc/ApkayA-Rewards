@@ -30,6 +30,7 @@ model User {
   emailVerifiedAt DateTime?
   tokenVersion    Int        @default(0)
   mfaEnabledAt    DateTime?
+  mfaLastCounter  BigInt?
   mfaSecretCiphertext String?
   mfaPendingSecretCiphertext String?
   createdAt       DateTime   @default(now())

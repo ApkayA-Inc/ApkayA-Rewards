@@ -1,5 +1,6 @@
 ALTER TABLE "User"
   ADD COLUMN "mfaEnabledAt" TIMESTAMP(3),
+  ADD COLUMN "mfaLastCounter" BIGINT,
   ADD COLUMN "mfaSecretCiphertext" TEXT,
   ADD COLUMN "mfaPendingSecretCiphertext" TEXT;
 

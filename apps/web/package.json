@@ -9,18 +9,18 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@vitejs/plugin-react": "latest",
-    "vite": "latest",
-    "typescript": "latest",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "lucide-react": "latest",
+    "@vitejs/plugin-react": "6.4.0",
+    "vite": "8.4.5",
+    "typescript": "5.9.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "lucide-react": "1.96.0",
     "@astryxdesign/core": "0.7.37",
     "@astryxdesign/theme-neutral": "0.7.37",
-    "@stylexjs/stylex": "^0.19.0"
+    "@stylexjs/stylex": "0.19.0"
   },
   "devDependencies": {
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0"
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0"
   }
 }

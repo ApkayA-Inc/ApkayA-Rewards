@@ -3,8 +3,9 @@
 ## Current repository state — 29 December 2026
 
 **Default branch:** `main`  
-**Latest completed implementation slice:** Creator campaign submission and admin moderation API (PR #23). The Creator Studio UI is proposed in open draft PR #24.  
-**Latest known merge commit:** `80319303f03b36bbff5350bf41ecbd0c0dd3b33d`.
+**Latest merged feature:** Creator Studio and Admin moderation workspace (PR #24).  
+**Current CI milestone:** `chore/ci-reproducible-builds` (proposed in PR #25).  
+**Latest known PR #24 merge commit:** `766ddb0b4a4cb79ae0344f755b644e664496f221`.
 
 ### Confirmed merged pull requests
 
@@ -12,30 +13,29 @@
 - PR #21 — reward expiry, reversals and fraud review backend.
 - PR #22 — reward-risk Admin workspace and creator-promotion policy.
 - PR #23 — creator campaign intake and admin moderation API.
+- PR #24 — Creator Studio and Admin moderation UI.
 
-All four pull requests are closed and reported as merged by GitHub. PR #23 adds 12 files, including the Prisma migration/schema changes, creator/admin controllers and service, DTOs, tests, and documentation.
+### Verification facts and current blockers
 
-### Current verification facts
+- PR #23 and PR #24 are merged, but their code was not locally built or tested during implementation.
+- No successful API/web build or PostgreSQL migration verification is being claimed for those merges.
+- Before this CI milestone, the repository had no root npm workspace lockfile and the web package declared floating `latest` dependencies.
+- The CI proposal pins direct web dependencies, pins Node/npm, generates a root workspace lockfile on the dedicated CI branch, and then uses `npm ci` for locked installs.
+- The proposed workflow validates Prisma, applies all migrations to a clean PostgreSQL 16 service, builds the web and API packages, and runs the API Node test suite.
+- The CI workflow has not yet run. Its first push to `chore/ci-reproducible-builds` must be allowed to create and push `package-lock.json`; the repository's Actions settings must permit the workflow's `GITHUB_TOKEN` to write repository contents.
 
-- The PR #23 head commit has no GitHub Actions workflow runs returned for the `pull_request` event.
-- The PR #23 merge commit has no GitHub Actions workflow runs returned for the `push` event.
-- The available combined commit statuses show GitBook checks passing; they do not demonstrate that the API builds or tests pass.
-- The API package defines `prebuild: prisma generate`, `build: nest build`, and `test: node --test test/*.test.cjs`. These commands have not been verified in this environment.
-- No root `package-lock.json` was found on `main`; the web package also uses floating `latest` dependency declarations. Reproducible CI should first pin those dependencies and commit a workspace lockfile.
-- No local TypeScript build, Prisma validation/generation, migration application, automated test execution, PostgreSQL integration/concurrency test or browser smoke test has been performed here.
-
-**Verification conclusion:** the code is merged, but the application remains unverified. Do not describe the merged work as build-verified, tested, or production-ready.
+**Verification conclusion:** merged feature code remains unverified until the new CI workflow completes successfully. A green build/migration/unit-test workflow is necessary but does not replace browser testing, security review, real concurrency testing or production-readiness approval.
 
 ### Creator promotion capability boundary
 
-The merged creator promotion work is campaign intake and manual moderation only. It does not provide public discovery, campaign delivery/placement serving, billing, payouts, impression accounting, YouTube OAuth/API/Analytics, playback tracking, or reward triggers. Approval is not publication. No paid/rewarded YouTube views, subscribers, watch time, likes, comments, shares, or engagement exchanges may be implemented.
+The merged creator promotion work is campaign intake and human moderation only. It does not provide public discovery, campaign delivery/placement serving, billing, payouts, impression accounting, YouTube OAuth/API/Analytics, playback tracking or reward triggers. Approval is not publication. No paid/rewarded YouTube views, subscribers, watch time, likes, comments, shares or engagement exchanges may be implemented.
 
 ### Next implementation priorities
 
-1. Review and verify the merged PR #23 migration, Prisma schema, DTO validation, authorization, URL handling, rate limiting and audit behavior.
-2. Establish reliable CI that runs Prisma generation/validation, API build and API tests on pull requests; add PostgreSQL-backed migration/integration coverage.
-3. Review and verify draft PR #24 (Creator Studio and Admin moderation UI); it is not merged or build-verified.
-4. Add public sponsored placement delivery only as a separate gated milestone after policy/legal, moderation operations, privacy, budget-ledger, disclosure, provider and security sign-offs.
+1. Complete the reproducible dependency lock and verify the new CI workflow.
+2. Fix any build, Prisma migration or API test failures surfaced by CI.
+3. Add PostgreSQL-backed integration and concurrency tests, plus browser smoke tests for Creator Studio and Admin moderation.
+4. Keep public sponsored placement delivery as a separate gated milestone after policy/legal, moderation operations, privacy, budget-ledger, disclosure, provider and security sign-offs.
 
 ---
 

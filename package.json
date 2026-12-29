@@ -1,14 +1,23 @@
 {
-  "name":"apkaya-rewards",
-  "private":true,
-  "workspaces":["apps/web","apps/api"],
-  "scripts":{
-    "dev":"npm --workspace apps/web run dev",
-    "dev:api":"npm --workspace apps/api run start:dev",
-    "build":"npm run build --workspace apps/web && npm run build --workspace apps/api",
-    "build:web":"npm run build --workspace apps/web",
-    "build:api":"npm run build --workspace apps/api",
-    "db:generate":"npm run prisma:generate --workspace apps/api"
+  "name": "apkaya-rewards",
+  "private": true,
+  "workspaces": [
+    "apps/web",
+    "apps/api"
+  ],
+  "scripts": {
+    "dev": "npm --workspace apps/web run dev",
+    "dev:api": "npm --workspace apps/api run start:dev",
+    "build": "npm run build --workspace apps/web && npm run build --workspace apps/api",
+    "build:web": "npm run build --workspace apps/web",
+    "build:api": "npm run build --workspace apps/api",
+    "db:generate": "npm run prisma:generate --workspace apps/api",
+    "test:api": "npm test --workspace apps/api",
+    "db:validate": "npm exec --workspace apps/api -- prisma validate --schema prisma/schema.prisma",
+    "db:deploy": "npm run prisma:deploy --workspace apps/api"
   },
-  "engines":{"node":">=22.0.0"}
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "packageManager": "npm@10.9.2"
 }

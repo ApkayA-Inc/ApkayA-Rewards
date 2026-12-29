@@ -1,0 +1,96 @@
+name: ApkayA CI
+
+on:
+  push:
+    branches:
+      - chore/ci-reproducible-builds
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apkaya-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bootstrap-lockfile:
+    name: Generate and commit workspace lockfile
+    if: github.event_name == 'push' && github.ref == 'refs/heads/chore/ci-reproducible-builds'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 15
+    steps:
+      - name: Check out the CI branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: true
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.16.0
+      - name: Pin npm
+        run: npm install --global npm@10.9.2
+      - name: Generate npm workspace lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit lockfile when changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo "Workspace lockfile is already up to date."
+          else
+            git commit -m "chore: add reproducible npm workspace lockfile"
+            git push
+          fi
+
+  verify:
+    name: Build, migrate and test
+    needs: bootstrap-lockfile
+    if: needs.bootstrap-lockfile.result == 'success' || needs.bootstrap-lockfile.result == 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: apkaya
+          POSTGRES_PASSWORD: apkaya_ci_password
+          POSTGRES_DB: apkaya_rewards_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U apkaya -d apkaya_rewards_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://apkaya:apkaya_ci_password@localhost:5432/apkaya_rewards_ci?schema=public
+      NODE_ENV: test
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.16.0
+      - name: Pin npm
+        run: npm install --global npm@10.9.2
+      - name: Install locked workspace dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Validate Prisma schema
+        run: npm run db:validate
+      - name: Apply migrations to clean PostgreSQL
+        run: npm run db:deploy
+      - name: Build web and API
+        run: npm run build
+      - name: Run API unit tests
+        run: npm run test:api

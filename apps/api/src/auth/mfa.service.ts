@@ -98,12 +98,13 @@ export class MfaService {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { mfaEnabledAt: true, mfaPendingSecretCiphertext: true } });
     if (!user || user.mfaEnabledAt || !user.mfaPendingSecretCiphertext) throw new BadRequestException('Start MFA setup before confirming it.');
     const secret = this.decrypt(user.mfaPendingSecretCiphertext);
-    if (!this.validTotp(secret, code)) throw new UnauthorizedException('The authenticator code is invalid.');
+    const setupCounter = this.matchingTotpCounter(secret, code);
+    if (setupCounter === null) throw new UnauthorizedException('The authenticator code is invalid.');
     const recoveryCodes = Array.from({ length: 10 }, () => randomBytes(5).toString('hex').toUpperCase());
     await this.prisma.$transaction(async (tx) => {
       const changed = await tx.user.updateMany({
         where: { id: userId, mfaEnabledAt: null, mfaPendingSecretCiphertext: user.mfaPendingSecretCiphertext },
-        data: { mfaSecretCiphertext: user.mfaPendingSecretCiphertext, mfaPendingSecretCiphertext: null, mfaEnabledAt: new Date(), mfaLastCounter: BigInt(this.matchingTotpCounter(secret, code)!) },
+        data: { mfaSecretCiphertext: user.mfaPendingSecretCiphertext, mfaPendingSecretCiphertext: null, mfaEnabledAt: new Date(), mfaLastCounter: BigInt(setupCounter) },
       });
       if (changed.count !== 1) throw new ConflictException('MFA setup changed. Start again.');
       await tx.mfaRecoveryCode.deleteMany({ where: { userId } });

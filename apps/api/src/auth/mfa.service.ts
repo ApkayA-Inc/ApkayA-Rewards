@@ -84,6 +84,7 @@ export class MfaService {
   }
 
   async beginSetup(userId: string, email: string) {
+    this.key();
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { mfaEnabledAt: true } });
     if (!user) throw new UnauthorizedException();
     if (user.mfaEnabledAt) throw new ConflictException('MFA is already enabled.');

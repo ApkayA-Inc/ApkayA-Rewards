@@ -145,12 +145,19 @@ export class AuthService {
 
     if (user.mfaEnabledAt) {
       const challenge = randomBytes(32).toString('base64url');
-      await this.prisma.mfaLoginChallenge.create({
-        data: {
-          userId: user.id,
-          tokenHash: createHash('sha256').update(challenge).digest('hex'),
-          expiresAt: new Date(Date.now() + 5 * 60 * 1000),
-        },
+      await this.prisma.$transaction(async (tx) => {
+        const now = new Date();
+        await tx.mfaLoginChallenge.updateMany({
+          where: { userId: user.id, consumedAt: null },
+          data: { consumedAt: now },
+        });
+        await tx.mfaLoginChallenge.create({
+          data: {
+            userId: user.id,
+            tokenHash: createHash('sha256').update(challenge).digest('hex'),
+            expiresAt: new Date(now.getTime() + 5 * 60 * 1000),
+          },
+        });
       });
       return { mfaRequired: true, challenge, challengeExpiresIn: 300 };
     }

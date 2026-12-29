@@ -118,7 +118,7 @@ export class MfaService {
       await tx.mfaRecoveryCode.deleteMany({ where: { userId } });
       await tx.mfaLoginChallenge.deleteMany({ where: { userId } });
       await tx.authSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'MFA_DISABLED' } });
-      await tx.refreshToken.updateMany({ where: { session: { userId }, revokedAt: null }, data: { revokedAt: new Date() } });
+      await tx.refreshToken.updateMany({ where: { session: { is: { userId } }, revokedAt: null }, data: { revokedAt: new Date() } });
     });
     return { disabled: true, sessionsRevoked: true };
   }

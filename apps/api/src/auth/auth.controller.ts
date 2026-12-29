@@ -127,7 +127,13 @@ export class AuthController {
   @Post('mfa/disable')
   @UseGuards(AuthGuard('jwt'))
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
-  disableMfa(@CurrentUser() user: AuthenticatedUser, @Body() dto: DisableMfaDto) {
+  disableMfa(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: DisableMfaDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    response.setHeader('Cache-Control', 'no-store');
+    this.clearRefreshCookie(response);
     return this.auth.disableMfa(user.userId, dto.password, dto.code);
   }
 

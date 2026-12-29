@@ -3,7 +3,7 @@
 ## Current repository state — 29 December 2026
 
 **Default branch:** `main`  
-**Latest completed implementation slice:** Creator campaign submission and admin moderation API (PR #23).  
+**Latest completed implementation slice:** Creator campaign submission and admin moderation API (PR #23). The Creator Studio UI is proposed in open draft PR #24.  
 **Latest known merge commit:** `80319303f03b36bbff5350bf41ecbd0c0dd3b33d`.
 
 ### Confirmed merged pull requests
@@ -21,6 +21,7 @@ All four pull requests are closed and reported as merged by GitHub. PR #23 adds 
 - The PR #23 merge commit has no GitHub Actions workflow runs returned for the `push` event.
 - The available combined commit statuses show GitBook checks passing; they do not demonstrate that the API builds or tests pass.
 - The API package defines `prebuild: prisma generate`, `build: nest build`, and `test: node --test test/*.test.cjs`. These commands have not been verified in this environment.
+- No root `package-lock.json` was found on `main`; the web package also uses floating `latest` dependency declarations. Reproducible CI should first pin those dependencies and commit a workspace lockfile.
 - No local TypeScript build, Prisma validation/generation, migration application, automated test execution, PostgreSQL integration/concurrency test or browser smoke test has been performed here.
 
 **Verification conclusion:** the code is merged, but the application remains unverified. Do not describe the merged work as build-verified, tested, or production-ready.
@@ -33,7 +34,7 @@ The merged creator promotion work is campaign intake and manual moderation only.
 
 1. Review and verify the merged PR #23 migration, Prisma schema, DTO validation, authorization, URL handling, rate limiting and audit behavior.
 2. Establish reliable CI that runs Prisma generation/validation, API build and API tests on pull requests; add PostgreSQL-backed migration/integration coverage.
-3. Build the creator-facing campaign management UI and Admin moderation UI against the existing API, with no public serving or payment activation.
+3. Review and verify draft PR #24 (Creator Studio and Admin moderation UI); it is not merged or build-verified.
 4. Add public sponsored placement delivery only as a separate gated milestone after policy/legal, moderation operations, privacy, budget-ledger, disclosure, provider and security sign-offs.
 
 ---

@@ -21,6 +21,8 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
+import { MfaLoginDto, MfaCodeDto } from './dto/mfa-code.dto';
+import { DisableMfaDto } from './dto/disable-mfa.dto';
 
 const REFRESH_COOKIE = 'apkaya_refresh';
 @Controller('auth')
@@ -87,10 +89,46 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const result = await this.auth.login(dto, request.get('user-agent'));
-    const { refreshToken, refreshExpiresAt, ...publicResult } = result;
     response.setHeader('Cache-Control', 'no-store');
+    if ('mfaRequired' in result && result.mfaRequired) return result;
+    const { refreshToken, refreshExpiresAt, ...publicResult } = result;
     this.setRefreshCookie(response, refreshToken, refreshExpiresAt);
     return publicResult;
+  }
+
+  @Post('mfa/verify-login')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  async verifyMfaLogin(
+    @Body() dto: MfaLoginDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    response.setHeader('Cache-Control', 'no-store');
+    const result = await this.auth.completeMfaLogin(dto.challenge, dto.code, request.get('user-agent'));
+    const { refreshToken, refreshExpiresAt, ...publicResult } = result;
+    this.setRefreshCookie(response, refreshToken, refreshExpiresAt);
+    return publicResult;
+  }
+
+  @Post('mfa/setup')
+  @UseGuards(AuthGuard('jwt'))
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  beginMfaSetup(@CurrentUser() user: AuthenticatedUser) {
+    return this.auth.beginMfaSetup(user.userId, user.email);
+  }
+
+  @Post('mfa/confirm')
+  @UseGuards(AuthGuard('jwt'))
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  confirmMfaSetup(@CurrentUser() user: AuthenticatedUser, @Body() dto: MfaCodeDto) {
+    return this.auth.confirmMfaSetup(user.userId, dto.code);
+  }
+
+  @Post('mfa/disable')
+  @UseGuards(AuthGuard('jwt'))
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  disableMfa(@CurrentUser() user: AuthenticatedUser, @Body() dto: DisableMfaDto) {
+    return this.auth.disableMfa(user.userId, dto.password, dto.code);
   }
 
   @Post('refresh')

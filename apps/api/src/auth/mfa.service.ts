@@ -119,7 +119,10 @@ export class MfaService {
     const { compare } = await import('bcryptjs');
     if (!(await compare(password, user.passwordHash))) throw new UnauthorizedException('Password is incorrect.');
     const secret = this.decrypt(user.mfaSecretCiphertext);
-    if (!this.validTotp(secret, code)) throw new UnauthorizedException('The authenticator code is invalid.');
+    const matchedCounter = this.matchingTotpCounter(secret, code);
+    if (matchedCounter === null || (user.mfaLastCounter !== null && BigInt(matchedCounter) <= user.mfaLastCounter)) {
+      throw new UnauthorizedException('The authenticator code is invalid or has already been used.');
+    }
     await this.prisma.$transaction(async (tx) => {
       await tx.user.update({ where: { id: userId }, data: { mfaEnabledAt: null, mfaSecretCiphertext: null, mfaPendingSecretCiphertext: null, tokenVersion: { increment: 1 } } });
       await tx.mfaRecoveryCode.deleteMany({ where: { userId } });

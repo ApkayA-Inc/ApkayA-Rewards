@@ -298,3 +298,17 @@ No local build, Prisma validation, migration application, automated test executi
 ### Verification status
 
 No local TypeScript build, Prisma validation/generation, migration application, automated test execution or browser/API smoke test has been run. Tests were added for URL validation, verified creator gating, policy acceptance and moderation-state guards, but remain unexecuted. The migration and API must pass CI before this branch is considered ready for merge. Public campaign serving and commercial activation remain disabled.
+
+
+## Account MFA hardening — implementation in progress
+
+A separate `feat/account-mfa-hardening` branch now contains an initial TOTP MFA implementation:
+- AES-256-GCM encrypted authenticator secrets using the dedicated `MFA_ENCRYPTION_KEY` deployment secret.
+- Password-first login followed by a five-minute, one-time MFA challenge; normal access/refresh credentials are not issued before second-factor success.
+- TOTP verification with adjacent time-step tolerance and a persisted counter to reject TOTP replay.
+- Ten one-time recovery codes stored as SHA-256 hashes and consumed transactionally.
+- Authenticator enrollment, confirmation and password-plus-TOTP disable endpoints.
+- Web sign-in challenge and initial Settings enrollment/disable UI.
+- Active sessions are revoked and the user's token version is incremented when MFA is disabled.
+
+This is an initial implementation, not a completed security milestone. Recovery-code rotation, step-up MFA on privileged actions, password re-entry before enrollment, security notifications, startup validation and key-rotation procedures remain outstanding. The migration, Prisma client generation, TypeScript build, tests, browser flow and PostgreSQL concurrency behavior have not been verified. CI remains intentionally deferred until the project is approximately 95% complete, as requested. Do not merge or enable MFA in production until these remaining gates are completed and reviewed.

@@ -2,6 +2,7 @@ import {
   Body, Controller, DefaultValuePipe, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { MfaStepUpGuard } from '../auth/mfa-step-up.guard';
 import { Throttle } from '@nestjs/throttler';
 import { UserRole } from '@prisma/client';
 import { AuthenticatedUser, CurrentUser } from '../auth/current-user.decorator';
@@ -56,16 +57,19 @@ export class AdminPromotionsController {
     return this.promotions.listForReview(limit, cursor);
   }
 
+  @UseGuards(MfaStepUpGuard)
   @Post(':campaignId/approve')
   approve(@CurrentUser() actor: AuthenticatedUser, @Param('campaignId') id: string, @Body() dto: PromotionReviewDto) {
     return this.promotions.review(actor, id, 'approve', dto);
   }
 
+  @UseGuards(MfaStepUpGuard)
   @Post(':campaignId/reject')
   reject(@CurrentUser() actor: AuthenticatedUser, @Param('campaignId') id: string, @Body() dto: PromotionReviewDto) {
     return this.promotions.review(actor, id, 'reject', dto);
   }
 
+  @UseGuards(MfaStepUpGuard)
   @Post(':campaignId/pause')
   pause(@CurrentUser() actor: AuthenticatedUser, @Param('campaignId') id: string, @Body() dto: PromotionReviewDto) {
     return this.promotions.review(actor, id, 'pause', dto);

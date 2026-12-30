@@ -48,7 +48,8 @@ Set the resulting value as `MFA_ENCRYPTION_KEY`. Do not commit the actual key, r
 - Suspicious-login notifications, trusted-device policy, cross-tab/session concurrency testing and audit-event coverage remain outstanding.
 - The web UI presents the setup key and recovery codes and provides recovery-code rotation and administrator step-up controls, but no QR-code rendering exists.
 - MFA encryption-key format is checked when MFA cryptographic operations run; production startup validation and key-rotation tooling remain outstanding.
-- No local build, Prisma generation/validation, migration application, unit tests, browser tests or CI runs have been performed. This branch is not build-verified or production-ready.
+- Focused tests have been added for authenticated MFA secret encryption/decryption, tamper rejection, recovery-code rotation and step-up guard behavior. They have not been executed.
+- No local build, Prisma generation/validation, migration application, browser tests or CI runs have been performed. This branch is not build-verified or production-ready.
 
 ## Release gate
 

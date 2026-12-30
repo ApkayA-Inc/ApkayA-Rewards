@@ -831,6 +831,17 @@ function App() {
     } catch (error) { setSessionsError(error instanceof Error ? error.message : 'Unable to enable MFA.') }
     finally { setMfaSettingsBusy(false) }
   }
+  const verifyAdminMfaStepUp = async () => {
+    if (!session) return
+    setMfaSettingsBusy(true); setSessionsError(''); setSessionsNotice('')
+    try {
+      const response = await apiFetch(apiBase + '/auth/mfa/step-up', { method: 'POST', headers: { Authorization: 'Bearer ' + session.accessToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: mfaPassword, code: mfaCode }) })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message || 'Unable to verify MFA.')
+      setMfaPassword(''); setMfaCode(''); setSessionsNotice(data.message || 'MFA step-up verified.')
+    } catch (error) { setSessionsError(error instanceof Error ? error.message : 'Unable to verify MFA.') }
+    finally { setMfaSettingsBusy(false) }
+  }
   const rotateMfaRecoveryCodes = async () => {
     if (!session) return
     setMfaSettingsBusy(true); setSessionsError('')
@@ -1147,7 +1158,7 @@ function App() {
             {mfaSetupSecret && <div className="mfa-setup-box"><strong>Authenticator setup key</strong><code>{mfaSetupSecret}</code><p>Enter this key in your authenticator app, then confirm the six-digit code below.</p><a href={mfaSetupUri}>Open authenticator app</a><label>Authenticator code<input value={mfaCode} onChange={e => setMfaCode(e.target.value)} inputMode="numeric" maxLength={6} /></label><button className="primary-button" disabled={mfaSettingsBusy || !/^\d{6}$/.test(mfaCode)} onClick={() => void confirmMfa()}>Confirm and enable MFA</button></div>}
             {mfaRecoveryCodes.length > 0 && <div className="mfa-setup-box"><strong>Save your recovery codes now</strong><p>Each code works once. They are not stored in readable form and cannot be shown again.</p><div className="mfa-recovery-codes">{mfaRecoveryCodes.map(code => <code key={code}>{code}</code>)}</div><button className="outline-button" onClick={() => setMfaRecoveryCodes([])}>I have saved these codes</button></div>}
             {!profile?.mfaEnabledAt && !mfaSetupSecret && <div className="mfa-setup-box"><label>Confirm account password<input type="password" value={mfaSetupPassword} onChange={e => setMfaSetupPassword(e.target.value)} autoComplete="current-password" /></label><button className="outline-button" disabled={mfaSettingsBusy || !mfaSetupPassword} onClick={() => void beginMfaSetup()}>Set up authenticator MFA</button></div>}
-            {profile?.mfaEnabledAt && <div className="mfa-setup-box"><label>Account password<input type="password" value={mfaPassword} onChange={e => setMfaPassword(e.target.value)} autoComplete="current-password" /></label><label>Current authenticator code<input value={mfaCode} onChange={e => setMfaCode(e.target.value)} inputMode="numeric" maxLength={6} /></label><button className="outline-button" disabled={mfaSettingsBusy || !mfaPassword || !/^\d{6}$/.test(mfaCode)} onClick={() => void rotateMfaRecoveryCodes()}>Generate new recovery codes</button><button className="outline-button" disabled={mfaSettingsBusy || !mfaPassword || !/^\d{6}$/.test(mfaCode)} onClick={() => void disableMfa()}>Disable MFA and revoke sessions</button></div>}
+            {profile?.mfaEnabledAt && <div className="mfa-setup-box"><label>Account password<input type="password" value={mfaPassword} onChange={e => setMfaPassword(e.target.value)} autoComplete="current-password" /></label><label>Current authenticator code<input value={mfaCode} onChange={e => setMfaCode(e.target.value)} inputMode="numeric" maxLength={6} /></label><button className="outline-button" disabled={mfaSettingsBusy || !mfaPassword || !/^\d{6}$/.test(mfaCode)} onClick={() => void verifyAdminMfaStepUp()}>Verify MFA for sensitive admin actions (5 minutes)</button><button className="outline-button" disabled={mfaSettingsBusy || !mfaPassword || !/^\d{6}$/.test(mfaCode)} onClick={() => void rotateMfaRecoveryCodes()}>Generate new recovery codes</button><button className="outline-button" disabled={mfaSettingsBusy || !mfaPassword || !/^\d{6}$/.test(mfaCode)} onClick={() => void disableMfa()}>Disable MFA and revoke sessions</button></div>}
             <div className="panel-kicker">ACTIVE SESSIONS</div><h3>Active device sessions</h3>
             <p className="settings-note">Review browsers and devices currently signed in to your account. Revoking a session immediately blocks its access tokens and refresh tokens.</p>
             {sessionsError && <div className="auth-error" role="alert">{sessionsError}</div>}

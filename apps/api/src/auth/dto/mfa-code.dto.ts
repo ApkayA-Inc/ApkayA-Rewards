@@ -2,7 +2,7 @@ import { IsString, Matches } from 'class-validator';
 
 export class MfaCodeDto {
   @IsString()
-  @Matches(/^(?:\d{6}|[A-Fa-f0-9]{10})$/, { message: 'Enter a six-digit authenticator code or a recovery code.' })
+  @Matches(/^(?:\d{6}|[A-Fa-f0-9]{20})$/, { message: 'Enter a six-digit authenticator code or a recovery code.' })
   code!: string;
 }
 

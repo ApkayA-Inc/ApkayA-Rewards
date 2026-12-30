@@ -24,7 +24,7 @@ export class MfaStepUpGuard implements CanActivate {
       },
     });
     const cutoff = Date.now() - 5 * 60 * 1000;
-    if (!session?.user.mfaEnabledAt || !session.mfaVerifiedAt || session.mfaVerifiedAt.getTime() < cutoff) {
+    if (!session?.user.mfaEnabledAt || !session.mfaVerifiedAt || session.mfaVerifiedAt.getTime() < cutoff || session.mfaVerifiedAt.getTime() > Date.now()) {
       throw new ForbiddenException('Complete MFA step-up verification within the last five minutes before this sensitive action.');
     }
     return true;

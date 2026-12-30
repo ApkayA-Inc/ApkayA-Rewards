@@ -194,7 +194,24 @@ export class MfaService {
       throw new UnauthorizedException('The authenticator code is invalid or has already been used.');
     }
     await this.prisma.$transaction(async (tx) => {
-      await tx.user.update({ where: { id: userId }, data: { mfaEnabledAt: null, mfaSecretCiphertext: null, mfaPendingSecretCiphertext: null, mfaPendingSecretExpiresAt: null, tokenVersion: { increment: 1 } } });
+      const disabled = await tx.user.updateMany({
+        where: {
+          id: userId,
+          mfaEnabledAt: { not: null },
+          mfaSecretCiphertext: user.mfaSecretCiphertext,
+          mfaLastCounter: user.mfaLastCounter,
+        },
+        data: {
+          mfaEnabledAt: null,
+          mfaSecretCiphertext: null,
+          mfaPendingSecretCiphertext: null,
+          mfaPendingSecretExpiresAt: null,
+          tokenVersion: { increment: 1 },
+        },
+      });
+      if (disabled.count !== 1) {
+        throw new UnauthorizedException('MFA state changed. Verify with a fresh authenticator code and try again.');
+      }
       await tx.mfaRecoveryCode.deleteMany({ where: { userId } });
       await tx.mfaLoginChallenge.deleteMany({ where: { userId } });
       await tx.authSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'MFA_DISABLED' } });

@@ -83,10 +83,13 @@ export class MfaService {
     return this.matchingTotpCounter(secret, supplied) !== null;
   }
 
-  async beginSetup(userId: string, email: string) {
+  async beginSetup(userId: string, email: string, password: string) {
     this.key();
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { mfaEnabledAt: true } });
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new UnauthorizedException();
+    if (!(await (await import('bcryptjs')).compare(password, user.passwordHash))) {
+      throw new UnauthorizedException('Password is incorrect.');
+    }
     if (user.mfaEnabledAt) throw new ConflictException('MFA is already enabled.');
     const secret = this.newSecret();
     await this.prisma.user.update({ where: { id: userId }, data: { mfaPendingSecretCiphertext: this.encrypt(secret) } });
@@ -112,6 +115,32 @@ export class MfaService {
       await tx.mfaRecoveryCode.createMany({ data: recoveryCodes.map((codeValue) => ({ userId, codeHash: hashToken(codeValue) })) });
     });
     return { enabled: true, recoveryCodes, message: 'Store these recovery codes securely. They will not be shown again.' };
+  }
+
+  async rotateRecoveryCodes(userId: string, password: string, code: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user?.mfaEnabledAt || !user.mfaSecretCiphertext) throw new BadRequestException('MFA is not enabled.');
+    if (!(await (await import('bcryptjs')).compare(password, user.passwordHash))) {
+      throw new UnauthorizedException('Password is incorrect.');
+    }
+    const secret = this.decrypt(user.mfaSecretCiphertext);
+    const counter = this.matchingTotpCounter(secret, code);
+    if (counter === null || (user.mfaLastCounter !== null && BigInt(counter) <= user.mfaLastCounter)) {
+      throw new UnauthorizedException('The authenticator code is invalid or has already been used.');
+    }
+    const recoveryCodes = Array.from({ length: 10 }, () => randomBytes(5).toString('hex').toUpperCase());
+    await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.user.updateMany({
+        where: { id: userId, mfaEnabledAt: { not: null }, mfaLastCounter: user.mfaLastCounter },
+        data: { mfaLastCounter: BigInt(counter) },
+      });
+      if (claimed.count !== 1) throw new UnauthorizedException('This authenticator code has already been used. Wait for the next code.');
+      await tx.mfaRecoveryCode.deleteMany({ where: { userId } });
+      await tx.mfaRecoveryCode.createMany({
+        data: recoveryCodes.map((value) => ({ userId, codeHash: hashToken(value) })),
+      });
+    });
+    return { recoveryCodes, message: 'Recovery codes rotated. Previous codes are no longer valid. Store these codes securely; they will not be shown again.' };
   }
 
   async disable(userId: string, password: string, code: string) {

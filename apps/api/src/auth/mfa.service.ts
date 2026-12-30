@@ -117,6 +117,35 @@ export class MfaService {
     return { enabled: true, recoveryCodes, message: 'Store these recovery codes securely. They will not be shown again.' };
   }
 
+  async stepUp(userId: string, sessionId: string, password: string, code: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user?.mfaEnabledAt || !user.mfaSecretCiphertext) {
+      throw new ForbiddenException('Enable authenticator MFA before performing sensitive administrator actions.');
+    }
+    if (!(await (await import('bcryptjs')).compare(password, user.passwordHash))) {
+      throw new UnauthorizedException('Password is incorrect.');
+    }
+    const secret = this.decrypt(user.mfaSecretCiphertext);
+    const counter = this.matchingTotpCounter(secret, code);
+    if (counter === null || (user.mfaLastCounter !== null && BigInt(counter) <= user.mfaLastCounter)) {
+      throw new UnauthorizedException('The authenticator code is invalid or has already been used.');
+    }
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.user.updateMany({
+        where: { id: userId, mfaEnabledAt: { not: null }, mfaLastCounter: user.mfaLastCounter },
+        data: { mfaLastCounter: BigInt(counter) },
+      });
+      if (claimed.count !== 1) throw new UnauthorizedException('This authenticator code has already been used. Wait for the next code.');
+      const session = await tx.authSession.updateMany({
+        where: { id: sessionId, userId, revokedAt: null, expiresAt: { gt: now } },
+        data: { mfaVerifiedAt: now },
+      });
+      if (session.count !== 1) throw new UnauthorizedException('Your session is no longer valid. Sign in again.');
+    });
+    return { verified: true, validForSeconds: 300, message: 'Sensitive administrator actions are unlocked for five minutes in this session.' };
+  }
+
   async rotateRecoveryCodes(userId: string, password: string, code: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user?.mfaEnabledAt || !user.mfaSecretCiphertext) throw new BadRequestException('MFA is not enabled.');

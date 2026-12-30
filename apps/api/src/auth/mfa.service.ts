@@ -13,11 +13,17 @@ const hashToken = (value: string) => createHash('sha256').update(value).digest('
 export class MfaService {
   constructor(private readonly prisma: PrismaService, private readonly config: ConfigService) {}
 
+  private assertPasswordEncoding(password: string): void {
+    if (Buffer.byteLength(password, 'utf8') > 72) {
+      throw new UnauthorizedException('Password is invalid.');
+    }
+  }
+
   private key(): Buffer {
     const encoded = this.config.get<string>('MFA_ENCRYPTION_KEY');
     if (!encoded) throw new Error('MFA_ENCRYPTION_KEY must be configured before MFA can be used.');
     const key = Buffer.from(encoded, 'base64');
-    if (key.length !== 32) throw new Error('MFA_ENCRYPTION_KEY must be a base64-encoded 32-byte key.');
+    if (key.length !== 32 || key.toString('base64') !== encoded) throw new Error('MFA_ENCRYPTION_KEY must be a canonical base64-encoded 32-byte key.');
     return key;
   }
 
@@ -29,8 +35,10 @@ export class MfaService {
   }
 
   private decrypt(payload: string): string {
-    const [iv, tag, ciphertext] = payload.split('.').map((v) => Buffer.from(v, 'base64url'));
-    if (!iv || !tag || !ciphertext || iv.length !== 12 || tag.length !== 16) throw new Error('Invalid encrypted MFA secret.');
+    const parts = payload.split('.');
+    if (parts.length !== 3 || parts.some((part) => !part)) throw new Error('Invalid encrypted MFA secret.');
+    const [iv, tag, ciphertext] = parts.map((value) => Buffer.from(value, 'base64url'));
+    if (iv.length !== 12 || tag.length !== 16 || ciphertext.length < 1 || ciphertext.length > 128) throw new Error('Invalid encrypted MFA secret.');
     const decipher = createDecipheriv('aes-256-gcm', this.key(), iv);
     decipher.setAuthTag(tag);
     return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
@@ -81,6 +89,7 @@ export class MfaService {
   }
 
   async beginSetup(userId: string, email: string, password: string) {
+    this.assertPasswordEncoding(password);
     this.key();
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new UnauthorizedException();
@@ -118,6 +127,7 @@ export class MfaService {
   }
 
   async stepUp(userId: string, sessionId: string, password: string, code: string) {
+    this.assertPasswordEncoding(password);
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user?.mfaEnabledAt || !user.mfaSecretCiphertext) {
       throw new ForbiddenException('Enable authenticator MFA before performing sensitive administrator actions.');
@@ -147,6 +157,7 @@ export class MfaService {
   }
 
   async rotateRecoveryCodes(userId: string, password: string, code: string) {
+    this.assertPasswordEncoding(password);
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user?.mfaEnabledAt || !user.mfaSecretCiphertext) throw new BadRequestException('MFA is not enabled.');
     if (!(await compare(password, user.passwordHash))) {
@@ -173,6 +184,7 @@ export class MfaService {
   }
 
   async disable(userId: string, password: string, code: string) {
+    this.assertPasswordEncoding(password);
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user?.mfaEnabledAt || !user.mfaSecretCiphertext) throw new BadRequestException('MFA is not enabled.');
     if (!(await compare(password, user.passwordHash))) throw new UnauthorizedException('Password is incorrect.');

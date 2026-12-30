@@ -189,6 +189,10 @@ export class AuthService {
     return this.mfa.beginSetup(userId, email, password);
   }
 
+  async verifyMfaStepUp(userId: string, sessionId: string, password: string, code: string) {
+    return this.mfa.stepUp(userId, sessionId, password, code);
+  }
+
   async rotateMfaRecoveryCodes(userId: string, password: string, code: string) {
     return this.mfa.rotateRecoveryCodes(userId, password, code);
   }

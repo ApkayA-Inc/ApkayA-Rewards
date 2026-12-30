@@ -1,5 +1,5 @@
 import {
-  BadRequestException, ConflictException, Injectable, UnauthorizedException,
+  BadRequestException, ConflictException, ForbiddenException, Injectable, UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createCipheriv, createDecipheriv, createHash, randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
@@ -83,35 +83,96 @@ export class MfaService {
     return this.matchingTotpCounter(secret, supplied) !== null;
   }
 
-  async beginSetup(userId: string, email: string) {
+  async beginSetup(userId: string, email: string, password: string) {
     this.key();
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { mfaEnabledAt: true } });
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new UnauthorizedException();
+    if (!(await (await import('bcryptjs')).compare(password, user.passwordHash))) {
+      throw new UnauthorizedException('Password is incorrect.');
+    }
     if (user.mfaEnabledAt) throw new ConflictException('MFA is already enabled.');
     const secret = this.newSecret();
-    await this.prisma.user.update({ where: { id: userId }, data: { mfaPendingSecretCiphertext: this.encrypt(secret) } });
+    await this.prisma.user.update({ where: { id: userId }, data: { mfaPendingSecretCiphertext: this.encrypt(secret), mfaPendingSecretExpiresAt: new Date(Date.now() + 10 * 60 * 1000) } });
     const label = encodeURIComponent('ApkayA Rewards:' + email);
     const issuer = encodeURIComponent('ApkayA Rewards');
     return { secret, otpauthUrl: `otpauth://totp/${label}?secret=${secret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30` };
   }
 
   async confirmSetup(userId: string, code: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { mfaEnabledAt: true, mfaPendingSecretCiphertext: true } });
-    if (!user || user.mfaEnabledAt || !user.mfaPendingSecretCiphertext) throw new BadRequestException('Start MFA setup before confirming it.');
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { mfaEnabledAt: true, mfaPendingSecretCiphertext: true, mfaPendingSecretExpiresAt: true } });
+    if (!user || user.mfaEnabledAt || !user.mfaPendingSecretCiphertext || !user.mfaPendingSecretExpiresAt || user.mfaPendingSecretExpiresAt <= new Date()) {
+      if (user?.mfaPendingSecretCiphertext) await this.prisma.user.update({ where: { id: userId }, data: { mfaPendingSecretCiphertext: null, mfaPendingSecretExpiresAt: null } });
+      throw new BadRequestException('MFA setup has expired. Start the setup process again.');
+    }
     const secret = this.decrypt(user.mfaPendingSecretCiphertext);
     const setupCounter = this.matchingTotpCounter(secret, code);
     if (setupCounter === null) throw new UnauthorizedException('The authenticator code is invalid.');
-    const recoveryCodes = Array.from({ length: 10 }, () => randomBytes(5).toString('hex').toUpperCase());
+    const recoveryCodes = Array.from({ length: 10 }, () => randomBytes(10).toString('hex').toUpperCase());
     await this.prisma.$transaction(async (tx) => {
       const changed = await tx.user.updateMany({
-        where: { id: userId, mfaEnabledAt: null, mfaPendingSecretCiphertext: user.mfaPendingSecretCiphertext },
-        data: { mfaSecretCiphertext: user.mfaPendingSecretCiphertext, mfaPendingSecretCiphertext: null, mfaEnabledAt: new Date(), mfaLastCounter: BigInt(setupCounter) },
+        where: { id: userId, mfaEnabledAt: null, mfaPendingSecretCiphertext: user.mfaPendingSecretCiphertext, mfaPendingSecretExpiresAt: { gt: new Date() } },
+        data: { mfaSecretCiphertext: user.mfaPendingSecretCiphertext, mfaPendingSecretCiphertext: null, mfaPendingSecretExpiresAt: null, mfaEnabledAt: new Date(), mfaLastCounter: BigInt(setupCounter) },
       });
       if (changed.count !== 1) throw new ConflictException('MFA setup changed. Start again.');
       await tx.mfaRecoveryCode.deleteMany({ where: { userId } });
       await tx.mfaRecoveryCode.createMany({ data: recoveryCodes.map((codeValue) => ({ userId, codeHash: hashToken(codeValue) })) });
     });
     return { enabled: true, recoveryCodes, message: 'Store these recovery codes securely. They will not be shown again.' };
+  }
+
+  async stepUp(userId: string, sessionId: string, password: string, code: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user?.mfaEnabledAt || !user.mfaSecretCiphertext) {
+      throw new ForbiddenException('Enable authenticator MFA before performing sensitive administrator actions.');
+    }
+    if (!(await (await import('bcryptjs')).compare(password, user.passwordHash))) {
+      throw new UnauthorizedException('Password is incorrect.');
+    }
+    const secret = this.decrypt(user.mfaSecretCiphertext);
+    const counter = this.matchingTotpCounter(secret, code);
+    if (counter === null || (user.mfaLastCounter !== null && BigInt(counter) <= user.mfaLastCounter)) {
+      throw new UnauthorizedException('The authenticator code is invalid or has already been used.');
+    }
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.user.updateMany({
+        where: { id: userId, mfaEnabledAt: { not: null }, mfaLastCounter: user.mfaLastCounter },
+        data: { mfaLastCounter: BigInt(counter) },
+      });
+      if (claimed.count !== 1) throw new UnauthorizedException('This authenticator code has already been used. Wait for the next code.');
+      const session = await tx.authSession.updateMany({
+        where: { id: sessionId, userId, revokedAt: null, expiresAt: { gt: now } },
+        data: { mfaVerifiedAt: now },
+      });
+      if (session.count !== 1) throw new UnauthorizedException('Your session is no longer valid. Sign in again.');
+    });
+    return { verified: true, validForSeconds: 300, message: 'Sensitive administrator actions are unlocked for five minutes in this session.' };
+  }
+
+  async rotateRecoveryCodes(userId: string, password: string, code: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user?.mfaEnabledAt || !user.mfaSecretCiphertext) throw new BadRequestException('MFA is not enabled.');
+    if (!(await (await import('bcryptjs')).compare(password, user.passwordHash))) {
+      throw new UnauthorizedException('Password is incorrect.');
+    }
+    const secret = this.decrypt(user.mfaSecretCiphertext);
+    const counter = this.matchingTotpCounter(secret, code);
+    if (counter === null || (user.mfaLastCounter !== null && BigInt(counter) <= user.mfaLastCounter)) {
+      throw new UnauthorizedException('The authenticator code is invalid or has already been used.');
+    }
+    const recoveryCodes = Array.from({ length: 10 }, () => randomBytes(5).toString('hex').toUpperCase());
+    await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.user.updateMany({
+        where: { id: userId, mfaEnabledAt: { not: null }, mfaLastCounter: user.mfaLastCounter },
+        data: { mfaLastCounter: BigInt(counter) },
+      });
+      if (claimed.count !== 1) throw new UnauthorizedException('This authenticator code has already been used. Wait for the next code.');
+      await tx.mfaRecoveryCode.deleteMany({ where: { userId } });
+      await tx.mfaRecoveryCode.createMany({
+        data: recoveryCodes.map((value) => ({ userId, codeHash: hashToken(value) })),
+      });
+    });
+    return { recoveryCodes, message: 'Recovery codes rotated. Previous codes are no longer valid. Store these codes securely; they will not be shown again.' };
   }
 
   async disable(userId: string, password: string, code: string) {
@@ -125,7 +186,7 @@ export class MfaService {
       throw new UnauthorizedException('The authenticator code is invalid or has already been used.');
     }
     await this.prisma.$transaction(async (tx) => {
-      await tx.user.update({ where: { id: userId }, data: { mfaEnabledAt: null, mfaSecretCiphertext: null, mfaPendingSecretCiphertext: null, tokenVersion: { increment: 1 } } });
+      await tx.user.update({ where: { id: userId }, data: { mfaEnabledAt: null, mfaSecretCiphertext: null, mfaPendingSecretCiphertext: null, mfaPendingSecretExpiresAt: null, tokenVersion: { increment: 1 } } });
       await tx.mfaRecoveryCode.deleteMany({ where: { userId } });
       await tx.mfaLoginChallenge.deleteMany({ where: { userId } });
       await tx.authSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'MFA_DISABLED' } });

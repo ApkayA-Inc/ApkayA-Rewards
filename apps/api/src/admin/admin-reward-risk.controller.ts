@@ -2,6 +2,7 @@ import {
   Body, Controller, DefaultValuePipe, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { MfaStepUpGuard } from '../auth/mfa-step-up.guard';
 import { UserRole, RewardFraudCaseStatus, RewardReversalRequestStatus } from '@prisma/client';
 import { Throttle } from '@nestjs/throttler';
 import { AuthenticatedUser, CurrentUser } from '../auth/current-user.decorator';
@@ -30,6 +31,7 @@ export class AdminRewardCasesController {
   }
 
   @Post()
+  @UseGuards(MfaStepUpGuard)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   create(@CurrentUser() actor: AuthenticatedUser, @Body() dto: CreateRewardFraudCaseDto) {
     return this.risk.createCase(actor, dto);
@@ -41,6 +43,7 @@ export class AdminRewardCasesController {
   }
 
   @Patch(':caseId')
+  @UseGuards(MfaStepUpGuard)
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   update(
     @CurrentUser() actor: AuthenticatedUser,
@@ -67,12 +70,14 @@ export class AdminRewardReversalsController {
   }
 
   @Post()
+  @UseGuards(MfaStepUpGuard)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   request(@CurrentUser() actor: AuthenticatedUser, @Body() dto: CreateRewardReversalRequestDto) {
     return this.risk.createReversalRequest(actor, dto);
   }
 
   @Post(':requestId/approve')
+  @UseGuards(MfaStepUpGuard)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   approve(
     @CurrentUser() actor: AuthenticatedUser,
@@ -83,6 +88,7 @@ export class AdminRewardReversalsController {
   }
 
   @Post(':requestId/reject')
+  @UseGuards(MfaStepUpGuard)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   reject(
     @CurrentUser() actor: AuthenticatedUser,
@@ -100,6 +106,7 @@ export class AdminRewardExpiryController {
   constructor(private readonly risk: AdminRewardRiskService) {}
 
   @Post('process')
+  @UseGuards(MfaStepUpGuard)
   @Throttle({ default: { limit: 2, ttl: 60_000 } })
   process(
     @CurrentUser() actor: AuthenticatedUser,

@@ -1,9 +1,10 @@
 import {
-  BadRequestException, ConflictException, Injectable, UnauthorizedException,
+  BadRequestException, ConflictException, ForbiddenException, Injectable, UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createCipheriv, createDecipheriv, createHash, randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { compare } from 'bcryptjs';
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const hashToken = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -12,11 +13,17 @@ const hashToken = (value: string) => createHash('sha256').update(value).digest('
 export class MfaService {
   constructor(private readonly prisma: PrismaService, private readonly config: ConfigService) {}
 
+  private assertPasswordEncoding(password: string): void {
+    if (Buffer.byteLength(password, 'utf8') > 72) {
+      throw new UnauthorizedException('Password is invalid.');
+    }
+  }
+
   private key(): Buffer {
     const encoded = this.config.get<string>('MFA_ENCRYPTION_KEY');
     if (!encoded) throw new Error('MFA_ENCRYPTION_KEY must be configured before MFA can be used.');
     const key = Buffer.from(encoded, 'base64');
-    if (key.length !== 32) throw new Error('MFA_ENCRYPTION_KEY must be a base64-encoded 32-byte key.');
+    if (key.length !== 32 || key.toString('base64') !== encoded) throw new Error('MFA_ENCRYPTION_KEY must be a canonical base64-encoded 32-byte key.');
     return key;
   }
 
@@ -28,8 +35,10 @@ export class MfaService {
   }
 
   private decrypt(payload: string): string {
-    const [iv, tag, ciphertext] = payload.split('.').map((v) => Buffer.from(v, 'base64url'));
-    if (!iv || !tag || !ciphertext || iv.length !== 12 || tag.length !== 16) throw new Error('Invalid encrypted MFA secret.');
+    const parts = payload.split('.');
+    if (parts.length !== 3 || parts.some((part) => !part)) throw new Error('Invalid encrypted MFA secret.');
+    const [iv, tag, ciphertext] = parts.map((value) => Buffer.from(value, 'base64url'));
+    if (iv.length !== 12 || tag.length !== 16 || ciphertext.length < 1 || ciphertext.length > 128) throw new Error('Invalid encrypted MFA secret.');
     const decipher = createDecipheriv('aes-256-gcm', this.key(), iv);
     decipher.setAuthTag(tag);
     return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
@@ -79,33 +88,36 @@ export class MfaService {
     return null;
   }
 
-  private validTotp(secret: string, supplied: string): boolean {
-    return this.matchingTotpCounter(secret, supplied) !== null;
-  }
-
-  async beginSetup(userId: string, email: string) {
+  async beginSetup(userId: string, email: string, password: string) {
+    this.assertPasswordEncoding(password);
     this.key();
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { mfaEnabledAt: true } });
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new UnauthorizedException();
+    if (!(await compare(password, user.passwordHash))) {
+      throw new UnauthorizedException('Password is incorrect.');
+    }
     if (user.mfaEnabledAt) throw new ConflictException('MFA is already enabled.');
     const secret = this.newSecret();
-    await this.prisma.user.update({ where: { id: userId }, data: { mfaPendingSecretCiphertext: this.encrypt(secret) } });
+    await this.prisma.user.update({ where: { id: userId }, data: { mfaPendingSecretCiphertext: this.encrypt(secret), mfaPendingSecretExpiresAt: new Date(Date.now() + 10 * 60 * 1000) } });
     const label = encodeURIComponent('ApkayA Rewards:' + email);
     const issuer = encodeURIComponent('ApkayA Rewards');
     return { secret, otpauthUrl: `otpauth://totp/${label}?secret=${secret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30` };
   }
 
   async confirmSetup(userId: string, code: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { mfaEnabledAt: true, mfaPendingSecretCiphertext: true } });
-    if (!user || user.mfaEnabledAt || !user.mfaPendingSecretCiphertext) throw new BadRequestException('Start MFA setup before confirming it.');
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { mfaEnabledAt: true, mfaPendingSecretCiphertext: true, mfaPendingSecretExpiresAt: true } });
+    if (!user || user.mfaEnabledAt || !user.mfaPendingSecretCiphertext || !user.mfaPendingSecretExpiresAt || user.mfaPendingSecretExpiresAt <= new Date()) {
+      if (user?.mfaPendingSecretCiphertext) await this.prisma.user.update({ where: { id: userId }, data: { mfaPendingSecretCiphertext: null, mfaPendingSecretExpiresAt: null } });
+      throw new BadRequestException('MFA setup has expired. Start the setup process again.');
+    }
     const secret = this.decrypt(user.mfaPendingSecretCiphertext);
     const setupCounter = this.matchingTotpCounter(secret, code);
     if (setupCounter === null) throw new UnauthorizedException('The authenticator code is invalid.');
-    const recoveryCodes = Array.from({ length: 10 }, () => randomBytes(5).toString('hex').toUpperCase());
+    const recoveryCodes = Array.from({ length: 10 }, () => randomBytes(10).toString('hex').toUpperCase());
     await this.prisma.$transaction(async (tx) => {
       const changed = await tx.user.updateMany({
-        where: { id: userId, mfaEnabledAt: null, mfaPendingSecretCiphertext: user.mfaPendingSecretCiphertext },
-        data: { mfaSecretCiphertext: user.mfaPendingSecretCiphertext, mfaPendingSecretCiphertext: null, mfaEnabledAt: new Date(), mfaLastCounter: BigInt(setupCounter) },
+        where: { id: userId, mfaEnabledAt: null, mfaPendingSecretCiphertext: user.mfaPendingSecretCiphertext, mfaPendingSecretExpiresAt: { gt: new Date() } },
+        data: { mfaSecretCiphertext: user.mfaPendingSecretCiphertext, mfaPendingSecretCiphertext: null, mfaPendingSecretExpiresAt: null, mfaEnabledAt: new Date(), mfaLastCounter: BigInt(setupCounter) },
       });
       if (changed.count !== 1) throw new ConflictException('MFA setup changed. Start again.');
       await tx.mfaRecoveryCode.deleteMany({ where: { userId } });
@@ -114,10 +126,67 @@ export class MfaService {
     return { enabled: true, recoveryCodes, message: 'Store these recovery codes securely. They will not be shown again.' };
   }
 
-  async disable(userId: string, password: string, code: string) {
+  async stepUp(userId: string, sessionId: string, password: string, code: string) {
+    this.assertPasswordEncoding(password);
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user?.mfaEnabledAt || !user.mfaSecretCiphertext) {
+      throw new ForbiddenException('Enable authenticator MFA before performing sensitive administrator actions.');
+    }
+    if (!(await compare(password, user.passwordHash))) {
+      throw new UnauthorizedException('Password is incorrect.');
+    }
+    const secret = this.decrypt(user.mfaSecretCiphertext);
+    const counter = this.matchingTotpCounter(secret, code);
+    if (counter === null || (user.mfaLastCounter !== null && BigInt(counter) <= user.mfaLastCounter)) {
+      throw new UnauthorizedException('The authenticator code is invalid or has already been used.');
+    }
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.user.updateMany({
+        where: { id: userId, mfaEnabledAt: { not: null }, mfaLastCounter: user.mfaLastCounter },
+        data: { mfaLastCounter: BigInt(counter) },
+      });
+      if (claimed.count !== 1) throw new UnauthorizedException('This authenticator code has already been used. Wait for the next code.');
+      const session = await tx.authSession.updateMany({
+        where: { id: sessionId, userId, revokedAt: null, expiresAt: { gt: now } },
+        data: { mfaVerifiedAt: now },
+      });
+      if (session.count !== 1) throw new UnauthorizedException('Your session is no longer valid. Sign in again.');
+    });
+    return { verified: true, validForSeconds: 300, message: 'Sensitive administrator actions are unlocked for five minutes in this session.' };
+  }
+
+  async rotateRecoveryCodes(userId: string, password: string, code: string) {
+    this.assertPasswordEncoding(password);
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user?.mfaEnabledAt || !user.mfaSecretCiphertext) throw new BadRequestException('MFA is not enabled.');
-    const { compare } = await import('bcryptjs');
+    if (!(await compare(password, user.passwordHash))) {
+      throw new UnauthorizedException('Password is incorrect.');
+    }
+    const secret = this.decrypt(user.mfaSecretCiphertext);
+    const counter = this.matchingTotpCounter(secret, code);
+    if (counter === null || (user.mfaLastCounter !== null && BigInt(counter) <= user.mfaLastCounter)) {
+      throw new UnauthorizedException('The authenticator code is invalid or has already been used.');
+    }
+    const recoveryCodes = Array.from({ length: 10 }, () => randomBytes(10).toString('hex').toUpperCase());
+    await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.user.updateMany({
+        where: { id: userId, mfaEnabledAt: { not: null }, mfaLastCounter: user.mfaLastCounter },
+        data: { mfaLastCounter: BigInt(counter) },
+      });
+      if (claimed.count !== 1) throw new UnauthorizedException('This authenticator code has already been used. Wait for the next code.');
+      await tx.mfaRecoveryCode.deleteMany({ where: { userId } });
+      await tx.mfaRecoveryCode.createMany({
+        data: recoveryCodes.map((value) => ({ userId, codeHash: hashToken(value) })),
+      });
+    });
+    return { recoveryCodes, message: 'Recovery codes rotated. Previous codes are no longer valid. Store these codes securely; they will not be shown again.' };
+  }
+
+  async disable(userId: string, password: string, code: string) {
+    this.assertPasswordEncoding(password);
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user?.mfaEnabledAt || !user.mfaSecretCiphertext) throw new BadRequestException('MFA is not enabled.');
     if (!(await compare(password, user.passwordHash))) throw new UnauthorizedException('Password is incorrect.');
     const secret = this.decrypt(user.mfaSecretCiphertext);
     const matchedCounter = this.matchingTotpCounter(secret, code);
@@ -125,7 +194,24 @@ export class MfaService {
       throw new UnauthorizedException('The authenticator code is invalid or has already been used.');
     }
     await this.prisma.$transaction(async (tx) => {
-      await tx.user.update({ where: { id: userId }, data: { mfaEnabledAt: null, mfaSecretCiphertext: null, mfaPendingSecretCiphertext: null, tokenVersion: { increment: 1 } } });
+      const disabled = await tx.user.updateMany({
+        where: {
+          id: userId,
+          mfaEnabledAt: { not: null },
+          mfaSecretCiphertext: user.mfaSecretCiphertext,
+          mfaLastCounter: user.mfaLastCounter,
+        },
+        data: {
+          mfaEnabledAt: null,
+          mfaSecretCiphertext: null,
+          mfaPendingSecretCiphertext: null,
+          mfaPendingSecretExpiresAt: null,
+          tokenVersion: { increment: 1 },
+        },
+      });
+      if (disabled.count !== 1) {
+        throw new UnauthorizedException('MFA state changed. Verify with a fresh authenticator code and try again.');
+      }
       await tx.mfaRecoveryCode.deleteMany({ where: { userId } });
       await tx.mfaLoginChallenge.deleteMany({ where: { userId } });
       await tx.authSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'MFA_DISABLED' } });

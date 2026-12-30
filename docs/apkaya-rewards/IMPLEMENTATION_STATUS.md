@@ -312,3 +312,18 @@ A separate `feat/account-mfa-hardening` branch now contains an initial TOTP MFA 
 - Active sessions are revoked and the user's token version is incremented when MFA is disabled.
 
 This is an initial implementation, not a completed security milestone. Recovery-code rotation, step-up MFA on privileged actions, password re-entry before enrollment, security notifications, startup validation and key-rotation procedures remain outstanding. The migration, Prisma client generation, TypeScript build, tests, browser flow and PostgreSQL concurrency behavior have not been verified. CI remains intentionally deferred until the project is approximately 95% complete, as requested. Do not merge or enable MFA in production until these remaining gates are completed and reviewed.
+
+
+### MFA hardening continuation
+
+The initial MFA slice has been extended on the same feature branch:
+
+- MFA setup now requires password re-entry and pending enrollment secrets expire after ten minutes; expiry is checked again inside the activation transaction.
+- Recovery codes now carry 80 bits of random entropy each, are hashed at rest, and can be rotated after password and TOTP verification. Rotation invalidates all previous codes transactionally.
+- Added a session-bound MFA step-up endpoint. Successful verification consumes a fresh TOTP counter and records a five-minute verification window on the current session.
+- Sensitive administrator mutations now require recent MFA step-up: account suspension/reactivation/closure/role changes; mission create/update/approve/reject; platform configuration draft/approve/publish/reject; reward-case and reversal actions; reward expiry processing; and creator promotion approve/reject/pause.
+- Admin mutations are blocked for accounts that have not enrolled MFA. Read-only admin endpoints remain available subject to existing role authorization.
+- Added UI controls for password-confirmed MFA enrollment, recovery-code rotation and step-up verification.
+- Added focused automated test files for MFA secret encryption/decryption and tamper detection, recovery-code rotation, and step-up guard authorization. These tests have not been run.
+
+The current branch remains unverified. No Prisma client generation, schema validation, migration execution, TypeScript build, unit tests, browser tests or CI have been run. The follow-up migration is additive and leaves the already-merged initial MFA migration unchanged. Review must specifically verify Nest guard dependency injection in both AdminModule and PromotionsModule, Prisma relation/filter compatibility, atomicity under concurrent requests, and all admin mutation routes before merge.

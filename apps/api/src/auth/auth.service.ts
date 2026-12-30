@@ -176,7 +176,7 @@ export class AuthService {
     const user = await this.mfa.verifyChallenge(challenge, code);
     if (user.status !== 'ACTIVE' || !user.emailVerifiedAt) throw new UnauthorizedException();
     await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
-    const session = await this.createSession(user.id, userAgent);
+    const session = await this.createSession(user.id, userAgent, true);
     return {
       user: publicUser(user),
       ...(await this.issueToken(user, session.id)),
@@ -307,7 +307,7 @@ export class AuthService {
     return { reset: true, message: 'Password updated. Sign in with your new password.' };
   }
 
-  private async createSession(userId: string, userAgent?: string) {
+  private async createSession(userId: string, userAgent?: string, mfaVerified = false) {
     const { raw, tokenHash } = this.createRawToken();
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
@@ -317,6 +317,7 @@ export class AuthService {
         userAgent: userAgent?.slice(0, 500) || null,
         createdAt: now,
         lastUsedAt: now,
+        mfaVerifiedAt: mfaVerified ? now : null,
         expiresAt,
         refreshTokens: { create: { tokenHash, expiresAt } },
       },

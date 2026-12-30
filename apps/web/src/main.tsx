@@ -83,13 +83,13 @@ type PaperPortfolio = { accountType: string; isRealMoney: false; cashBalanceUsd:
 type PaperMarket = { marketData: string; isSynthetic: true; asOf: string; instruments: PaperInstrument[] }
 type VirtualMiningLedgerEntry = { id: string; amount: string; balanceAfter: string; periodStart: string; periodEnd: string; createdAt: string }
 type VirtualMiningState = { simulationOnly: true; realMining: false; tokenIssued: false; outputUnit: string; outputRatePerHour: string; totalSimulatedCredits: string; activeSession: { id: string; status: string; simulatedHashRateHps: number; outputRatePerHour: string; accruedCredits: string; startedAt: string; lastAccruedAt: string } | null; recentLedgerEntries: VirtualMiningLedgerEntry[] }
-type UserProfile = { id: string; email: string; displayName: string; role: string; status: string; emailVerifiedAt: string | null; createdAt: string }
+type UserProfile = { id: string; email: string; displayName: string; role: string; status: string; emailVerifiedAt: string | null; mfaEnabledAt?: string | null; createdAt: string }
 type DeviceSession = { id: string; userAgent: string | null; createdAt: string; lastUsedAt: string; expiresAt: string; isCurrent: boolean; device: string }
 
 function App() {
   const [session, setSession] = useState<AuthSession | null>(null)
   const [authBootstrapping, setAuthBootstrapping] = useState(true)
-  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot' | 'reset' | 'verify'>('login')
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot' | 'reset' | 'verify' | 'mfa'>('login')
   const [authEmail, setAuthEmail] = useState('')
   const [authPassword, setAuthPassword] = useState('')
   const [authName, setAuthName] = useState('')
@@ -97,6 +97,13 @@ function App() {
   const [authNotice, setAuthNotice] = useState('')
   const [resetToken, setResetToken] = useState('')
   const [verificationToken, setVerificationToken] = useState('')
+  const [mfaChallenge, setMfaChallenge] = useState('')
+  const [mfaCode, setMfaCode] = useState('')
+  const [mfaSetupSecret, setMfaSetupSecret] = useState('')
+  const [mfaSetupUri, setMfaSetupUri] = useState('')
+  const [mfaRecoveryCodes, setMfaRecoveryCodes] = useState<string[]>([])
+  const [mfaPassword, setMfaPassword] = useState('')
+  const [mfaSettingsBusy, setMfaSettingsBusy] = useState(false)
   const [authBusy, setAuthBusy] = useState(false)
   const activeSessionToken = useRef<string | null>(null)
   activeSessionToken.current = session?.accessToken ?? null
@@ -800,6 +807,41 @@ function App() {
       if (activeSessionToken.current === requestToken) setProfileBusy(false)
     }
   }
+  const beginMfaSetup = async () => {
+    if (!session) return
+    setMfaSettingsBusy(true); setSessionsError('')
+    try {
+      const response = await apiFetch(apiBase + '/auth/mfa/setup', { method: 'POST', headers: { Authorization: 'Bearer ' + session.accessToken } })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message || 'Unable to start MFA setup.')
+      setMfaSetupSecret(data.secret); setMfaSetupUri(data.otpauthUrl); setMfaCode('')
+    } catch (error) { setSessionsError(error instanceof Error ? error.message : 'Unable to start MFA setup.') }
+    finally { setMfaSettingsBusy(false) }
+  }
+  const confirmMfa = async () => {
+    if (!session) return
+    setMfaSettingsBusy(true); setSessionsError('')
+    try {
+      const response = await apiFetch(apiBase + '/auth/mfa/confirm', { method: 'POST', headers: { Authorization: 'Bearer ' + session.accessToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ code: mfaCode }) })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message || 'Unable to enable MFA.')
+      setMfaRecoveryCodes(data.recoveryCodes as string[]); setMfaSetupSecret(''); setMfaSetupUri(''); setMfaCode('')
+      await loadProfile()
+    } catch (error) { setSessionsError(error instanceof Error ? error.message : 'Unable to enable MFA.') }
+    finally { setMfaSettingsBusy(false) }
+  }
+  const disableMfa = async () => {
+    if (!session) return
+    setMfaSettingsBusy(true); setSessionsError('')
+    try {
+      const response = await apiFetch(apiBase + '/auth/mfa/disable', { method: 'POST', headers: { Authorization: 'Bearer ' + session.accessToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: mfaPassword, code: mfaCode }) })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message || 'Unable to disable MFA.')
+      setMfaPassword(''); setMfaCode(''); setSessionsNotice('MFA disabled. All active sessions were revoked; sign in again.')
+      activeSessionToken.current = null; setSession(null); setProfile(null)
+    } catch (error) { setSessionsError(error instanceof Error ? error.message : 'Unable to disable MFA.') }
+    finally { setMfaSettingsBusy(false) }
+  }
   const signOut = async () => {
     try {
       await fetch(apiBase + '/auth/logout', { method: 'POST', credentials: 'include' })
@@ -861,8 +903,10 @@ function App() {
   const submitAuth = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setAuthBusy(true); setAuthError(''); setAuthNotice('')
     try {
-      let endpoint = 'login'
-      let payload: Record<string, string> = { email: authEmail, password: authPassword }
+      let endpoint = authMode === 'mfa' ? 'mfa/verify-login' : 'login'
+      let payload: Record<string, string> = authMode === 'mfa'
+        ? { challenge: mfaChallenge, code: mfaCode }
+        : { email: authEmail, password: authPassword }
       if (authMode === 'register') {
         endpoint = 'register'
         payload = { email: authEmail, password: authPassword, displayName: authName }
@@ -880,8 +924,11 @@ function App() {
       const data = await response.json()
       if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join(' ') : data.message || 'Unable to complete the request.')
       setAuthPassword('')
-      if (authMode === 'login') {
-        setSession(data as AuthSession)
+      if (authMode === 'login' && data.mfaRequired) {
+        setMfaChallenge(data.challenge); setMfaCode('')
+        setAuthMode('mfa'); setAuthNotice('Enter the current code from your authenticator app. A recovery code can also be used.')
+      } else if (authMode === 'login' || authMode === 'mfa') {
+        setSession(data as AuthSession); setMfaChallenge(''); setMfaCode('')
       } else {
         setAuthNotice(data.message || 'Request completed.')
         setAuthMode('login'); setResetToken(''); setVerificationToken('')
@@ -910,18 +957,20 @@ function App() {
   if (!session) return <div className="auth-screen"><div className="auth-card">
     <div className="auth-brand"><div className="brand-mark"><span>A</span><i /></div><div><div className="brand-name">APKAYA</div><div className="brand-tag">PLAY • EARN • ENHANCE • WIN</div></div></div>
     <div className="auth-eyebrow">YOUR UNIVERSE, CONNECTED</div>
-    <h1>{authMode === 'login' ? 'Welcome back.' : authMode === 'register' ? 'Create your account.' : authMode === 'forgot' ? 'Reset your password.' : authMode === 'reset' ? 'Choose a new password.' : 'Verify your email.'}</h1>
-    <p className="auth-intro">{authMode === 'login' ? 'Sign in to continue to your ApkayA Rewards workspace.' : authMode === 'register' ? 'Create your account. You will need to verify your email before signing in.' : authMode === 'forgot' ? 'Enter your account email. If it exists, we will send reset instructions.' : authMode === 'reset' ? 'Your reset link is valid for a limited time and can only be used once.' : 'Confirm your email address to complete registration. This action happens only when you press the button below.'}</p>
+    <h1>{authMode === 'mfa' ? 'Verify your sign-in.' : authMode === 'login' ? 'Welcome back.' : authMode === 'register' ? 'Create your account.' : authMode === 'forgot' ? 'Reset your password.' : authMode === 'reset' ? 'Choose a new password.' : 'Verify your email.'}</h1>
+    <p className="auth-intro">{authMode === 'mfa' ? 'Your password was accepted. Complete the second factor to finish signing in.' : authMode === 'login' ? 'Sign in to continue to your ApkayA Rewards workspace.' : authMode === 'register' ? 'Create your account. You will need to verify your email before signing in.' : authMode === 'forgot' ? 'Enter your account email. If it exists, we will send reset instructions.' : authMode === 'reset' ? 'Your reset link is valid for a limited time and can only be used once.' : 'Confirm your email address to complete registration. This action happens only when you press the button below.'}</p>
     <form className="auth-form" onSubmit={submitAuth}>
       {authMode === 'register' && <label>Display name<input value={authName} onChange={e => setAuthName(e.target.value)} minLength={2} maxLength={60} required autoComplete="name" placeholder="Your display name" /></label>}
-      {authMode !== 'reset' && authMode !== 'verify' && <label>Email address<input type="email" value={authEmail} onChange={e => setAuthEmail(e.target.value)} maxLength={254} required autoComplete="email" placeholder="you@example.com" /></label>}
-      {authMode !== 'forgot' && authMode !== 'verify' && <label>{authMode === 'reset' ? 'New password' : 'Password'}<input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} minLength={authMode === 'login' ? 1 : 12} maxLength={128} required autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} placeholder={authMode === 'login' ? 'Your password' : '12+ characters · max 72 UTF-8 bytes'} /></label>}
+      {authMode !== 'reset' && authMode !== 'verify' && authMode !== 'mfa' && <label>Email address<input type="email" value={authEmail} onChange={e => setAuthEmail(e.target.value)} maxLength={254} required autoComplete="email" placeholder="you@example.com" /></label>}
+      {authMode !== 'forgot' && authMode !== 'verify' && authMode !== 'mfa' && <label>{authMode === 'reset' ? 'New password' : 'Password'}<input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} minLength={authMode === 'login' ? 1 : 12} maxLength={128} required autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} placeholder={authMode === 'login' ? 'Your password' : '12+ characters · max 72 UTF-8 bytes'} /></label>}
+      {authMode === 'mfa' && <label>Authenticator or recovery code<input inputMode="text" autoComplete="one-time-code" value={mfaCode} onChange={e => setMfaCode(e.target.value.toUpperCase())} maxLength={10} minLength={6} required placeholder="6-digit code or 10-character recovery code" /></label>}
       {authError && <div className="auth-error" role="alert">{authError}</div>}
       {authNotice && <div className="auth-notice" role="status">{authNotice}</div>}
-      <button className="primary-button auth-submit" type="submit" disabled={authBusy}>{authBusy ? 'Please wait…' : authMode === 'login' ? 'Sign in' : authMode === 'register' ? 'Create account' : authMode === 'forgot' ? 'Send reset instructions' : authMode === 'reset' ? 'Update password' : 'Verify email address'} <ChevronRight size={16}/></button>
+      <button className="primary-button auth-submit" type="submit" disabled={authBusy}>{authBusy ? 'Please wait…' : authMode === 'mfa' ? 'Verify and sign in' : authMode === 'login' ? 'Sign in' : authMode === 'register' ? 'Create account' : authMode === 'forgot' ? 'Send reset instructions' : authMode === 'reset' ? 'Update password' : 'Verify email address'} <ChevronRight size={16}/></button>
     </form>
+    {authMode === 'mfa' && <div className="auth-links"><button onClick={() => { setAuthMode('login'); setMfaChallenge(''); setMfaCode(''); setAuthError(''); setAuthNotice('') }}>Back to sign in</button></div>}
     {authMode === 'login' && <div className="auth-links"><button onClick={() => { setAuthMode('forgot'); setAuthError(''); setAuthNotice('') }}>Forgot password?</button>{authError.toLowerCase().includes('verify your email') && <button onClick={() => void resendVerification()} disabled={authBusy}>Resend verification email</button>}</div>}
-    <div className="auth-switch">{authMode === 'login' ? 'New to ApkayA?' : authMode === 'register' ? 'Already have an account?' : 'Return to sign in?'} <button onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthError(''); setAuthNotice('') }}>{authMode === 'login' ? 'Create an account' : 'Sign in'}</button></div>
+    <div className="auth-switch">{authMode === 'mfa' ? 'Need to restart?' : authMode === 'login' ? 'New to ApkayA?' : authMode === 'register' ? 'Already have an account?' : 'Return to sign in?'} <button onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthError(''); setAuthNotice('') }}>{authMode === 'login' ? 'Create an account' : 'Sign in'}</button></div>
     <div className="auth-foot"><ShieldCheck size={14}/> Verified email required · Account recovery enabled</div>
   </div></div>
 
@@ -1077,10 +1126,16 @@ function App() {
               <div><span>Email verification</span><strong>{profile.emailVerifiedAt ? 'Verified' : 'Not verified'}</strong></div>
               <div><span>Account created</span><strong>{new Date(profile.createdAt).toLocaleDateString()}</strong></div>
             </div>
-            <p className="settings-note">Email verification and password recovery are enabled. Multi-factor authentication and email changes are planned security features. Account role and status cannot be changed from this screen.</p>
+            <p className="settings-note">Email verification and password recovery are enabled. Account role and status cannot be changed from this screen.</p>
           </div>}
           <div className="panel profile-settings-panel">
-            <div className="panel-kicker">SECURITY</div><h3>Active device sessions</h3>
+            <div className="panel-kicker">SECURITY</div><h3>Authenticator-based MFA</h3>
+            <p className="settings-note">{profile?.mfaEnabledAt ? 'MFA is enabled. Sign-ins require an authenticator code or a one-time recovery code.' : 'Add a second factor to protect your account sign-ins.'}</p>
+            {mfaSetupSecret && <div className="mfa-setup-box"><strong>Authenticator setup key</strong><code>{mfaSetupSecret}</code><p>Enter this key in your authenticator app, then confirm the six-digit code below.</p><a href={mfaSetupUri}>Open authenticator app</a><label>Authenticator code<input value={mfaCode} onChange={e => setMfaCode(e.target.value)} inputMode="numeric" maxLength={6} /></label><button className="primary-button" disabled={mfaSettingsBusy || !/^\d{6}$/.test(mfaCode)} onClick={() => void confirmMfa()}>Confirm and enable MFA</button></div>}
+            {mfaRecoveryCodes.length > 0 && <div className="mfa-setup-box"><strong>Save your recovery codes now</strong><p>Each code works once. They are not stored in readable form and cannot be shown again.</p><div className="mfa-recovery-codes">{mfaRecoveryCodes.map(code => <code key={code}>{code}</code>)}</div><button className="outline-button" onClick={() => setMfaRecoveryCodes([])}>I have saved these codes</button></div>}
+            {!profile?.mfaEnabledAt && !mfaSetupSecret && <button className="outline-button" disabled={mfaSettingsBusy} onClick={() => void beginMfaSetup()}>Set up authenticator MFA</button>}
+            {profile?.mfaEnabledAt && <div className="mfa-setup-box"><label>Account password<input type="password" value={mfaPassword} onChange={e => setMfaPassword(e.target.value)} autoComplete="current-password" /></label><label>Current authenticator code<input value={mfaCode} onChange={e => setMfaCode(e.target.value)} inputMode="numeric" maxLength={6} /></label><button className="outline-button" disabled={mfaSettingsBusy || !mfaPassword || !/^\d{6}$/.test(mfaCode)} onClick={() => void disableMfa()}>Disable MFA and revoke sessions</button></div>}
+            <div className="panel-kicker">ACTIVE SESSIONS</div><h3>Active device sessions</h3>
             <p className="settings-note">Review browsers and devices currently signed in to your account. Revoking a session immediately blocks its access tokens and refresh tokens.</p>
             {sessionsError && <div className="auth-error" role="alert">{sessionsError}</div>}
             {sessionsNotice && <div className="notice"><ShieldCheck size={16}/><span>{sessionsNotice}</span><button onClick={() => setSessionsNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}

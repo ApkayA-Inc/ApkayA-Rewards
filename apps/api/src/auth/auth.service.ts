@@ -15,6 +15,7 @@ import { EmailService } from '../email/email.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { MfaService } from './mfa.service';
 
 const publicUser = (user: User) => ({
   id: user.id,
@@ -23,6 +24,7 @@ const publicUser = (user: User) => ({
   role: user.role,
   status: user.status,
   emailVerifiedAt: user.emailVerifiedAt,
+  mfaEnabledAt: user.mfaEnabledAt,
   createdAt: user.createdAt,
 });
 
@@ -35,6 +37,7 @@ export class AuthService {
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     private readonly email: EmailService,
+    private readonly mfa: MfaService,
   ) {}
 
   private validatePasswordBytes(password: string): void {
@@ -140,6 +143,25 @@ export class AuthService {
       throw new ForbiddenException('Verify your email address before signing in. You can request a new verification link.');
     }
 
+    if (user.mfaEnabledAt) {
+      const challenge = randomBytes(32).toString('base64url');
+      await this.prisma.$transaction(async (tx) => {
+        const now = new Date();
+        await tx.mfaLoginChallenge.updateMany({
+          where: { userId: user.id, consumedAt: null },
+          data: { consumedAt: now },
+        });
+        await tx.mfaLoginChallenge.create({
+          data: {
+            userId: user.id,
+            tokenHash: createHash('sha256').update(challenge).digest('hex'),
+            expiresAt: new Date(now.getTime() + 5 * 60 * 1000),
+          },
+        });
+      });
+      return { mfaRequired: true, challenge, challengeExpiresIn: 300 };
+    }
+
     await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
     const session = await this.createSession(user.id, userAgent);
     return {
@@ -148,6 +170,31 @@ export class AuthService {
       refreshToken: session.refreshToken,
       refreshExpiresAt: session.expiresAt,
     };
+  }
+
+  async completeMfaLogin(challenge: string, code: string, userAgent?: string) {
+    const user = await this.mfa.verifyChallenge(challenge, code);
+    if (user.status !== 'ACTIVE' || !user.emailVerifiedAt) throw new UnauthorizedException();
+    await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+    const session = await this.createSession(user.id, userAgent);
+    return {
+      user: publicUser(user),
+      ...(await this.issueToken(user, session.id)),
+      refreshToken: session.refreshToken,
+      refreshExpiresAt: session.expiresAt,
+    };
+  }
+
+  async beginMfaSetup(userId: string, email: string) {
+    return this.mfa.beginSetup(userId, email);
+  }
+
+  async confirmMfaSetup(userId: string, code: string) {
+    return this.mfa.confirmSetup(userId, code);
+  }
+
+  async disableMfa(userId: string, password: string, code: string) {
+    return this.mfa.disable(userId, password, code);
   }
 
   async profile(userId: string) {

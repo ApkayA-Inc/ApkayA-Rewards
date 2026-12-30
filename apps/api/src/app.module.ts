@@ -21,6 +21,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_ACCESS_TTL: z.string().default('15m'),
+  MFA_ENCRYPTION_KEY: z.string().optional().refine((value) => value === undefined || Buffer.from(value, 'base64').length === 32, 'MFA_ENCRYPTION_KEY must be a base64-encoded 32-byte key.'),
   BCRYPT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),

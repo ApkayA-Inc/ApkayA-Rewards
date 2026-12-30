@@ -125,6 +125,13 @@ export class AuthController {
     return this.auth.confirmMfaSetup(user.userId, dto.code);
   }
 
+  @Post('mfa/step-up')
+  @UseGuards(AuthGuard('jwt'))
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  verifyMfaStepUp(@CurrentUser() user: AuthenticatedUser, @Body() dto: DisableMfaDto) {
+    return this.auth.verifyMfaStepUp(user.userId, user.sessionId, dto.password, dto.code);
+  }
+
   @Post('mfa/recovery-codes/rotate')
   @UseGuards(AuthGuard('jwt'))
   @Throttle({ default: { limit: 3, ttl: 60_000 } })

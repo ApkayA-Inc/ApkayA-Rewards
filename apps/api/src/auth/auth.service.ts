@@ -147,6 +147,12 @@ export class AuthService {
       const challenge = randomBytes(32).toString('base64url');
       await this.prisma.$transaction(async (tx) => {
         const now = new Date();
+        await tx.mfaLoginChallenge.deleteMany({
+          where: {
+            userId: user.id,
+            OR: [{ expiresAt: { lte: now } }, { consumedAt: { not: null } }],
+          },
+        });
         await tx.mfaLoginChallenge.updateMany({
           where: { userId: user.id, consumedAt: null },
           data: { consumedAt: now },

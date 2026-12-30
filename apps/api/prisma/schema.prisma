@@ -33,6 +33,7 @@ model User {
   mfaLastCounter  BigInt?
   mfaSecretCiphertext String?
   mfaPendingSecretCiphertext String?
+  mfaPendingSecretExpiresAt DateTime?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
   lastLoginAt     DateTime?

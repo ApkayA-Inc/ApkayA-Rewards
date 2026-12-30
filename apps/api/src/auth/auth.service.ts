@@ -185,8 +185,12 @@ export class AuthService {
     };
   }
 
-  async beginMfaSetup(userId: string, email: string) {
-    return this.mfa.beginSetup(userId, email);
+  async beginMfaSetup(userId: string, email: string, password: string) {
+    return this.mfa.beginSetup(userId, email, password);
+  }
+
+  async rotateMfaRecoveryCodes(userId: string, password: string, code: string) {
+    return this.mfa.rotateRecoveryCodes(userId, password, code);
   }
 
   async confirmMfaSetup(userId: string, code: string) {

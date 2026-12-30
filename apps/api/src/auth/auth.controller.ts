@@ -23,6 +23,7 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 import { MfaLoginDto, MfaCodeDto } from './dto/mfa-code.dto';
 import { DisableMfaDto } from './dto/disable-mfa.dto';
+import { BeginMfaSetupDto } from './dto/begin-mfa-setup.dto';
 
 const REFRESH_COOKIE = 'apkaya_refresh';
 @Controller('auth')
@@ -113,8 +114,8 @@ export class AuthController {
   @Post('mfa/setup')
   @UseGuards(AuthGuard('jwt'))
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
-  beginMfaSetup(@CurrentUser() user: AuthenticatedUser) {
-    return this.auth.beginMfaSetup(user.userId, user.email);
+  beginMfaSetup(@CurrentUser() user: AuthenticatedUser, @Body() dto: BeginMfaSetupDto) {
+    return this.auth.beginMfaSetup(user.userId, user.email, dto.password);
   }
 
   @Post('mfa/confirm')
@@ -122,6 +123,20 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   confirmMfaSetup(@CurrentUser() user: AuthenticatedUser, @Body() dto: MfaCodeDto) {
     return this.auth.confirmMfaSetup(user.userId, dto.code);
+  }
+
+  @Post('mfa/step-up')
+  @UseGuards(AuthGuard('jwt'))
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  verifyMfaStepUp(@CurrentUser() user: AuthenticatedUser, @Body() dto: DisableMfaDto) {
+    return this.auth.verifyMfaStepUp(user.userId, user.sessionId, dto.password, dto.code);
+  }
+
+  @Post('mfa/recovery-codes/rotate')
+  @UseGuards(AuthGuard('jwt'))
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  rotateMfaRecoveryCodes(@CurrentUser() user: AuthenticatedUser, @Body() dto: DisableMfaDto) {
+    return this.auth.rotateMfaRecoveryCodes(user.userId, dto.password, dto.code);
   }
 
   @Post('mfa/disable')

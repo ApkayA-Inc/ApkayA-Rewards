@@ -4,6 +4,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { createCipheriv, createDecipheriv, createHash, randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { compare } from 'bcryptjs';
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const hashToken = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -79,15 +80,11 @@ export class MfaService {
     return null;
   }
 
-  private validTotp(secret: string, supplied: string): boolean {
-    return this.matchingTotpCounter(secret, supplied) !== null;
-  }
-
   async beginSetup(userId: string, email: string, password: string) {
     this.key();
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new UnauthorizedException();
-    if (!(await (await import('bcryptjs')).compare(password, user.passwordHash))) {
+    if (!(await compare(password, user.passwordHash))) {
       throw new UnauthorizedException('Password is incorrect.');
     }
     if (user.mfaEnabledAt) throw new ConflictException('MFA is already enabled.');
@@ -125,7 +122,7 @@ export class MfaService {
     if (!user?.mfaEnabledAt || !user.mfaSecretCiphertext) {
       throw new ForbiddenException('Enable authenticator MFA before performing sensitive administrator actions.');
     }
-    if (!(await (await import('bcryptjs')).compare(password, user.passwordHash))) {
+    if (!(await compare(password, user.passwordHash))) {
       throw new UnauthorizedException('Password is incorrect.');
     }
     const secret = this.decrypt(user.mfaSecretCiphertext);
@@ -152,7 +149,7 @@ export class MfaService {
   async rotateRecoveryCodes(userId: string, password: string, code: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user?.mfaEnabledAt || !user.mfaSecretCiphertext) throw new BadRequestException('MFA is not enabled.');
-    if (!(await (await import('bcryptjs')).compare(password, user.passwordHash))) {
+    if (!(await compare(password, user.passwordHash))) {
       throw new UnauthorizedException('Password is incorrect.');
     }
     const secret = this.decrypt(user.mfaSecretCiphertext);
@@ -160,7 +157,7 @@ export class MfaService {
     if (counter === null || (user.mfaLastCounter !== null && BigInt(counter) <= user.mfaLastCounter)) {
       throw new UnauthorizedException('The authenticator code is invalid or has already been used.');
     }
-    const recoveryCodes = Array.from({ length: 10 }, () => randomBytes(5).toString('hex').toUpperCase());
+    const recoveryCodes = Array.from({ length: 10 }, () => randomBytes(10).toString('hex').toUpperCase());
     await this.prisma.$transaction(async (tx) => {
       const claimed = await tx.user.updateMany({
         where: { id: userId, mfaEnabledAt: { not: null }, mfaLastCounter: user.mfaLastCounter },
@@ -178,7 +175,6 @@ export class MfaService {
   async disable(userId: string, password: string, code: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user?.mfaEnabledAt || !user.mfaSecretCiphertext) throw new BadRequestException('MFA is not enabled.');
-    const { compare } = await import('bcryptjs');
     if (!(await compare(password, user.passwordHash))) throw new UnauthorizedException('Password is incorrect.');
     const secret = this.decrypt(user.mfaSecretCiphertext);
     const matchedCounter = this.matchingTotpCounter(secret, code);
